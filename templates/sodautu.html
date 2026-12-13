@@ -94,7 +94,9 @@
       <button class="rail__item" type="button" data-cat="Tiền mặt">
         <span>Tiền mặt</span><span class="rail__count" data-count="Tiền mặt">0</span>
       </button>
-      <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
+      <button class="rail__item" type="button" data-view="chi-tieu">
+        <span>Chi tiêu</span>
+      </button>
     </nav>
 
     <div class="rail__group">
@@ -126,7 +128,7 @@
       <span class="topbar__date mono" id="hom-nay"></span>
     </header>
 
-    <main class="main">
+    <main class="main" id="ledger-main">
 
       <div class="page-head">
         <div>
@@ -299,6 +301,12 @@
       </section>
 
     </main>
+
+    <!-- Màn hình Chi tiêu hiển thị ngay trong Sổ đầu tư (menu giữ nguyên) -->
+    <section class="embed-view" id="chitieu-view" hidden aria-label="Quản lý chi tiêu">
+      <iframe id="chitieu-frame" title="Quản lý chi tiêu"
+              data-src="{{ url_for('chitieu.trang_chu') }}?embed=1"></iframe>
+    </section>
   </div>
 </div>
 

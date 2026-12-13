@@ -334,6 +334,23 @@ table.ledger.expense-table { min-width: 900px; }
 .form-grid .field label { font-size: 11px; }
 
 /* ==========================================================================
+   Nhúng vào trang Sổ đầu tư (?embed=1)
+   ========================================================================== */
+.page-embed .rail,
+.page-embed .rail-overlay,
+.page-embed .topbar,
+.page-embed .theme-pick,
+.page-embed #btn-back-so { display: none !important; }
+
+.page-embed .app { display: block; min-height: 0; }
+.page-embed .body { display: block; }
+.page-embed .main { padding: 20px 24px 28px; }
+
+@media (max-width: 1023px) {
+  .page-embed .main { padding: 16px; }
+}
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 @media (max-width: 1240px) {
@@ -342,6 +359,7 @@ table.ledger.expense-table { min-width: 900px; }
 }
 
 @media (max-width: 720px) {
+  .page-embed .main { padding: 12px; }
   .expense-analysis { grid-template-columns: 1fr; }
   .expense-analysis > .panel:last-child { grid-column: auto; }
   .page-head__actions { width: 100%; }

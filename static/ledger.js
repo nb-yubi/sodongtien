@@ -996,6 +996,13 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
+    $('#chitieu-frame').addEventListener('load', dongBoGiaoDienIframe);
+    if (window.MutationObserver) {
+      new MutationObserver(dongBoGiaoDienIframe).observe(document.documentElement, {
+        attributes: true, attributeFilter: ['data-theme']
+      });
+    }
+
     $('#toggle-add-btn').addEventListener('click', function () {
       if ($('#inline-add-panel').hidden) moFormThem();
       else dongFormThem();
@@ -1011,16 +1018,26 @@
       b.addEventListener('click', function () { moFormThem({ category: 'Tiền mặt', action: 'Rút tiền' }); });
     });
 
-    // Rail lọc theo kênh
+    // Rail: mở màn hình Chi tiêu ngay trong trang / lọc theo kênh
     $('#rail-categories').addEventListener('click', function (e) {
+      var nutChiTieu = e.target.closest('[data-view="chi-tieu"]');
+      if (nutChiTieu) {
+        moChiTieu();
+        dongRail();
+        return;
+      }
+
       var nut = e.target.closest('[data-cat]');
       if (!nut) return;
       var catMoi = nut.dataset.cat;
-      if (catMoi === state.cat) { dongRail(); return; }
-      if (dangMoFormThem()) { nhacLuuTruocKhiDoi(); return; }
-      state.cat = catMoi;
-      $$('[data-cat]', $('#rail-categories')).forEach(function (x) { x.classList.toggle('is-active', x === nut); });
+      var doiKen = catMoi !== state.cat;
+      if (doiKen && dangMoFormThem()) { nhacLuuTruocKhiDoi(); return; }
+
+      veSoDauTu();
+      datActiveDanhMuc(nut);
       dongRail();
+      if (!doiKen) return;
+      state.cat = catMoi;
       renderBang();
     });
 
@@ -1120,9 +1137,58 @@
     $('#rail-overlay').classList.remove('is-open');
   }
 
+  /* --------------------- Màn hình Chi tiêu trong trang --------------------- */
+  function datActiveDanhMuc(nut) {
+    $$('.rail__item', $('#rail-categories')).forEach(function (x) {
+      x.classList.toggle('is-active', x === nut);
+    });
+  }
+
+  function dongBoGiaoDienIframe() {
+    var frame = $('#chitieu-frame');
+    if (!frame) return;
+    var doc;
+    try { doc = frame.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.documentElement) return;
+    if (document.documentElement.getAttribute('data-theme') === 'dark') {
+      doc.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      doc.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  function moChiTieu() {
+    var khung = $('#chitieu-view');
+    var main = $('#ledger-main');
+    var frame = $('#chitieu-frame');
+    if (!khung || !main || !frame || !khung.hidden) return;
+    if (dangMoFormThem()) { nhacLuuTruocKhiDoi(); return; }
+
+    if (!frame.getAttribute('src')) frame.setAttribute('src', frame.dataset.src);
+    main.hidden = true;
+    khung.hidden = false;
+    datActiveDanhMuc($('[data-view="chi-tieu"]'));
+    dongBoGiaoDienIframe();
+    try { if (location.hash !== '#chi-tieu') location.hash = 'chi-tieu'; } catch (e) { /* bỏ qua */ }
+  }
+
+  function veSoDauTu() {
+    var khung = $('#chitieu-view');
+    var main = $('#ledger-main');
+    if (!khung || !main || khung.hidden) return;
+    khung.hidden = true;
+    main.hidden = false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }
+  }
+
   /* --------------------------------- Chạy --------------------------------- */
   document.addEventListener('DOMContentLoaded', function () {
     ganSuKien();
+    if (location.hash === '#chi-tieu') moChiTieu();
+    window.addEventListener('hashchange', function () {
+      if (location.hash === '#chi-tieu') moChiTieu();
+      else veSoDauTu();
+    });
     nap().then(function () {
       if (!$('#inline-add-panel').hidden) return;
       // chỉ tự mở form khi đang ở một kênh cụ thể và chưa có dữ liệu

@@ -29,9 +29,11 @@
   --on-error-container: #ffdad6;
 
   --surface: #101415;
+  --background: #101415;
   --surface-lowest: #171b1c;
   --surface-low: #1b1f21;
   --surface-container: #24282a;
+  --surface-high: #272a2c;
   --on-surface: #e0e3e5;
   --on-surface-variant: #c1c7ce;
   --outline: #8b9198;
@@ -42,6 +44,7 @@
   --cat-ccq: #bdb2f2;
   --cat-td: #f0bd81;
   --cat-tm: #a6b0b8;
+  --cat-shop: #f0a8c4;
 }
 
 /* --------------------------- Nút chọn giao diện --------------------------- */
@@ -103,6 +106,52 @@
 
 :root[data-theme="dark"] .cat-badge[data-cat] i { background: currentColor; opacity: 0.7; }
 
+/* Giữ phân biệt màu cho từng danh mục chi tiêu ở chế độ tối */
+:root[data-theme="dark"] .cat-badge[data-cat="Nạp tiền"] {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Chuyển đầu tư"] {
+  background: rgba(161, 204, 237, 0.14);
+  color: var(--primary);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Ăn uống"] {
+  background: rgba(240, 189, 129, 0.14);
+  color: var(--cat-td);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Nhà cửa"] {
+  background: rgba(111, 216, 200, 0.14);
+  color: var(--cat-tk);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Di chuyển"] {
+  background: rgba(189, 178, 242, 0.14);
+  color: var(--cat-ccq);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Mua sắm"] {
+  background: rgba(240, 168, 196, 0.14);
+  color: var(--cat-shop);
+}
+
+:root[data-theme="dark"] .cat-badge[data-cat="Gia đình & Khác"] {
+  background: rgba(166, 176, 184, 0.14);
+  color: var(--cat-tm);
+}
+
+:root[data-theme="dark"] .group-pill[data-group="Thu nhập"] {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+
+:root[data-theme="dark"] .group-pill[data-group="Đầu tư"] {
+  background: rgba(161, 204, 237, 0.14);
+  color: var(--primary);
+}
+
 :root[data-theme="dark"] .chip {
   background: var(--surface-container);
   border-color: var(--outline-variant);
@@ -111,14 +160,118 @@
 
 :root[data-theme="dark"] .chip:hover { background: var(--surface-low); }
 
+:root[data-theme="dark"] .chip--in {
+  background: var(--success-container);
+  border-color: rgba(123, 220, 157, 0.35);
+  color: var(--on-success-container);
+}
+
+:root[data-theme="dark"] .chip--in:hover { background: rgba(123, 220, 157, 0.24); }
+
+:root[data-theme="dark"] .chip--reinvest {
+  background: rgba(161, 204, 237, 0.14);
+  border-color: rgba(161, 204, 237, 0.35);
+  color: var(--primary);
+}
+
+:root[data-theme="dark"] .chip--reinvest:hover { background: rgba(161, 204, 237, 0.22); }
+
+:root[data-theme="dark"] .chip--out {
+  background: var(--warning-container);
+  border-color: rgba(240, 189, 129, 0.35);
+  color: var(--on-warning-container);
+}
+
+:root[data-theme="dark"] .chip--out:hover { background: rgba(240, 189, 129, 0.24); }
+
 :root[data-theme="dark"] .flow-badge[data-flow] {
   background: var(--surface-container);
   color: var(--on-surface);
 }
 
+:root[data-theme="dark"] .flow-badge[data-flow="inflow"] {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+
+:root[data-theme="dark"] .flow-badge[data-flow="reinvest"] {
+  background: rgba(161, 204, 237, 0.14);
+  color: var(--primary);
+}
+
+:root[data-theme="dark"] .flow-badge[data-flow="withdraw"] {
+  background: var(--warning-container);
+  color: var(--on-warning-container);
+}
+
 :root[data-theme="dark"] .tx-list .tx-action[data-act] {
   background: var(--surface-container);
   color: var(--on-surface);
+}
+
+:root[data-theme="dark"] .tx-list .tx-action[data-act="Mua"] {
+  background: rgba(161, 204, 237, 0.14);
+  color: var(--primary);
+}
+
+:root[data-theme="dark"] .tx-list .tx-action[data-act="Bán"] {
+  background: var(--warning-container);
+  color: var(--on-warning-container);
+}
+
+:root[data-theme="dark"] .tx-list .tx-action[data-act="Nhận lãi"],
+:root[data-theme="dark"] .tx-list .tx-action[data-act="Cổ tức"] {
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+
+/* Biểu đồ thanh lời / lỗ */
+:root[data-theme="dark"] .chart__bar--pos { background: linear-gradient(90deg, #2f9e55, #6fd8a0); }
+
+:root[data-theme="dark"] .chart__bar--neg { background: linear-gradient(90deg, #b42525, #e07575); }
+
+/* Nút hành động chính khi nhấn giữ */
+:root[data-theme="dark"] .btn--primary:active { background: #7fb3d6; }
+
+:root[data-theme="dark"] .field input::placeholder { color: #8b9198; }
+
+/* Biểu tượng lịch trong ô ngày */
+:root[data-theme="dark"] .field input[data-f="tx_date"],
+:root[data-theme="dark"] #inv-ledger-date-from,
+:root[data-theme="dark"] #inv-ledger-date-to {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c1c7ce' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
+}
+
+/* Trang đăng nhập & trang tạm sau đăng nhập */
+:root[data-theme="dark"] .auth__brand {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(111, 216, 200, 0.16) 0%, transparent 55%),
+    linear-gradient(160deg, var(--primary-container) 0%, #12303f 70%);
+  color: #eaf6ff;
+}
+
+:root[data-theme="dark"] .brand__title { color: #eaf6ff; }
+
+:root[data-theme="dark"] .brand__desc { color: rgba(201, 230, 255, 0.82); }
+
+:root[data-theme="dark"] .brand__foot { color: rgba(201, 230, 255, 0.66); }
+
+:root[data-theme="dark"] .brand__chips li {
+  border-color: rgba(201, 230, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9e6ff;
+}
+
+:root[data-theme="dark"] .brand__mark { background: #a1cced; color: #00344e; }
+
+/* Nút chọn giao diện nổi (trang đăng nhập) */
+.theme-pick--float {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  background: var(--surface-lowest);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 /* Lịch flatpickr */

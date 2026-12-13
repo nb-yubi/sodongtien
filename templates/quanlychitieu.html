@@ -11,10 +11,17 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<script>
+  try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
+</script>
 </head>
-<body>
+<body{% if embed %} class="page-embed"{% endif %}>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-theme" viewBox="0 0 24 24">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+  </symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24">
     <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
     <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
@@ -63,34 +70,6 @@
       </a>
     </nav>
 
-    <nav class="rail__group" id="rail-expense-filters" aria-label="Phân loại thu chi">
-      <div class="rail__label">Phân loại thu chi</div>
-      <button class="rail__item is-active" type="button" data-cat-filter="all">
-        <span>Tất cả giao dịch</span><span class="rail__count" data-count="all">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Nạp tiền">
-        <span>Nạp tiền vào quỹ</span><span class="rail__count" data-count="Nạp tiền">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Chuyển đầu tư">
-        <span>Chuyển sang đầu tư</span><span class="rail__count" data-count="Chuyển đầu tư">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Ăn uống">
-        <span>Ăn uống</span><span class="rail__count" data-count="Ăn uống">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Nhà cửa">
-        <span>Nhà cửa</span><span class="rail__count" data-count="Nhà cửa">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Di chuyển">
-        <span>Di chuyển</span><span class="rail__count" data-count="Di chuyển">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Mua sắm">
-        <span>Mua sắm</span><span class="rail__count" data-count="Mua sắm">0</span>
-      </button>
-      <button class="rail__item" type="button" data-cat-filter="Gia đình &amp; Khác">
-        <span>Gia đình &amp; Khác</span><span class="rail__count" data-count="Gia đình &amp; Khác">0</span>
-      </button>
-    </nav>
-
     <div class="budget-meter">
       <div class="rail__label">Đã dùng ngân sách</div>
       <div class="budget-meter__row">
@@ -127,7 +106,14 @@
           <p class="page-sub">Sổ thu chi gia đình, kiểm soát ngân sách tháng và đồng bộ với sổ đầu tư.</p>
         </div>
         <div class="page-head__actions">
-          <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
+          <label class="theme-pick" title="Chọn màu giao diện">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-theme"></use></svg>
+            <select class="theme-select" aria-label="Màu giao diện">
+              <option value="sang">Sáng</option>
+              <option value="toi">Tối</option>
+            </select>
+          </label>
+          <a class="btn btn--ghost" id="btn-back-so" href="{{ url_for('sodautu.trang_chu') }}">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
           </a>
           <button class="btn btn--ghost" id="btn-open-topup" type="button">
@@ -372,5 +358,6 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='expense.js') }}"></script>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

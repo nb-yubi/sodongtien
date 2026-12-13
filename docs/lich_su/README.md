@@ -109,6 +109,10 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 26 | 2026-12-12 15:34 | Bỏ triệt để cột Thao tác khỏi bảng ở menu `Tất cả tài sản` | [26](2026-12-12_26_xoa-triet-de-cot-thao-tac.md) |
 | 27 | 2026-12-12 15:39 | Thêm nhãn `Thu chi` và đặt `Quản lý chi tiêu` sau `Tiền mặt` | [27](2026-12-12_27_them-nhom-thu-chi.md) |
 | 28 | 2026-12-12 15:41 | Đổi menu `Quản lý chi tiêu` thành `Chi tiêu` và nhãn `Báo cáo & quản lý` thành `Báo cáo` | [28](2026-12-12_28_sua-ten-menu-chi-tieu-bao-cao.md) |
+| 29 | 2026-12-12 21:50 | Phím Enter không gửi được tin nhắn trong OpenCode: kiểm tra keybinds mặc định và nguyên nhân | [29](2026-12-12_29_phim-enter-khong-gui-duoc-tin-nhan.md) |
+| 30 | 2026-12-12 22:06 | Thêm dark mode cho 5 màn hình còn thiếu (Báo cáo lời lỗ, Chi tiêu, Dòng tiền, Trang tạm, Đăng nhập) | [30](2026-12-12_30_them-dark-mode-cac-ui.md) |
+| 31 | 2026-12-12 23:02 | Bỏ mục "Phân loại thu chi" ở thanh điều hướng trái màn hình Chi tiêu | [31](2026-12-12_31_bo-phan-loai-thu-chi-o-rail.md) |
+| 32 | 2026-12-12 23:14 | Mở màn hình Chi tiêu ngay trong trang Sổ đầu tư (giống mục Tiền mặt, không rời menu) | [32](2026-12-12_32_menu-chi-tieu-mo-trong-trang.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

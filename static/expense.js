@@ -24,18 +24,18 @@
   };
 
   var MAU_DANH_MUC = {
-    'Ăn uống': '#b26a00',
-    'Nhà cửa': '#006a60',
-    'Di chuyển': '#4b3f8f',
-    'Mua sắm': '#a43a6b',
-    'Gia đình & Khác': '#5c6670'
+    'Ăn uống': 'var(--cat-td)',
+    'Nhà cửa': 'var(--cat-tk)',
+    'Di chuyển': 'var(--cat-ccq)',
+    'Mua sắm': 'var(--cat-shop)',
+    'Gia đình & Khác': 'var(--cat-tm)'
   };
 
   var MAU_NGUON = {
-    'Tài khoản ngân hàng': '#1b4965',
-    'Thẻ tín dụng': '#b26a00',
-    'Ví tiền mặt': '#006a60',
-    'Tiền rút từ đầu tư': '#4b3f8f'
+    'Tài khoản ngân hàng': 'var(--cat-cp)',
+    'Thẻ tín dụng': 'var(--cat-td)',
+    'Ví tiền mặt': 'var(--cat-tk)',
+    'Tiền rút từ đầu tư': 'var(--cat-ccq)'
   };
 
   var state = {
@@ -200,14 +200,6 @@
   /* ------------------------------- Render ------------------------------- */
   function renderRail(dsThang) {
     var countAll = dsThang.length;
-    var count = {};
-    dsThang.forEach(function (r) { count[r.category] = (count[r.category] || 0) + 1; });
-
-    $$('#rail-expense-filters [data-count]').forEach(function (el) {
-      var k = el.dataset.count;
-      el.textContent = k === 'all' ? countAll : (count[k] || 0);
-    });
-
     $('#rail-expense-count').textContent = countAll;
 
     var spent = dsThang.reduce(function (s, r) {
@@ -286,7 +278,7 @@
     var theoDM = nhomChi.map(function (c) {
       return {
         ten: c,
-        mau: MAU_DANH_MUC[c] || '#72787e',
+        mau: MAU_DANH_MUC[c] || 'var(--outline)',
         tien: chi.reduce(function (s, r) { return r.category === c ? s + so(r.amount) : s; }, 0)
       };
     });
@@ -299,7 +291,7 @@
     var theoTen = nguon.map(function (n) {
       return {
         ten: n,
-        mau: MAU_NGUON[n] || '#72787e',
+        mau: MAU_NGUON[n] || 'var(--outline)',
         tien: chi.reduce(function (s, r) { return r.payment_source === n ? s + so(r.amount) : s; }, 0)
       };
     });
@@ -610,9 +602,6 @@
   }
 
   function dongBoLocDanhMuc() {
-    $$('[data-cat-filter]', $('#rail-expense-filters')).forEach(function (x) {
-      x.classList.toggle('is-active', x.dataset.catFilter === state.cat);
-    });
     $('#category-select').value = state.cat;
   }
 
@@ -638,23 +627,13 @@
       if (NHOM_MAC_DINH[cat]) $('#ef-group').value = NHOM_MAC_DINH[cat];
     });
 
-    // Rail lọc
-    $('#rail-expense-filters').addEventListener('click', function (e) {
-      var nut = e.target.closest('[data-cat-filter]');
-      if (!nut) return;
-      state.cat = nut.dataset.catFilter;
-      dongBoLocDanhMuc();
-      dongRail();
-      renderTable();
-    });
-
     // Tháng
     $('#month-select').addEventListener('change', function (e) {
       state.month = e.target.value;
       renderAll();
     });
 
-    // Danh mục (đồng bộ rail)
+    // Bộ lọc danh mục
     $('#category-select').addEventListener('change', function (e) {
       state.cat = e.target.value;
       dongBoLocDanhMuc();

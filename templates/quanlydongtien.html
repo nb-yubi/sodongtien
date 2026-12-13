@@ -11,10 +11,17 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<script>
+  try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
+</script>
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-theme" viewBox="0 0 24 24">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+  </symbol>
   <symbol id="i-cash" viewBox="0 0 24 24">
     <rect x="2" y="6" width="20" height="12" rx="2"/>
     <circle cx="12" cy="12" r="2.5"/>
@@ -114,6 +121,13 @@
           <p class="page-sub">Theo dõi quỹ tiền mặt chờ đầu tư, tổng hợp tiền về từ bán tài sản và đồng bộ với quỹ chi tiêu.</p>
         </div>
         <div class="page-head__actions">
+          <label class="theme-pick" title="Chọn màu giao diện">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-theme"></use></svg>
+            <select class="theme-select" aria-label="Màu giao diện">
+              <option value="sang">Sáng</option>
+              <option value="toi">Tối</option>
+            </select>
+          </label>
           <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
           </a>
@@ -327,5 +341,6 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='cashflow.js') }}"></script>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

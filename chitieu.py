@@ -304,7 +304,8 @@ def chuan_bi_ghi(d: dict) -> dict:
 # --------------------------------------------------------------------------
 @bp.route("/")
 def trang_chu():
-    return render_template("quanlychitieu.html")
+    # ?embed=1: chỉ trả phần nội dung để nhúng vào trang Sổ đầu tư
+    return render_template("quanlychitieu.html", embed=request.args.get("embed") == "1")
 
 
 @bp.route("/api/data")

@@ -11,13 +11,13 @@
   var API = { data: GOC + '/api/data', records: GOC + '/api/records' };
 
   var NHAN_LOAI = { inflow: 'Tiền vào', reinvest: 'Tái đầu tư', withdraw: 'Rút ra' };
-  var MAU_LOAI = { inflow: '#137333', reinvest: '#1b4965', withdraw: '#9a5b00' };
+  var MAU_LOAI = { inflow: 'var(--success)', reinvest: 'var(--cat-cp)', withdraw: 'var(--warning)' };
   var MAU_NGUON = {
-    'Cổ phiếu': '#1b4965',
-    'Tiết kiệm': '#006a60',
-    'Chứng chỉ quỹ': '#4b3f8f',
-    'Tự động sinh lời': '#b26a00',
-    'Tiền mặt': '#5c6670'
+    'Cổ phiếu': 'var(--cat-cp)',
+    'Tiết kiệm': 'var(--cat-tk)',
+    'Chứng chỉ quỹ': 'var(--cat-ccq)',
+    'Tự động sinh lời': 'var(--cat-td)',
+    'Tiền mặt': 'var(--cat-tm)'
   };
   var NGUON_GOI_Y = ['TK Chứng khoán VPS', 'Ví tiền mặt', 'Tài khoản ngân hàng'];
 
@@ -215,7 +215,7 @@
       nhom[k] = (nhom[k] || 0) + so(r.amount);
     });
     var theoNguon = Object.keys(nhom).map(function (k) {
-      return { ten: k, tien: nhom[k], mau: MAU_NGUON[k] || '#72787e' };
+      return { ten: k, tien: nhom[k], mau: MAU_NGUON[k] || 'var(--outline)' };
     }).sort(function (a, b) { return b.tien - a.tien; });
 
     var soNguon = theoNguon.filter(function (x) { return x.tien > 0; }).length;
