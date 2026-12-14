@@ -113,6 +113,18 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 30 | 2026-12-12 22:06 | Thêm dark mode cho 5 màn hình còn thiếu (Báo cáo lời lỗ, Chi tiêu, Dòng tiền, Trang tạm, Đăng nhập) | [30](2026-12-12_30_them-dark-mode-cac-ui.md) |
 | 31 | 2026-12-12 23:02 | Bỏ mục "Phân loại thu chi" ở thanh điều hướng trái màn hình Chi tiêu | [31](2026-12-12_31_bo-phan-loai-thu-chi-o-rail.md) |
 | 32 | 2026-12-12 23:14 | Mở màn hình Chi tiêu ngay trong trang Sổ đầu tư (giống mục Tiền mặt, không rời menu) | [32](2026-12-12_32_menu-chi-tieu-mo-trong-trang.md) |
+| 33 | 2026-12-14 10:10 | Sửa lỗi nút "Lưu giao dịch" bị khoá vĩnh viễn sau lần lưu đầu (bấm không phản ứng) | [33](2026-12-14_01_kiem-tra-loi-khong-luu-giao-dich.md) |
+| 34 | 2026-12-14 10:40 | **Điều chỉnh UI:** làm rõ chữ/icon trên thẻ KPI "Tổng vốn ròng" ở chế độ tối | [34](2026-12-14_02_lam-ro-chu-the-kpi-che-do-toi.md) |
+| 35 | 2026-12-14 11:15 | **Điều chỉnh UI:** mục BÁO CÁO có 2 menu mẹ sổ xuống (Cổ phiếu, Quản lý dòng tiền) kèm menu con | [35](2026-12-14_03_menu-me-bao-cao.md) |
+| 36 | 2026-12-14 11:30 | Menu con lọc tại chỗ, không tải lại trang, không đổi địa chỉ | [36](2026-12-14_04_menu-con-loc-tai-cho.md) |
+| 37 | 2026-12-14 11:55 | **Điều chỉnh UI:** "Kênh đầu tư" và "Thu chi" thành menu mẹ sổ xuống trên Sổ giao dịch | [37](2026-12-14_05_menu-me-kenh-dau-tu-thu-chi.md) |
+| 38 | 2026-12-14 12:15 | Menu BÁO CÁO giữ nguyên khi bấm menu con, chỉ đổi nội dung | [38](2026-12-14_06_menu-bao-cao-giu-nguyen.md) |
+| 39 | 2026-12-14 12:40 | **Điều chỉnh UI:** BÁO CÁO thành menu mẹ, Cổ phiếu và Dòng tiền là 2 mục con kiểu "Tiền mặt" | [39](2026-12-14_07_bao-cao-menu-me.md) |
+| 40 | 2026-12-14 13:34 | Phục hồi menu "Trạng thái vị thế" và "Loại dòng tiền" sau thay đổi menu BÁO CÁO | [40](2026-12-14_08_phuc-hoi-menu-trang-thai-dong-tien.md) |
+| 41 | 2026-12-14 13:40 | Hiển thị "Trạng thái vị thế" là menu con dưới BÁO CÁO > Cổ phiếu | [41](2026-12-14_09_menu-con-co-phieu-bao-cao.md) |
+| 42 | 2026-12-14 13:48 | Hiển thị rõ ba lựa chọn "Trạng thái vị thế" dưới menu Cổ phiếu | [42](2026-12-14_10_hien-ro-trang-thai-vithe-duoi-co-phieu.md) |
+| 43 | 2026-12-14 13:53 | Tắt cache giao diện Sổ đầu tư để trình duyệt nạp template mới | [43](2026-12-14_11_tat-cache-giao-dien.md) |
+| 44 | 2026-12-14 14:04 | Xác nhận server trả menu mới nhưng Edge vẫn hiển thị menu cũ | [44](2026-12-14_12_xac-nhan-menu-trinh-duyet.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

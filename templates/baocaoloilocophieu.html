@@ -70,17 +70,33 @@
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
     </nav>
 
-    <nav class="rail__group" id="status-filter" aria-label="Lọc theo trạng thái vị thế">
-      <div class="rail__label">Trạng thái vị thế</div>
-      <button class="rail__item is-active" type="button" data-status="">
-        <span>Tất cả mã</span><span class="rail__count" data-count="all">0</span>
-      </button>
-      <button class="rail__item" type="button" data-status="open">
-        <span>Đang nắm giữ</span><span class="rail__count" data-count="open">0</span>
-      </button>
-      <button class="rail__item" type="button" data-status="closed">
-        <span>Đã chốt lời / lỗ</span><span class="rail__count" data-count="closed">0</span>
-      </button>
+    <nav class="rail__group" aria-label="Báo cáo">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-bao-cao">
+          <span class="rail__label">Báo cáo</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          <div class="rail__nav" data-rail-nav>
+            <button class="rail__parent rail__parent--sub" type="button" data-rail-parent aria-expanded="true" aria-controls="status-filter">
+              <span>Cổ phiếu</span>
+              <span class="rail__chev" aria-hidden="true"></span>
+            </button>
+            <div class="rail__children is-open" id="status-filter" data-rail-children>
+              <div class="rail__label">Trạng thái vị thế</div>
+              <button class="rail__item is-active" type="button" data-status="">
+                <span>Tất cả mã</span><span class="rail__count" data-count="all">0</span>
+              </button>
+              <button class="rail__item" type="button" data-status="open">
+                <span>Đang nắm giữ</span><span class="rail__count" data-count="open">0</span>
+              </button>
+              <button class="rail__item" type="button" data-status="closed">
+                <span>Đã chốt lời / lỗ</span><span class="rail__count" data-count="closed">0</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </nav>
 
     <div class="winrate">
@@ -290,6 +306,7 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='pnl-report.js') }}"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

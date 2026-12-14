@@ -36,7 +36,8 @@
     from: '',
     to: '',
     editingId: null,
-    xoaId: null
+    xoaId: null,
+    dangLuu: false
   };
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -843,6 +844,11 @@
     }
     $('#add-panel-title').textContent = 'Thêm giao dịch';
     $('#add-hint').textContent = '';
+    $('#add-hint').className = 'form-hint';
+    // Mở form mới thì luôn trả nút Lưu về trạng thái bấm được.
+    state.dangLuu = false;
+    var nutLuu = $('#save-add-btn');
+    if (nutLuu) nutLuu.disabled = false;
     panel.hidden = false;
     ganSuKienForm($('[data-form="add"]'));
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -856,32 +862,59 @@
   }
 
   function luuThem() {
+    if (state.dangLuu) return;           // chặn bấm 2 lần gây ghi trùng
     var scope = $('[data-form="add"]');
-    var du = docForm(scope);
+    if (!scope) return;
+
     var nutLuu = $('#save-add-btn');
     var hint = $('#add-hint');
-    if (nutLuu) nutLuu.disabled = true;
-    hint.textContent = 'Đang lưu…';
-    hint.className = 'form-hint';
 
-    function moLaiNut() { if (nutLuu) nutLuu.disabled = false; }
+    // Luôn mở lại nút sau mỗi lần lưu: trước đây nút bị khoá vĩnh viễn sau lần
+    // lưu thành công nên các giao dịch sau bấm không có phản ứng gì.
+    function moLaiNut() {
+      state.dangLuu = false;
+      if (nutLuu) nutLuu.disabled = false;
+    }
+
+    function baoLoi(chu) {
+      moLaiNut();
+      if (hint) {
+        hint.textContent = chu;
+        hint.className = 'form-hint form-hint--loi';
+      }
+      toast('<b>Không lưu được giao dịch.</b><br>' + esc(chu), 'loi');
+    }
+
+    var du;
+    try {
+      du = docForm(scope);
+    } catch (e) {
+      baoLoi((e && e.message) || 'Dữ liệu trong biểu mẫu không hợp lệ.');
+      return;
+    }
+
+    state.dangLuu = true;
+    if (nutLuu) nutLuu.disabled = true;
+    if (hint) {
+      hint.textContent = 'Đang lưu…';
+      hint.className = 'form-hint';
+    }
 
     goiAPI(API.records, { method: 'POST', body: JSON.stringify(du) }).then(function (kq) {
       if (!kq.ok) {
-        hint.textContent = kq.error || 'Không lưu được.';
-        hint.className = 'form-hint form-hint--loi';
-        moLaiNut();
+        baoLoi(kq.error || 'Không lưu được.');
         return;
       }
-      hint.textContent = '';
-      hint.className = 'form-hint';
+      moLaiNut();
+      if (hint) {
+        hint.textContent = '';
+        hint.className = 'form-hint';
+      }
       toast('Đã thêm giao dịch <b>' + esc(kq.record.asset) + '</b>.', 'ok');
       dongFormThem();
       nap();
     }).catch(function (e) {
-      hint.textContent = e.message;
-      hint.className = 'form-hint form-hint--loi';
-      moLaiNut();
+      baoLoi((e && e.message) || 'Không kết nối được máy chủ.');
     });
   }
 
@@ -996,7 +1029,8 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
-    $('#chitieu-frame').addEventListener('load', dongBoGiaoDienIframe);
+    var khungChiTieu = $('#chitieu-frame');
+    if (khungChiTieu) khungChiTieu.addEventListener('load', dongBoGiaoDienIframe);
     if (window.MutationObserver) {
       new MutationObserver(dongBoGiaoDienIframe).observe(document.documentElement, {
         attributes: true, attributeFilter: ['data-theme']

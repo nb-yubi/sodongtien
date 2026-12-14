@@ -68,6 +68,16 @@ def _chan_khi_chua_dang_nhap():
     if request.path.startswith("/sodautu") and not session.get("user"):
         return redirect(url_for("login"))
 
+
+@app.after_request
+def _khong_cache_giao_dien(response):
+    """Nạp template/CSS/JS mới thay vì giữ bản giao diện cũ trong trình duyệt."""
+    if request.path.startswith("/sodautu") or request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 ERR_SAI = "Tài khoản hay mật mã không đúng, xin kiểm tra lại."
 ERR_TRONG = "Vui lòng nhập đủ tài khoản và mật mã."
 ERR_HET_PHIEN = "Phiên làm việc đã hết hạn, vui lòng tải lại trang và thử lại."

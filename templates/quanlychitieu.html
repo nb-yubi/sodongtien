@@ -63,11 +63,47 @@
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
-      <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP <span aria-hidden="true">→</span></a>
-      <a class="rail__link" href="{{ url_for('cash.trang_chu') }}">Quản lý dòng tiền <span aria-hidden="true">→</span></a>
       <a class="rail__link is-active" href="{{ url_for('chitieu.trang_chu') }}" aria-current="page">
         Chi tiêu <span class="rail__count" id="rail-expense-count">0</span>
       </a>
+    </nav>
+
+    <nav class="rail__group" aria-label="Báo cáo">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-bao-cao">
+          <span class="rail__label">Báo cáo</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
+
+          <div class="rail__nav" data-rail-nav>
+            <button class="rail__parent rail__parent--sub" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-co-phieu">
+              <span>Cổ phiếu</span>
+              <span class="rail__chev" aria-hidden="true"></span>
+            </button>
+            <div class="rail__children is-open" id="rail-con-co-phieu" data-rail-children>
+              <div class="rail__label">Trạng thái vị thế</div>
+              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}"><span>Tất cả mã</span></a>
+              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo', status='open') }}"><span>Đang nắm giữ</span></a>
+              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo', status='closed') }}"><span>Đã chốt lời / lỗ</span></a>
+            </div>
+          </div>
+
+          <div class="rail__nav" data-rail-nav>
+            <button class="rail__parent rail__parent--sub" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-dong-tien">
+              <span>Dòng tiền</span>
+              <span class="rail__chev" aria-hidden="true"></span>
+            </button>
+            <div class="rail__children is-open" id="rail-con-dong-tien" data-rail-children>
+              <a class="rail__item" href="{{ url_for('cash.trang_chu') }}"><span>Tất cả dòng tiền</span></a>
+              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='inflow') }}"><span>Tiền vào quỹ</span></a>
+              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='reinvest') }}"><span>Tái đầu tư</span></a>
+              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='withdraw') }}"><span>Rút ra ngoài</span></a>
+            </div>
+          </div>
+
+        </div>
+      </div>
     </nav>
 
     <div class="budget-meter">
@@ -358,6 +394,7 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='expense.js') }}"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

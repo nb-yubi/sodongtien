@@ -83,8 +83,15 @@
 /* -------------------- Điều chỉnh màu cố định cho chế độ tối -------------------- */
 :root[data-theme="dark"] .kpi--primary {
   background: linear-gradient(160deg, var(--primary-container), #12303f 70%);
+  border-color: #2f6d92;
+  /* Chữ trên thẻ KPI tối màu phải sáng: --on-primary ở chế độ tối là màu navy đậm,
+     dùng nguyên sẽ thành chữ đậm trên nền đậm, gần như không đọc được. */
+  color: #eaf6ff;
 }
 
+:root[data-theme="dark"] .kpi--primary .kpi__label { color: #b8dbf5; }
+:root[data-theme="dark"] .kpi--primary .kpi__meta { color: rgba(234, 246, 255, 0.8); }
+:root[data-theme="dark"] .kpi--primary .kpi__icon { color: rgba(234, 246, 255, 0.85); }
 :root[data-theme="dark"] .kpi--primary .kpi__value--pos { color: #8cf5e4; }
 
 :root[data-theme="dark"] .badge-cat[data-cat] { background: rgba(255, 255, 255, 0.07); }
