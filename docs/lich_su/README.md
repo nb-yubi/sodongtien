@@ -125,6 +125,13 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 42 | 2026-12-14 13:48 | Hiển thị rõ ba lựa chọn "Trạng thái vị thế" dưới menu Cổ phiếu | [42](2026-12-14_10_hien-ro-trang-thai-vithe-duoi-co-phieu.md) |
 | 43 | 2026-12-14 13:53 | Tắt cache giao diện Sổ đầu tư để trình duyệt nạp template mới | [43](2026-12-14_11_tat-cache-giao-dien.md) |
 | 44 | 2026-12-14 14:04 | Xác nhận server trả menu mới nhưng Edge vẫn hiển thị menu cũ | [44](2026-12-14_12_xac-nhan-menu-trinh-duyet.md) |
+| 45 | 2026-12-15 14:17 | **Điều chỉnh UI:** bỏ menu `Trạng thái vị thế` khỏi thanh điều hướng | [45](2026-12-15_01_bo-menu-trang-thai-vit-he.md) |
+| 46 | 2026-12-15 14:22 | **Điều chỉnh UI:** giữ cấu trúc menu `BÁO CÁO` cố định, gồm `Cổ phiếu` và `Dòng tiền` | [46](2026-12-15_02_giu-menu-bao-cao-co-dinh.md) |
+| 47 | 2026-12-15 14:59 | **Điều chỉnh UI:** các mục con `Cổ phiếu` và `Dòng tiền` đổi nội dung tại chỗ, không điều hướng sang trang khác | [47](2026-12-15_03_chon-menu-bao-cao-tai-cho.md) |
+| 48 | 2026-12-15 15:05 | **Điều chỉnh UI:** bỏ nhãn nguồn và ngày lấy dữ liệu khỏi giá cổ phiếu trong báo cáo | [48](2026-12-15_04_bo-nhan-nguon-du-lieu.md) |
+| 49 | 2026-12-15 15:09 | **Điều chỉnh UI:** căn đều tiêu đề và dữ liệu bảng báo cáo cổ phiếu | [49](2026-12-15_05_canh-chinh-bang-bao-cao-co-phieu.md) |
+| 50 | 2026-12-15 15:43 | **Điều chỉnh UI:** từ báo cáo chọn `Cổ phiếu` trong `Kênh đầu tư` để chuyển lại giao diện kênh đầu tư | [50](2026-12-15_06_chuyen-tu-bao-cao-ve-kenh-dau-tu.md) |
+| 51 | 2026-12-15 15:57 | Chặn bán cổ phiếu khi số lượng bán vượt số mua cộng cổ tức trừ số đã bán | [51](2026-12-15_07_chan-ban-vuot-so-luong.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

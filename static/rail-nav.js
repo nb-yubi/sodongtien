@@ -39,6 +39,63 @@
       var khung = document.getElementById(nut.getAttribute('aria-controls'));
       if (khung && khung.querySelector('.is-active, [aria-current="page"]')) moMenu(nut, true);
     });
+
+    // Mục con trong BÁO CÁO đổi nội dung tại chỗ, không điều hướng sang trang khác.
+    var app = document.querySelector('.app');
+    var body = app ? app.querySelector('.body') : null;
+    if (!app || !body) return;
+
+    function hienKhung() {
+      var cu = app.querySelector('.report-inline-view');
+      if (cu) cu.remove();
+      body.hidden = false;
+      body.style.display = '';
+    }
+
+    function moBaoCaoTaiCho(loai, nut) {
+      if (loai !== 'stock' && loai !== 'cash') return;
+      var khung = app.querySelector('.report-inline-view');
+      if (!khung) {
+        khung = document.createElement('section');
+        khung.className = 'report-inline-view';
+        khung.setAttribute('aria-label', loai === 'stock' ? 'Báo cáo cổ phiếu' : 'Quản lý dòng tiền');
+        app.appendChild(khung);
+      }
+      var src = nut.getAttribute('href');
+      if (src && src.indexOf('?') === -1) src += '?embed=1';
+      else if (src) src += '&embed=1';
+      var frame = khung.querySelector('iframe');
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.title = loai === 'stock' ? 'Báo cáo cổ phiếu' : 'Quản lý dòng tiền';
+        khung.appendChild(frame);
+      }
+      frame.src = src;
+      body.hidden = true;
+      body.style.display = 'none';
+
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }
+    }
+
+    document.querySelectorAll('[data-report-view]').forEach(function (nut) {
+      nut.addEventListener('click', function (e) {
+        e.preventDefault();
+        var loai = nut.getAttribute('data-report-view');
+
+        // Trong trang tương ứng, trở về nội dung gốc thay vì tạo iframe.
+        var dangMo = document.body.classList.contains('page-embed');
+        if (!dangMo) {
+          var trenTrang = loai === 'stock'
+            ? !!document.querySelector('script[src*="pnl-report.js"]')
+            : !!document.querySelector('script[src*="cashflow.js"]');
+          if (trenTrang) {
+            hienKhung();
+            return;
+          }
+        }
+        moBaoCaoTaiCho(loai, nut);
+      });
+    });
   }
 
   if (document.readyState === 'loading') {

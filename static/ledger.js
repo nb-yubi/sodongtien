@@ -548,6 +548,37 @@
     return d;
   }
 
+  function kiemTraLuongBan(du, idLoaiTru) {
+    if (!du || du.category !== 'Cổ phiếu' || du.action !== 'Bán') return;
+    var ma = String(du.asset || '').trim().toUpperCase();
+    var soBanMoi = so(du.quantity);
+    if (!ma || soBanMoi <= 0) return;
+
+    var muaVaCoTuc = 0;
+    var daBan = 0;
+    state.records.forEach(function (r) {
+      if (String(r.asset || '').trim().toUpperCase() !== ma) return;
+      if (r.category !== 'Cổ phiếu') return;
+      if (idLoaiTru && r.id === idLoaiTru) return;
+
+      if (r.action === 'Mua') muaVaCoTuc += so(r.quantity);
+      else if (r.action === 'Cổ tức' || (r.action === 'Nhận lãi' && so(r.quantity) > 0 && so(r.total_amount) === 0)) {
+        muaVaCoTuc += so(r.quantity);
+      } else if (r.action === 'Bán') {
+        daBan += so(r.quantity);
+      }
+    });
+
+    var dangNamGiu = muaVaCoTuc - daBan;
+    if (soBanMoi > Math.max(0, dangNamGiu)) {
+      throw new Error(
+        'Số lượng bán ' + soGon(soBanMoi) + ' CP vượt quá số lượng đang nắm giữ ' +
+        soGon(Math.max(0, dangNamGiu)) + ' CP của mã ' + ma +
+        ' (số mua + cổ tức bằng cổ phiếu - số đã bán).'
+      );
+    }
+  }
+
   function ganSuKienForm(scope) {
     scope.addEventListener('change', function (e) {
       var el = e.target.closest('[data-f]');
@@ -892,6 +923,12 @@
       baoLoi((e && e.message) || 'Dữ liệu trong biểu mẫu không hợp lệ.');
       return;
     }
+    try {
+      kiemTraLuongBan(du);
+    } catch (e) {
+      baoLoi((e && e.message) || 'Số lượng bán không hợp lệ.');
+      return;
+    }
 
     state.dangLuu = true;
     if (nutLuu) nutLuu.disabled = true;
@@ -922,6 +959,13 @@
     var scope = $('[data-form="edit"]');
     var du = docForm(scope);
     var hint = $('[data-hint-sua]', scope.closest('.edit-card'));
+    try {
+      kiemTraLuongBan(du, id);
+    } catch (e) {
+      if (hint) { hint.textContent = e.message; hint.className = 'form-hint form-hint--loi'; }
+      toast('<b>Không lưu được giao dịch.</b><br>' + esc(e.message), 'loi');
+      return;
+    }
     if (hint) hint.textContent = 'Đang lưu…';
 
     goiAPI(API.records + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(du) })
@@ -1056,6 +1100,7 @@
     $('#rail-categories').addEventListener('click', function (e) {
       var nutChiTieu = e.target.closest('[data-view="chi-tieu"]');
       if (nutChiTieu) {
+        thoatBaoCaoNhung();
         moChiTieu();
         dongRail();
         return;
@@ -1067,6 +1112,7 @@
       var doiKen = catMoi !== state.cat;
       if (doiKen && dangMoFormThem()) { nhacLuuTruocKhiDoi(); return; }
 
+      thoatBaoCaoNhung();
       veSoDauTu();
       datActiveDanhMuc(nut);
       dongRail();
@@ -1213,6 +1259,17 @@
     khung.hidden = true;
     main.hidden = false;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }
+  }
+
+  function thoatBaoCaoNhung() {
+    var app = document.querySelector('.app');
+    var body = app ? app.querySelector('.body') : null;
+    var report = app ? app.querySelector('.report-inline-view') : null;
+    if (report) report.remove();
+    if (body) {
+      body.hidden = false;
+      body.style.display = '';
+    }
   }
 
   /* --------------------------------- Chạy --------------------------------- */

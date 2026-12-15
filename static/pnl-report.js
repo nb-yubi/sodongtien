@@ -334,11 +334,6 @@
   function dongHTML(p) {
     var cur = curPrice(p);
     var giaHien = cur !== null ? cur : p.avgBuyPrice;
-    var q = state.prices[p.ticker];
-    var nhanGia = cur !== null
-      ? (q && q.price_source ? q.price_source : 'Thị trường') + (q && q.updated_at ? ' · ' + ngayHien(q.updated_at) : '')
-      : 'Giá vốn (chưa có giá)';
-
     var qtySpread = p.status === 'open' ? p.holdingQty : p.sellQty;
     var chenh = (giaHien - p.avgBuyPrice) * qtySpread;
     var moiCp = giaHien - p.avgBuyPrice;
@@ -366,7 +361,7 @@
     html += '<td class="ta-r cell-num">' + (p.avgBuyPrice ? soGon(p.avgBuyPrice) : '—') + '</td>';
 
     html += '<td class="ta-r cell-num"><span class="price-cell" data-gia="' + esc(p.ticker) + '" title="Bấm để nhập giá thủ công">' +
-      (giaHien ? soGon(giaHien) : '—') + '</span><span class="sub">' + esc(nhanGia) + '</span></td>';
+      (giaHien ? soGon(giaHien) : '—') + '</span></td>';
 
     html += '<td class="ta-r cell-num">' + (p.refOrSellPrice ? soGon(p.refOrSellPrice) : '—') +
       '<span class="sub">' + (p.status === 'closed' ? 'Giá bán TB' : 'Giá mục tiêu') + '</span></td>';
@@ -444,11 +439,7 @@
   }
 
   function renderNote() {
-    var vn = state.meta && state.meta.nguon_gia;
-    var goiY = !vn ? '' : vn.san_sang
-      ? 'Nguồn giá: ' + vn.nguon + (vn.du_phong ? ' · dự phòng ' + vn.du_phong : '') + ' — bấm vào ô giá để nhập tay.'
-      : 'Chưa lấy được giá tự động — bấm vào ô giá để nhập tay.';
-    $('#report-price-note').textContent = goiY;
+    $('#report-price-note').textContent = '';
   }
 
   function renderTatCa() {
@@ -548,16 +539,19 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
-    $('#status-filter').addEventListener('click', function (e) {
-      var nut = e.target.closest('[data-status]');
-      if (!nut) return;
-      state.status = nut.dataset.status;
-      $$('[data-status]', $('#status-filter')).forEach(function (x) {
-        x.classList.toggle('is-active', x === nut);
+    var statusFilter = $('#status-filter');
+    if (statusFilter) {
+      statusFilter.addEventListener('click', function (e) {
+        var nut = e.target.closest('[data-status]');
+        if (!nut) return;
+        state.status = nut.dataset.status;
+        $$('[data-status]', statusFilter).forEach(function (x) {
+          x.classList.toggle('is-active', x === nut);
+        });
+        dongRail();
+        renderTatCa();
       });
-      dongRail();
-      renderTatCa();
-    });
+    }
 
     var henTimer = null;
     $('#report-search').addEventListener('input', function (e) {

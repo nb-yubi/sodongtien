@@ -367,7 +367,7 @@ def xoa_giao_dich(ma: str) -> None:
 # --------------------------------------------------------------------------
 @bp.route("/")
 def trang_chu():
-    return render_template("quanlydongtien.html")
+    return render_template("quanlydongtien.html", embed=request.args.get("embed") == "1")
 
 
 @bp.route("/api/data")

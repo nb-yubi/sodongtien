@@ -16,7 +16,7 @@
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
 </script>
 </head>
-<body>
+<body{% if embed %} class="page-embed"{% endif %}>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-theme" viewBox="0 0 24 24">
@@ -60,11 +60,23 @@
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
-      <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP <span aria-hidden="true">→</span></a>
       <a class="rail__link is-active" href="{{ url_for('cash.trang_chu') }}" aria-current="page">
         Quản lý dòng tiền <span class="rail__count" id="rail-flow-count">0</span>
       </a>
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">→</span></a>
+    </nav>
+
+    <nav class="rail__group" aria-label="Báo cáo">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-bao-cao">
+          <span class="rail__label">Báo cáo</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item is-active" href="{{ url_for('cash.trang_chu') }}" aria-current="page" data-report-view="cash"><span>Dòng tiền</span></a>
+        </div>
+      </div>
     </nav>
 
     <nav class="rail__group" id="rail-flow-filters" aria-label="Lọc loại dòng tiền">
@@ -341,6 +353,7 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='cashflow.js') }}"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

@@ -123,31 +123,8 @@
         </button>
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
-          <div class="rail__nav" data-rail-nav>
-            <button class="rail__parent rail__parent--sub" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-co-phieu">
-              <span>Cổ phiếu</span>
-              <span class="rail__chev" aria-hidden="true"></span>
-            </button>
-            <div class="rail__children is-open" id="rail-con-co-phieu" data-rail-children>
-              <div class="rail__label">Trạng thái vị thế</div>
-              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}"><span>Tất cả mã</span></a>
-              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo', status='open') }}"><span>Đang nắm giữ</span></a>
-              <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo', status='closed') }}"><span>Đã chốt lời / lỗ</span></a>
-            </div>
-          </div>
-
-          <div class="rail__nav" data-rail-nav>
-            <button class="rail__parent rail__parent--sub" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-dong-tien">
-              <span>Dòng tiền</span>
-              <span class="rail__chev" aria-hidden="true"></span>
-            </button>
-            <div class="rail__children is-open" id="rail-con-dong-tien" data-rail-children>
-              <a class="rail__item" href="{{ url_for('cash.trang_chu') }}"><span>Tất cả dòng tiền</span></a>
-              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='inflow') }}"><span>Tiền vào quỹ</span></a>
-              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='reinvest') }}"><span>Tái đầu tư</span></a>
-              <a class="rail__item" href="{{ url_for('cash.trang_chu', flow='withdraw') }}"><span>Rút ra ngoài</span></a>
-            </div>
-          </div>
+          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
 
         </div>
       </div>

@@ -217,8 +217,34 @@
 }
 
 /* --- Bảng báo cáo --- */
-.pnl-table { min-width: 1120px; }
-.pnl-table tbody td { vertical-align: middle; }
+.pnl-table {
+  min-width: 1130px;
+  table-layout: fixed;
+}
+.pnl-table thead th,
+.pnl-table tbody td,
+.pnl-table tfoot td {
+  box-sizing: border-box;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.pnl-table thead th {
+  height: 38px;
+  vertical-align: middle;
+  line-height: 16px;
+}
+.pnl-table tbody td {
+  height: 48px;
+  vertical-align: middle;
+  line-height: 16px;
+}
+.pnl-table tbody td:first-child,
+.pnl-table tbody td:nth-child(2) {
+  text-align: left;
+}
+.pnl-table tbody td.ta-r {
+  text-align: right;
+}
 
 .cell-ticker {
   display: flex;

@@ -196,7 +196,7 @@ def _tao_hieu_suat(row: dict) -> str | None:
     return None
 
 
-def chuan_bi_ghi(d: dict) -> dict:
+def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
     """Chuẩn hoá payload từ UI thành 1 dòng của investment_transactions."""
     cat = (d.get("category") or "").strip()
     act = (d.get("action") or "").strip()
@@ -316,6 +316,47 @@ def chuan_bi_ghi(d: dict) -> dict:
     if not row["yield_text"]:
         row["yield_text"] = _tao_hieu_suat(row)
     row["detail_summary"] = _tao_mo_ta(row)
+
+    if cat == "Cổ phiếu" and act == "Bán":
+        ma = asset.upper()
+        so_ban_moi = _so(d.get("quantity")) or 0
+        ma_ngoai_le = ma_loai_tru
+
+        try:
+            records = supabase.table(BANG).select(
+                "id,category,asset,action,quantity,total_amount"
+            ).execute().data or []
+        except Exception as e:
+            raise ValueError("Không thể kiểm tra số lượng cổ phiếu đang nắm giữ.") from e
+
+        mua_va_co_tuc = 0.0
+        da_ban = 0.0
+        for r in records:
+            if (r.get("category") or "").strip() != "Cổ phiếu":
+                continue
+            if str(r.get("asset") or "").strip().upper() != ma:
+                continue
+            if ma_ngoai_le and str(r.get("id") or "") == ma_ngoai_le:
+                continue
+
+            action = (r.get("action") or "").strip()
+            quantity = _so(r.get("quantity")) or 0
+            total_amount = _so(r.get("total_amount")) or 0
+            if action == "Mua":
+                mua_va_co_tuc += quantity
+            elif action in ("Cổ tức", "Nhận lãi") and quantity > 0 and total_amount == 0:
+                mua_va_co_tuc += quantity
+            elif action == "Bán":
+                da_ban += quantity
+
+        dang_nam_giu = max(0.0, mua_va_co_tuc - da_ban)
+        if so_ban_moi > dang_nam_giu:
+            raise ValueError(
+                f"Số lượng bán {_tien(so_ban_moi)} CP vượt quá số lượng đang nắm giữ "
+                f"{_tien(dang_nam_giu)} CP của mã {ma} "
+                "(số mua + cổ tức bằng cổ phiếu - số đã bán)."
+            )
+
     return row
 
 
@@ -330,7 +371,7 @@ def trang_chu():
 @bp.route("/bao-cao-loi-lo")
 def bao_cao_loi_lo():
     """Báo cáo lời lỗ cổ phiếu (docs/2.baocaoloilocophieu.md)."""
-    return render_template("baocaoloilocophieu.html")
+    return render_template("baocaoloilocophieu.html", embed=request.args.get("embed") == "1")
 
 
 @bp.route("/api/data")
@@ -374,7 +415,7 @@ def api_sua(ma: str):
     try:
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
-        row = chuan_bi_ghi(payload)
+        row = chuan_bi_ghi(payload, ma_loai_tru=ma)
         row.pop("id", None)
         res = supabase.table(BANG).update(row).eq("id", ma).execute()
         if not res.data:
