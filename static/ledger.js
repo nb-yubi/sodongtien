@@ -188,6 +188,15 @@
     return c ? c.tien * c.soLuong : 0;
   }
 
+  function laiDuTinh(r) {
+    if (r.category !== 'Tiết kiệm' || r.action !== 'Gửi mới') return null;
+    var von = so(r.total_amount);
+    var lai = so(r.interest_rate);
+    if (!von || !lai) return null;
+    var ky = so(r.term_months) || 12;
+    return Math.round(von * (lai / 100) * (ky / 12));
+  }
+
   function laiDaGhiNhan(r) {
     if (r.action === 'Nhận lãi' || r.action === 'Cổ tức') return so(r.total_amount);
     if (r.category === 'Cổ phiếu' && r.action === 'Bán' && so(r.ref_price) > 0) {
@@ -362,6 +371,11 @@
     html += truong('Hình thức tái tục', 'renewal_type', {
       nhom: 'tk', giaTri: r.renewal_type, goiY: 'Tái tục gốc'
     });
+    html += truong('Lãi thực lãnh', 'actual_interest', {
+      nhom: 'lai-thuc-lanh', kieu: 'number', thapPhan: 0, giaTri: r.actual_interest,
+      readonly: !(state.meta && state.meta.co_actual_interest),
+      goiY: state.meta && state.meta.co_actual_interest ? 'Nhập sau khi nhận lãi' : 'Cần chạy db/them_cot_actual_interest.sql'
+    });
 
     /* --- Lãi suất dùng chung cho Tiết kiệm & Tự động sinh lời --- */
     html += truong('Lãi suất (%/năm)', 'interest_rate', {
@@ -449,6 +463,7 @@
       'cp-tienphi': cpMuaBan,
       cotuc: laCoTuc,
       tk: cat === 'Tiết kiệm',
+      'lai-thuc-lanh': cat === 'Tiết kiệm' && act === 'Gửi mới',
       td: cat === 'Tự động sinh lời',
       tm: cat === 'Tiền mặt',
       lai: (cat === 'Tiết kiệm' || cat === 'Tự động sinh lời'),
@@ -700,7 +715,7 @@
     var html = '<tr data-id="' + esc(r.id) + '"' + (state.editingId === r.id ? ' class="is-editing"' : '') + '>';
 
     html += '<td class="cell-date">' + esc(ngayHien(r.tx_date)) + '</td>';
-    html += '<td>' + badge(r.category) + '</td>';
+    if (state.cat !== 'Tiết kiệm') html += '<td>' + badge(r.category) + '</td>';
 
     html += '<td class="cell-asset"><b>' + esc(r.asset) + ' · ' + esc(r.action) + '</b>' +
       (r.detail_summary ? '<div class="chi-tiet">' + esc(r.detail_summary) + '</div>' : '') +
@@ -734,7 +749,25 @@
     html += '<td class="ta-r cell-num ' + (tong > 0 ? 'pos' : tong < 0 ? 'neg' : 'muted') + '">' +
       (r.category === 'Cổ phiếu' && c ? (tong >= 0 ? '+' : '−') + soGon(Math.abs(tong)) : '—') + '</td>';
 
-    html += '<td class="ta-r cell-num">' + esc(lai) + '</td>';
+    if (state.cat === 'Tiết kiệm') {
+      var duTinh = laiDuTinh(r);
+      html += '<td class="ta-r cell-num">' + (duTinh === null ? '—' : tien(duTinh)) + '</td>';
+      if (r.action === 'Gửi mới') {
+        var coCotLaiThucLanh = !!(state.meta && state.meta.co_actual_interest);
+        var giaTriLaiThucLanh = dinhDangSo(r.actual_interest, 0);
+        html += '<td class="ta-r cell-num"><input class="lai-thuc-lanh-input" type="text" data-so="1" ' +
+          'data-thap-phan="0" data-actual-interest="' + esc(r.id) + '" ' +
+          'aria-label="Lãi thực lãnh của ' + esc(r.asset) + '" value="' + esc(giaTriLaiThucLanh) + '" ' +
+          'placeholder="' + (coCotLaiThucLanh ? 'Nhập số tiền' : 'Cần cập nhật DB') + '" ' +
+          'title="' + (coCotLaiThucLanh ? 'Nhấn Enter hoặc rời ô để lưu' : 'Chạy db/them_cot_actual_interest.sql rồi khởi động lại ứng dụng') + '"' +
+          (coCotLaiThucLanh ? '' : ' disabled') +
+          '></td>';
+      } else {
+        html += '<td class="ta-r cell-num muted">—</td>';
+      }
+    } else {
+      html += '<td class="ta-r cell-num">' + esc(lai) + '</td>';
+    }
 
     if (state.cat) {
       html += '<td><div class="actions">' +
@@ -785,10 +818,57 @@
     if (an && state.editingId) state.editingId = null;
   }
 
+  function capNhatCotTietKiem() {
+    var laTietKiem = state.cat === 'Tiết kiệm';
+    [
+      ['ledger-category-col', !laTietKiem],
+      ['ledger-category-header', !laTietKiem],
+      ['ledger-yield-col', !laTietKiem],
+      ['ledger-yield-header', !laTietKiem],
+      ['ledger-estimated-interest-col', laTietKiem],
+      ['ledger-estimated-interest-header', laTietKiem],
+      ['ledger-actual-interest-col', laTietKiem],
+      ['ledger-actual-interest-header', laTietKiem]
+    ].forEach(function (cot) {
+      var el = document.getElementById(cot[0]);
+      if (el) el.style.display = cot[1] ? '' : 'none';
+    });
+  }
+
+  function luuLaiThucLanh(input) {
+    var id = input.dataset.actualInterest;
+    var record = state.records.find(function (r) { return String(r.id) === id; });
+    if (!record) return;
+
+    var raw = input.value.trim();
+    var giaTri = raw === '' ? null : so(raw);
+    if (giaTri !== null && giaTri < 0) {
+      toast('Lãi thực lãnh không thể là số âm.', 'loi');
+      input.value = dinhDangSo(record.actual_interest, 0);
+      return;
+    }
+
+    input.disabled = true;
+    goiAPI(API.records + '/' + encodeURIComponent(id) + '/actual-interest', {
+      method: 'PATCH',
+      body: JSON.stringify({ actual_interest: giaTri })
+    }).then(function (kq) {
+      if (!kq.ok) throw new Error(kq.error || 'Không lưu được lãi thực lãnh.');
+      record.actual_interest = kq.record.actual_interest;
+      toast('Đã lưu lãi thực lãnh.', 'ok');
+      renderBang();
+    }).catch(function (e) {
+      input.disabled = false;
+      input.value = dinhDangSo(record.actual_interest, 0);
+      toast('<b>Không lưu được lãi thực lãnh.</b><br>' + esc(e.message), 'loi');
+    });
+  }
+
   function renderBang() {
     capNhatNutThem();
     capNhatNutGiaMoi();
     capNhatCotThaoTac();
+    capNhatCotTietKiem();
     var ds = locVaSapXep();
     var tbody = $('#ledger-tbody');
 
@@ -813,6 +893,7 @@
     // gắn sự kiện cho form sửa nội tuyến
     var scope = tbody.querySelector('[data-form="edit"]');
     if (scope) ganSuKienForm(scope);
+    if (window.SoDinhDang) window.SoDinhDang.ganTatCa(tbody);
   }
 
   function renderTatCa() {
@@ -1142,6 +1223,17 @@
 
       var gia = e.target.closest('[data-gia]');
       if (gia) suaGiaTaiCho(gia);
+    });
+    $('#ledger-tbody').addEventListener('change', function (e) {
+      var input = e.target.closest('[data-actual-interest]');
+      if (input) luuLaiThucLanh(input);
+    });
+    $('#ledger-tbody').addEventListener('keydown', function (e) {
+      var input = e.target.closest('[data-actual-interest]');
+      if (input && e.key === 'Enter') {
+        e.preventDefault();
+        input.blur();
+      }
     });
 
     $('#confirm-delete-btn').addEventListener('click', thucHienXoa);

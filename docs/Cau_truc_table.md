@@ -55,6 +55,8 @@ CREATE TABLE investment_transactions (
                         CHECK (term_months IS NULL OR term_months > 0), -- Kỳ hạn (tháng)
     interest_rate       DECIMAL(5, 2)   NULL
                         CHECK (interest_rate IS NULL OR interest_rate >= 0), -- Lãi suất (%/năm)
+    actual_interest     DECIMAL(18, 2)  NULL
+                        CHECK (actual_interest IS NULL OR actual_interest >= 0), -- Lãi thực lãnh do người dùng nhập
     renewal_type        VARCHAR(40)     NULL,                   -- Tái tục gốc / Tái tục gốc & lãi / Tất toán cuối kỳ
     interest_cycle      VARCHAR(40)     NULL,                   -- Hàng ngày / Hàng tháng / Nhập gốc tự động
     liquidity_type      VARCHAR(40)     NULL,                   -- Linh hoạt rút 24/7 / T+0 / Khóa ngắn hạn
@@ -89,6 +91,7 @@ comment on table  investment_transactions.ref_price            is 'Giá bán m�
 comment on table  investment_transactions.institution_name            is 'Ngân hàng (bank) hoặc Nền tảng/Ví (platform)';
 comment on table  investment_transactions.term_months            is 'Kỳ hạn (tháng)';
 comment on table  investment_transactions.interest_rate            is 'Lãi suất (%/năm)';
+comment on table  investment_transactions.actual_interest         is 'Lãi thực lãnh do người dùng nhập (VNĐ)';
 comment on table  investment_transactions.renewal_type            is ' Tái tục gốc / Tái tục gốc & lãi / Tất toán cuối kỳ';
 comment on table  investment_transactions.interest_cycle            is 'Hàng ngày / Hàng tháng / Nhập gốc tự động';
 comment on table  investment_transactions.liquidity_type            is 'Linh hoạt rút 24/7 / T+0 / Khóa ngắn hạn';

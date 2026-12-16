@@ -132,6 +132,7 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 49 | 2026-12-15 15:09 | **Điều chỉnh UI:** căn đều tiêu đề và dữ liệu bảng báo cáo cổ phiếu | [49](2026-12-15_05_canh-chinh-bang-bao-cao-co-phieu.md) |
 | 50 | 2026-12-15 15:43 | **Điều chỉnh UI:** từ báo cáo chọn `Cổ phiếu` trong `Kênh đầu tư` để chuyển lại giao diện kênh đầu tư | [50](2026-12-15_06_chuyen-tu-bao-cao-ve-kenh-dau-tu.md) |
 | 51 | 2026-12-15 15:57 | Chặn bán cổ phiếu khi số lượng bán vượt số mua cộng cổ tức trừ số đã bán | [51](2026-12-15_07_chan-ban-vuot-so-luong.md) |
+| 52 | 2026-12-16 10:47 | **Điều chỉnh UI:** thêm bộ lọc `Mọi hành động` vào Báo cáo > Cổ phiếu | [52](2026-12-16_01_loc-hanh-dong-bao-cao-co-phieu.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

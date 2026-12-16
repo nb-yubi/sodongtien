@@ -20,6 +20,7 @@
     all: [],
     status: '',
     search: '',
+    action: '',
     sort: 'pnl-desc',
     from: '',
     to: '',
@@ -198,6 +199,7 @@
 
     state.records.forEach(function (r) {
       if (r.category !== 'Cổ phiếu') return;
+      if (state.action && r.action !== state.action) return;
       var d = String(r.tx_date || '').slice(0, 10);
       if (tu && d < tu) return;
       if (den && d > den) return;
@@ -464,6 +466,15 @@
       state.records = kq.records || [];
       state.prices = kq.prices || {};
       state.meta = kq.meta || {};
+      var dsAct = [];
+      state.records.forEach(function (r) {
+        if (r.category === 'Cổ phiếu' && dsAct.indexOf(r.action) < 0) dsAct.push(r.action);
+      });
+      var chonHanhDong = $('#report-action-filter');
+      chonHanhDong.innerHTML = '<option value="">Mọi hành động</option>' + dsAct.map(function (a) {
+        return '<option value="' + esc(a) + '">' + esc(a) + '</option>';
+      }).join('');
+      chonHanhDong.value = state.action;
       renderTatCa();
     }).catch(function (e) {
       toast('<b>Không tải được dữ liệu.</b><br>' + esc(e.message), 'loi');
@@ -558,6 +569,11 @@
       clearTimeout(henTimer);
       var v = e.target.value;
       henTimer = setTimeout(function () { state.search = v; renderTatCa(); }, 120);
+    });
+
+    $('#report-action-filter').addEventListener('change', function (e) {
+      state.action = e.target.value;
+      renderTatCa();
     });
 
     $('#report-sort').addEventListener('change', function (e) {

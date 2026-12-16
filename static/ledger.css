@@ -932,6 +932,32 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
 .cell-num { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
 .cell-num .sub { display: block; font-size: 10px; color: var(--on-surface-variant); }
 
+.lai-thuc-lanh-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 116px;
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-sm);
+  color: var(--on-surface);
+  background: var(--surface-lowest);
+  font: 12px var(--font-mono);
+  text-align: right;
+}
+
+.lai-thuc-lanh-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 50, 75, 0.12);
+}
+
+.lai-thuc-lanh-input:disabled {
+  color: var(--on-surface-variant);
+  background: var(--surface-low);
+  cursor: not-allowed;
+}
+
 .so-tien { font-weight: 700; }
 .so-tien--vao { color: var(--success); }
 .so-tien--ra { color: var(--on-surface); }

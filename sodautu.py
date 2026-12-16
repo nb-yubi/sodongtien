@@ -41,11 +41,12 @@ PHI_MAC_DINH_KHAC = 0.50
 
 COT_SO = (
     "quantity", "unit_price", "fee_pct", "fee_amount", "ref_price",
-    "interest_rate", "total_amount",
+    "interest_rate", "actual_interest", "total_amount",
 )
 
 # --- Dò cột tuỳ chọn use_cash (chỉ dò 1 lần) ---
 _co_use_cash: bool | None = None
+_co_actual_interest: bool | None = None
 
 
 def co_use_cash() -> bool:
@@ -58,6 +59,18 @@ def co_use_cash() -> bool:
         except Exception:
             _co_use_cash = False
     return _co_use_cash
+
+
+def co_actual_interest() -> bool:
+    """Cột actual_interest có tồn tại không (xem db/them_cot_actual_interest.sql)."""
+    global _co_actual_interest
+    if _co_actual_interest is None:
+        try:
+            supabase.table(BANG).select("actual_interest").limit(1).execute()
+            _co_actual_interest = True
+        except Exception:
+            _co_actual_interest = False
+    return _co_actual_interest
 
 
 # --------------------------------------------------------------------------
@@ -99,7 +112,7 @@ def _chuan_hoa_doc(row: dict) -> dict:
         if cot not in ket_qua:
             continue
         so = _so(ket_qua[cot])
-        ket_qua[cot] = so if cot == "ref_price" else (so or 0.0)
+        ket_qua[cot] = so if cot in ("ref_price", "actual_interest") else (so or 0.0)
     if not co_use_cash():
         ket_qua["use_cash"] = False
     # Cổ phiếu: "Nhận lãi" chính là cổ tức -> hiển thị thành hành động "Cổ tức".
@@ -245,6 +258,19 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
     }
     if co_use_cash():
         row["use_cash"] = bool(d.get("use_cash"))
+    if cat == "Tiết kiệm":
+        raw_lai_thuc_lanh = d.get("actual_interest")
+        lai_thuc_lanh = _so(raw_lai_thuc_lanh)
+        if raw_lai_thuc_lanh not in (None, "") and lai_thuc_lanh is None:
+            raise ValueError("Lãi thực lãnh phải là số hợp lệ.")
+        if lai_thuc_lanh is not None and lai_thuc_lanh < 0:
+            raise ValueError("Lãi thực lãnh không thể là số âm.")
+        if co_actual_interest():
+            row["actual_interest"] = lai_thuc_lanh
+        elif lai_thuc_lanh is not None:
+            raise ValueError("Cần chạy db/them_cot_actual_interest.sql để lưu lãi thực lãnh.")
+    elif co_actual_interest():
+        row["actual_interest"] = None
 
     # --- Nhóm Cổ phiếu / Chứng chỉ quỹ ---
     if cat in ("Cổ phiếu", "Chứng chỉ quỹ"):
@@ -390,6 +416,7 @@ def api_data():
                         "Chứng chỉ quỹ": {"Mua": 0.5, "Bán": 0.5},
                     },
                     "co_use_cash": co_use_cash(),
+                    "co_actual_interest": co_actual_interest(),
                     "nguon_gia": price_source.thong_tin_nguon(),
                 },
             }
@@ -408,6 +435,42 @@ def api_them():
         return jsonify({"ok": False, "error": str(e)}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": f"Không lưu được: {e}"}), 500
+
+
+@bp.route("/api/records/<ma>/actual-interest", methods=["PATCH"])
+def api_sua_lai_thuc_lanh(ma: str):
+    if not co_actual_interest():
+        return jsonify({
+            "ok": False,
+            "error": "Cần chạy db/them_cot_actual_interest.sql rồi khởi động lại ứng dụng.",
+        }), 503
+    try:
+        payload = request.get_json(silent=True) or {}
+        if not isinstance(payload, dict):
+            raise ValueError("Dữ liệu lãi thực lãnh không hợp lệ.")
+        if "actual_interest" not in payload:
+            raise ValueError("Thiếu số tiền lãi thực lãnh.")
+        raw = payload.get("actual_interest")
+        gia_tri = _so(raw)
+        if raw not in (None, "") and gia_tri is None:
+            raise ValueError("Lãi thực lãnh phải là số hợp lệ.")
+        if gia_tri is not None and gia_tri < 0:
+            raise ValueError("Lãi thực lãnh không thể là số âm.")
+
+        res = (
+            supabase.table(BANG)
+            .update({"actual_interest": gia_tri, "updated_at": dt.datetime.now().isoformat(timespec="seconds")})
+            .eq("id", ma)
+            .eq("category", "Tiết kiệm")
+            .execute()
+        )
+        if not res.data:
+            return jsonify({"ok": False, "error": "Không tìm thấy giao dịch Tiết kiệm."}), 404
+        return jsonify({"ok": True, "record": _chuan_hoa_doc(res.data[0])})
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Không cập nhật được lãi thực lãnh: {e}"}), 500
 
 
 @bp.route("/api/records/<ma>", methods=["PATCH", "PUT"])
