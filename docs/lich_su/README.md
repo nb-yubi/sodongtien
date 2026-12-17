@@ -133,6 +133,16 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 50 | 2026-12-15 15:43 | **Điều chỉnh UI:** từ báo cáo chọn `Cổ phiếu` trong `Kênh đầu tư` để chuyển lại giao diện kênh đầu tư | [50](2026-12-15_06_chuyen-tu-bao-cao-ve-kenh-dau-tu.md) |
 | 51 | 2026-12-15 15:57 | Chặn bán cổ phiếu khi số lượng bán vượt số mua cộng cổ tức trừ số đã bán | [51](2026-12-15_07_chan-ban-vuot-so-luong.md) |
 | 52 | 2026-12-16 10:47 | **Điều chỉnh UI:** thêm bộ lọc `Mọi hành động` vào Báo cáo > Cổ phiếu | [52](2026-12-16_01_loc-hanh-dong-bao-cao-co-phieu.md) |
+| 53 | 2026-12-17 08:55 | **Điều chỉnh UI:** thay đổi bảng kênh Tiết kiệm: Tổng tiền, Lãi dự tính, Lãi thực lãnh | [53](2026-12-17_01_dieu-chinh-bang-tiet-kiem.md) |
+| 54 | 2026-12-17 15:31 | **Điều chỉnh UI:** đổi nhãn tài sản ở kênh Tiết kiệm thành `Mã sổ TK` | [54](2026-12-17_02_doi-nhan-ma-so-tiet-kiem.md) |
+| 55 | 2026-12-17 15:39 | **Điều chỉnh UI:** đổi icon mở chi tiết/Sửa/Xóa sang bộ SVG đồng nhất trên một hàng | [55](2026-12-17_03_icon-hang-thao-tac.md) |
+| 54 | 2026-12-17 09:48 | Định vị phạm vi làm việc: menu Kênh đầu tư / Tiết kiệm | [54](2026-12-17_02_dinh-vien-lam-viec-kenh-tiet-kiem.md) |
+| 55 | 2026-12-17 09:57 | **Điều chỉnh UI:** bộ lọc `Hành động` ở Sổ đầu tư lấy danh sách giống biểu mẫu Thêm mới | [55](2026-12-17_03_bo-loc-hanh-dong-giong-them-moi.md) |
+| 56 | 2026-12-17 10:26 | **Điều chỉnh UI:** bỏ ô nhập (chức năng chỉnh sửa) ở cột Lãi thực lãnh, chỉ hiển thị số thường | [56](2026-12-17_04_bo-nhap-lieu-cot-lai-thuc-lanh.md) |
+| 57 | 2026-12-17 11:13 | **Điều chỉnh UI:** thêm thông tin lãi thực lãnh vào dòng chi tiết giao dịch Tiết kiệm | [57](2026-12-17_05_thong-tin-lai-thuc-lanh-dong-chi-tiet.md) |
+| 58 | 2026-12-17 11:36 | **Điều chỉnh UI:** chân bảng — xóa dòng cũ, đổi nhãn `Tổng`, thêm tổng Lãi dự tính & Lãi thực lãnh | [58](2026-12-17_06_chan-bang-tong-tong-tien-lai-du-tinh-lai-thuc-lanh.md) |
+| 59 | 2026-12-17 14:27 | **Điều chỉnh UI:** tiêu đề `SỔ TIẾT KIỆM`, xóa phụ đề + dải tiền mặt, 4 thẻ KPI → 5 thẻ thống kê Tiết kiệm | [59](2026-12-17_07_tieu-de-sotkiem-5-the-kpi-bo-tien-mat.md) |
+| 60 | 2026-12-17 14:55 | **Điều chỉnh UI:** đổi thẻ `Tổng vốn đã gửi` → `Tổng vốn đã tất toán` (vốn gốc của sổ đã tất toán) | [60](2026-12-17_08_von-da-tat-toan.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.
