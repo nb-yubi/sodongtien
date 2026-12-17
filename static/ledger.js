@@ -25,6 +25,33 @@
     'Tiền mặt': 'TK Chứng khoán VPS'
   };
 
+  /* Danh sách chọn cho cột "Hình thức tái tục" (kênh Tiết kiệm). */
+  var TAI_TUC = [
+    'Không quay vòng',
+    'Tự động quay vòng gốc',
+    'Tự động quay vòng gốc và lãi'
+  ];
+  /* Đổi giá trị cũ (từ dữ liệu đã lưu) sang nhãn tương ứng trong danh sách. */
+  var TAI_TUC_CU = {
+    'Tất toán cuối kỳ': 'Không quay vòng',
+    'Không tái tục': 'Không quay vòng',
+    'Tái tục gốc': 'Tự động quay vòng gốc',
+    'Tái tục gốc & lãi': 'Tự động quay vòng gốc và lãi',
+    'Tái tục gốc và lãi': 'Tự động quay vòng gốc và lãi'
+  };
+  function chuanHoaTaiTuc(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    if (TAI_TUC.indexOf(s) >= 0) return s;
+    return TAI_TUC_CU[s] || TAI_TUC[0];
+  }
+
+  /* Danh sách chọn cho cột "Trạng thái" tất toán (kênh Tiết kiệm). */
+  var TRANG_THAI_TAT_TOAN = ['Chưa tất toán', 'Đã tất toán'];
+  function chuanHoaTrangThai(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    return TRANG_THAI_TAT_TOAN.indexOf(s) >= 0 ? s : '';
+  }
+
   var state = {
     records: [],
     prices: {},
@@ -32,6 +59,8 @@
     cat: '',
     search: '',
     action: '',
+    status: '',
+    bank: '',
     sort: 'date-desc',
     from: '',
     to: '',
@@ -114,6 +143,69 @@
     var ngayCuoi = new Date(nam, thang + 1, 0).getDate();
     var d = new Date(nam, thang, Math.min(ngay, ngayCuoi));
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  /* Ngày đáo hạn của sổ Tiết kiệm: ưu tiên ngày đã chọn tay (cột due_date),
+     nếu chưa có thì tự tính Ngày gửi + Kỳ hạn (tháng) ở lệnh Gửi mới. */
+  function ngayDaoHan(r) {
+    if (!r) return '';
+    var daLuu = ngayISO(r.due_date);
+    if (daLuu) return ngayHien(daLuu);
+    if (r.action !== 'Gửi mới') return '';
+    var ngay = ngayISO(r.tx_date);
+    var ky = so(r.term_months);
+    if (!ngay || ky <= 0) return '';
+    return ngayHien(ngayCongThang(ngay, ky));
+  }
+
+  /* Màu nhãn của ô Ngày đáo hạn sổ Tiết kiệm (hiển thị dạng pill giống cột Trạng thái):
+     - đáo hạn sau hôm nay → 'ok' (pill xanh lá);
+     - đáo hạn trước hôm nay → 'error' (pill đỏ);
+     - còn lại (đúng hôm nay, hoặc không có ngày đáo hạn) → chữ thường, không nhãn màu. */
+  function mauNgayDaoHan(r) {
+    if (!r || r.category !== 'Tiết kiệm') return '';
+    var daoHan = ngayISO(ngayDaoHan(r));
+    if (!daoHan) return '';
+    var homNay = homNayISO();
+    if (daoHan > homNay) return 'ok';
+    if (daoHan < homNay) return 'error';
+    return '';
+  }
+
+  /* Ngày tất toán sổ Tiết kiệm: ngày người dùng chọn tay (cột settlement_date);
+     để trống thì hiển thị gạch ngang. */
+  function ngayTatToan(r) {
+    if (!r) return '';
+    var daLuu = ngayISO(r.settlement_date);
+    return daLuu ? ngayHien(daLuu) : '';
+  }
+
+  /* Trạng thái tất toán của sổ Tiết kiệm: ưu tiên giá trị người dùng chọn tay
+     (cột settlement_status); nếu trống thì tự tính cùng quy tắc với 5 thẻ KPI:
+     có giao dịch Rút gốc, hoặc đã qua ngày đáo hạn của lần Gửi mới gần nhất. */
+  function trangThaiTatToan(r) {
+    if (!r || r.category !== 'Tiết kiệm') return '';
+    var daLuu = chuanHoaTrangThai(r.settlement_status);
+    if (daLuu) return daLuu;
+    var khoa = String(r.asset || r.institution_name || '(sổ chưa đặt tên)');
+    var suKien = [], thuTu = 0;
+    state.records.forEach(function (x) {
+      if (!x || x.category !== 'Tiết kiệm') return;
+      if (String(x.asset || x.institution_name || '(sổ chưa đặt tên)') !== khoa) return;
+      if (x.action === 'Gửi mới') {
+        suKien.push({ ngay: ngayISO(x.tx_date), ky: so(x.term_months) || 12, thuTu: thuTu++, rutGoc: false });
+      } else if (x.action === 'Rút gốc') {
+        suKien.push({ ngay: ngayISO(x.tx_date), ky: 0, thuTu: thuTu++, rutGoc: true });
+      }
+    });
+    if (!suKien.length) return 'Chưa tất toán';
+    suKien.sort(function (a, b) {
+      return String(a.ngay || '').localeCompare(String(b.ngay || '')) || a.thuTu - b.thuTu;
+    });
+    var cuoi = suKien[suKien.length - 1];
+    if (cuoi.rutGoc) return 'Đã tất toán';
+    var dao = ngayCongThang(cuoi.ngay, cuoi.ky);
+    return (!dao || dao > homNayISO()) ? 'Chưa tất toán' : 'Đã tất toán';
   }
 
   function esc(s) {
@@ -270,12 +362,16 @@
     var ds = state.records.filter(function (r) {
       if (state.cat && r.category !== state.cat) return false;
       if (state.action && r.action !== state.action) return false;
+      if (state.cat === 'Tiết kiệm' && state.status && trangThaiTatToan(r) !== state.status) return false;
+      if (state.cat === 'Tiết kiệm' && state.bank &&
+        String(r.institution_name || '').trim().toLowerCase() !== state.bank.toLowerCase()) return false;
       if (tu && String(r.tx_date || '') < tu) return false;
       if (den && String(r.tx_date || '') > den) return false;
       if (!q) return true;
       var kho = [
         r.asset, r.category, r.action, r.detail_summary, r.note,
-        r.institution_name, r.cash_source, r.cash_purpose, ngayHien(r.tx_date)
+        r.institution_name, r.cash_source, r.cash_purpose, ngayHien(r.tx_date),
+        trangThaiTatToan(r), ngayTatToan(r), ngayDaoHan(r)
       ].join(' ').toLowerCase();
       return kho.indexOf(q) !== -1;
     });
@@ -294,7 +390,7 @@
     var o = tuyChon || {};
     var input;
     if (o.kieu === 'select') {
-      input = '<select data-f="' + f + '">' + (o.luaChon || []).map(function (x) {
+      input = '<select data-f="' + f + '"' + (o.tuSua ? ' data-tu-sua="1"' : '') + '>' + (o.luaChon || []).map(function (x) {
         return '<option value="' + esc(x.v) + '"' + (x.v === o.giaTri ? ' selected' : '') + '>' + esc(x.t) + '</option>';
       }).join('') + '</select>';
     } else if (o.kieu === 'textarea') {
@@ -313,6 +409,7 @@
       input = '<input data-f="' + f + '" type="' + (o.kieu || 'text') + '"' +
         (o.buoc ? ' step="' + o.buoc + '"' : '') +
         (o.readonly ? ' readonly' : '') +
+        (o.tuSua ? ' data-tu-sua="1"' : '') +
         ' class="' + (o.mono ? 'mono-input' : '') + '"' +
         ' value="' + esc(o.giaTri === undefined || o.giaTri === null ? '' : o.giaTri) + '"' +
         ' placeholder="' + esc(o.goiY || '') + '">';
@@ -341,6 +438,22 @@
     nhan.textContent = nhanTaiSan(oCat ? oCat.value : '');
   }
 
+  /* Cập nhật Ngày đáo hạn theo Ngày giao dịch + Kỳ hạn đang nhập trong biểu mẫu.
+     Bỏ qua nếu người dùng đã tự chọn ngày (data-tu-sua). */
+  function capNhatNgayDaoHan(scope) {
+    var o = scope.querySelector('[data-f="due_date"]');
+    if (!o || o.dataset.tuSua === '1') return;
+    var action = scope.querySelector('[data-f="action"]');
+    var ngay = scope.querySelector('[data-f="tx_date"]');
+    var ky = scope.querySelector('[data-f="term_months"]');
+    var iso = ngayISO(ngay ? ngay.value : '');
+    var soKy = so(ky ? ky.value : 0);
+    var laGuiMoi = !action || action.value === 'Gửi mới';
+    var moi = laGuiMoi && iso && soKy > 0 ? ngayCongThang(iso, soKy) : '';
+    if (o._flatpickr) o._flatpickr.setDate(moi ? ngayHien(moi) : null, false);
+    else o.value = moi ? ngayHien(moi) : '';
+  }
+
   // Bộ lọc "Hành động" lấy đúng danh sách như biểu mẫu Thêm mới (state.meta.hanh_dong)
   function napBocLocHanhDong() {
     var hd = (state.meta && state.meta.hanh_dong) || {};
@@ -357,6 +470,73 @@
     }).join('');
     if (dsAct.indexOf(state.action) < 0) state.action = '';
     chon.value = state.action;
+  }
+
+  /* Bộ lọc "Ngân hàng": lấy tất cả institution_name của giao dịch Tiết kiệm,
+     bỏ giá trị rỗng và bỏ trùng (không phân biệt hoa/thường). */
+  function napBoLocNganHang() {
+    var daCo = {};
+    var ds = [];
+    state.records.forEach(function (r) {
+      if (!r || r.category !== 'Tiết kiệm') return;
+      var ten = String(r.institution_name || '').trim();
+      if (!ten) return;
+      var khoa = ten.toLowerCase();
+      if (daCo[khoa]) return;
+      daCo[khoa] = 1;
+      ds.push(ten);
+    });
+    ds.sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+    var chon = $('#bank-filter');
+    if (!chon) return;
+    chon.innerHTML = '<option value="">Mọi ngân hàng</option>' + ds.map(function (ten) {
+      return '<option value="' + esc(ten) + '">' + esc(ten) + '</option>';
+    }).join('');
+    var con = ds.filter(function (ten) {
+      return ten.toLowerCase() === String(state.bank || '').toLowerCase();
+    })[0];
+    state.bank = con || '';
+    chon.value = state.bank;
+  }
+
+  /* Thứ tự các trường hiển thị của biểu mẫu Tiết kiệm (theo yêu cầu người dùng).
+     Các trường dùng chung vẫn giữ nguyên thứ tự gốc khi đổi sang kênh khác. */
+  var THU_TU_TRUONG_TIET_KIEM = [
+    'action', 'tx_date', 'institution_name', 'asset',
+    'total_amount', 'interest_rate', 'term_months', 'estimated_interest', 'actual_interest',
+    'due_date', 'renewal_type', 'settlement_date',
+    'settlement_status', 'note'
+  ];
+
+  function sapXepTruongTietKiem(scope) {
+    if (!scope) return;
+    if (!scope._thuTuGoc) {
+      scope._thuTuGoc = Array.prototype.slice.call(scope.children);
+    }
+    var oCat = scope.querySelector('[data-f="category"]');
+    var laTietKiem = oCat && oCat.value === 'Tiết kiệm';
+    scope.classList.toggle('la-tiet-kiem', !!laTietKiem);
+    if (!laTietKiem) {
+      scope._thuTuGoc.forEach(function (el) { scope.appendChild(el); });
+      return;
+    }
+    var oTheoF = {};
+    $$('[data-f]', scope).forEach(function (el) {
+      var hop = el.closest('.field');
+      if (hop && hop.parentNode === scope) oTheoF[el.dataset.f] = hop;
+    });
+    var datTruoc = [];
+    THU_TU_TRUONG_TIET_KIEM.forEach(function (f) {
+      if (oTheoF[f]) {
+        datTruoc.push(oTheoF[f]);
+        delete oTheoF[f];
+      }
+    });
+    // Các phần tử còn lại (trường ẩn của kênh khác, checkbox, tinh-toan) giữ thứ tự gốc.
+    var conLai = scope._thuTuGoc.filter(function (el) {
+      return datTruoc.indexOf(el) < 0;
+    });
+    datTruoc.concat(conLai).forEach(function (el) { scope.appendChild(el); });
   }
 
   function formHTML(r, prefix) {
@@ -415,8 +595,30 @@
     html += truong('Kỳ hạn (tháng)', 'term_months', {
       nhom: 'tk', kieu: 'number', thapPhan: 0, giaTri: r.term_months
     });
+    html += truong('Ngày đáo hạn', 'due_date', {
+      nhom: 'tk', giaTri: ngayDaoHan(r), goiY: 'Chọn ngày', mono: true,
+      tuSua: !!ngayISO(r.due_date),
+      goiYDuoi: (state.meta && state.meta.co_due_date === false)
+        ? 'Cần chạy db/them_cot_due_date.sql để lưu ngày đáo hạn' : ''
+    });
     html += truong('Hình thức tái tục', 'renewal_type', {
-      nhom: 'tk', giaTri: r.renewal_type, goiY: 'Tái tục gốc'
+      nhom: 'tk', kieu: 'select',
+      luaChon: TAI_TUC.map(function (x) { return { v: x, t: x }; }),
+      giaTri: chuanHoaTaiTuc(r.renewal_type)
+    });
+    html += truong('Ngày tất toán', 'settlement_date', {
+      nhom: 'tk', giaTri: ngayTatToan(r), goiY: 'Chọn ngày', mono: true,
+      tuSua: !!ngayISO(r.settlement_date),
+      goiYDuoi: (state.meta && state.meta.co_settlement_date === false)
+        ? 'Cần chạy db/them_cot_settlement_date.sql để lưu ngày tất toán' : ''
+    });
+    html += truong('Trạng thái', 'settlement_status', {
+      nhom: 'tk', kieu: 'select',
+      luaChon: TRANG_THAI_TAT_TOAN.map(function (x) { return { v: x, t: x }; }),
+      giaTri: trangThaiTatToan(r),
+      tuSua: !!chuanHoaTrangThai(r.settlement_status),
+      goiYDuoi: (state.meta && state.meta.co_settlement_status === false)
+        ? 'Cần chạy db/them_cot_settlement_status.sql để lưu trạng thái tất toán' : ''
     });
     html += truong('Tổng tiền', 'total_amount', {
       kieu: 'number', thapPhan: 0, giaTri: r.total_amount, goiY: '0'
@@ -617,6 +819,12 @@
     });
 
     d.tx_date = ngayISO(d.tx_date) || homNayISO();
+    if ('due_date' in d) d.due_date = ngayISO(d.due_date) || null;
+    if ('settlement_date' in d) d.settlement_date = ngayISO(d.settlement_date) || null;
+    if ('settlement_status' in d) {
+      var oTrangThai = scope.querySelector('[data-f="settlement_status"]');
+      d.settlement_status = (oTrangThai && oTrangThai.dataset.tuSua === '1') ? d.settlement_status : null;
+    }
     // Tiết kiệm và Tự động sinh lời dùng chung cột institution_name
     if (d.category === 'Tự động sinh lời' && d.institution_name_td) {
       d.institution_name = d.institution_name_td;
@@ -665,6 +873,7 @@
         capNhatNhom(scope);
         capNhatInHoaTaiSan(scope);
         capNhatNhanTaiSan(scope);
+        sapXepTruongTietKiem(scope);
         tinhTienForm(scope);
       } else if (el.dataset.f === 'action') {
         capNhatNhom(scope);
@@ -675,10 +884,25 @@
           var dangLa = so(phi.value);
           if (phi.value === '' || dangLa === 0.15 || dangLa === 0.25 || dangLa === 0.5) phi.value = macDinh;
         }
+        capNhatNgayDaoHan(scope);
         tinhTienForm(scope);
       } else if (el.dataset.f === 'dividend_type') {
         capNhatNhom(scope);
-      } else if (el.dataset.f === 'use_cash' || el.dataset.f === 'tx_date') {
+      } else if (el.dataset.f === 'tx_date' || el.dataset.f === 'term_months') {
+        capNhatNgayDaoHan(scope);
+      } else if (el.dataset.f === 'due_date') {
+        if (!el.value.trim()) {
+          delete el.dataset.tuSua;
+          capNhatNgayDaoHan(scope);
+        } else if (ngayISO(el.value)) {
+          el.dataset.tuSua = '1';
+        }
+      } else if (el.dataset.f === 'settlement_date') {
+        if (el.value.trim() && ngayISO(el.value)) el.dataset.tuSua = '1';
+        else delete el.dataset.tuSua;
+      } else if (el.dataset.f === 'settlement_status') {
+        el.dataset.tuSua = '1';
+      } else if (el.dataset.f === 'use_cash') {
         // không cần tính lại
       }
     });
@@ -687,6 +911,7 @@
       var el = e.target.closest('[data-f]');
       if (!el) return;
       if (el.dataset.f === 'asset') capNhatInHoaTaiSan(scope);
+      if (el.dataset.f === 'tx_date' || el.dataset.f === 'term_months') capNhatNgayDaoHan(scope);
       if (el.dataset.f === 'yield_text') el.dataset.tuSua = '1';
       if (['quantity', 'unit_price', 'fee_pct', 'ref_price', 'total_amount', 'interest_rate', 'term_months'].indexOf(el.dataset.f) >= 0) {
         tinhTienForm(scope);
@@ -696,7 +921,9 @@
     if (window.SoDinhDang) window.SoDinhDang.ganTatCa(scope);
     khoiTaoLich(scope);
     capNhatNhom(scope);
+    sapXepTruongTietKiem(scope);
     capNhatInHoaTaiSan(scope);
+    capNhatNgayDaoHan(scope);
     tinhTienForm(scope);
   }
 
@@ -704,6 +931,23 @@
     if (typeof flatpickr !== 'function') return;
     $$('input[data-f="tx_date"]', scope).forEach(function (inp) {
       flatpickr(inp, { dateFormat: 'Y/m/d', allowInput: true, disableMobile: true });
+    });
+    $$('input[data-f="due_date"]', scope).forEach(function (inp) {
+      flatpickr(inp, {
+        dateFormat: 'Y/m/d', allowInput: true, disableMobile: true,
+        onChange: function () {
+          if (inp.value.trim()) inp.dataset.tuSua = '1';
+        }
+      });
+    });
+    $$('input[data-f="settlement_date"]', scope).forEach(function (inp) {
+      flatpickr(inp, {
+        dateFormat: 'Y/m/d', allowInput: true, disableMobile: true,
+        onChange: function () {
+          if (inp.value.trim()) inp.dataset.tuSua = '1';
+          else delete inp.dataset.tuSua;
+        }
+      });
     });
   }
 
@@ -858,15 +1102,34 @@
     if (state.cat !== 'Tiết kiệm') html += '<td>' + badge(r.category) + '</td>';
 
     var moTa = r.detail_summary || '';
-    if (r.category === 'Tiết kiệm' && so(r.actual_interest) > 0 && moTa.indexOf('lãi thực lãnh') < 0) {
-      moTa = (moTa ? moTa + ' · ' : '') + 'lãi thực lãnh ' + tien(so(r.actual_interest));
-    }
     if (r.category === 'Tiết kiệm') {
-      moTa = (moTa ? moTa + ' · ' : '') + 'Mã số TK ' + (r.asset || '—');
+      /* Bỏ đoạn "Gửi mới <số tiền> ₫" và "lãi thực lãnh …" ở dòng mô tả, giữ các thông tin còn lại. */
+      moTa = moTa.split(' · ').filter(function (phan, i) {
+        if (i === 0 && phan.indexOf((r.action || '') + ' ') === 0) return false;
+        return phan.indexOf('lãi thực lãnh') !== 0;
+      }).join(' · ');
     }
     html += '<td class="cell-asset"><b>' + esc(r.asset) + ' · ' + esc(r.action) + '</b>' +
       (moTa ? '<div class="chi-tiet">' + esc(moTa) + '</div>' : '') +
       (r.note ? '<div class="ghi-chu">' + esc(r.note) + '</div>' : '') + '</td>';
+
+    if (state.cat === 'Tiết kiệm') {
+      var ngayDH = ngayDaoHan(r);
+      var mauDH = mauNgayDaoHan(r);
+      html += '<td class="cell-date cell-due-date">' +
+        (ngayDH
+          ? (mauDH
+            ? '<span class="pill ' + (mauDH === 'ok' ? 'pill--ok' : 'pill--error') + '">' + esc(ngayDH) + '</span>'
+            : esc(ngayDH))
+          : '<span class="muted">—</span>') + '</td>';
+      var ngayTT = ngayTatToan(r);
+      html += '<td class="cell-date cell-settlement-date">' +
+        (ngayTT ? esc(ngayTT) : '<span class="muted">—</span>') + '</td>';
+      var tt = trangThaiTatToan(r);
+      html += '<td class="cell-status">' + (tt
+        ? '<span class="pill ' + (tt === 'Đã tất toán' ? 'pill--ok' : 'pill--warn') + '">' + esc(tt) + '</span>'
+        : '<span class="muted">—</span>') + '</td>';
+    }
 
     if (state.cat !== 'Tiết kiệm') {
       if (r.category === 'Cổ phiếu') {
@@ -935,11 +1198,11 @@
     html += '</tr>';
 
     if (state.cat === 'Tiết kiệm' && state.expandedId === r.id) {
-      html += '<tr class="edit-row detail-row"><td colspan="6">' + chiTietHTML(r) + '</td></tr>';
+      html += '<tr class="edit-row detail-row"><td colspan="9">' + chiTietHTML(r) + '</td></tr>';
     }
 
     if (state.cat && state.editingId === r.id) {
-      var colspanSua = state.cat === 'Tiết kiệm' ? 6 : 9;
+      var colspanSua = 9;
       html += '<tr class="edit-row"><td colspan="' + colspanSua + '"><div class="edit-card">' +
         '<div class="edit-card__head"><span>Sửa giao dịch</span>' +
         '<button class="icon-btn icon-btn--sm" type="button" data-huy-sua title="Đóng">×</button></div>' +
@@ -980,11 +1243,114 @@
     if (an && state.editingId) state.editingId = null;
   }
 
+  /* Nếu template đang được cache bản cũ (chưa có bộ lọc/cột Trạng thái), tự bổ sung
+     vào DOM để JS mới không làm lệch cột của bảng Tiết kiệm. Khi đã nạp template mới
+     thì hàm này không làm gì. */
+  function buSungCotTrangThaiNeuThieu() {
+    if (!$('#status-filter')) {
+      var chon = document.createElement('select');
+      chon.id = 'status-filter';
+      chon.setAttribute('aria-label', 'Lọc theo trạng thái');
+      chon.style.display = 'none';
+      chon.innerHTML = '<option value="">Mọi trạng thái</option>' +
+        TRANG_THAI_TAT_TOAN.map(function (x) {
+          return '<option value="' + esc(x) + '">' + esc(x) + '</option>';
+        }).join('');
+      var mauLoc = $('#action-filter');
+      if (mauLoc && mauLoc.parentNode) mauLoc.parentNode.insertBefore(chon, mauLoc.nextSibling);
+    }
+    if (!$('#bank-filter')) {
+      var chonNganHang = document.createElement('select');
+      chonNganHang.id = 'bank-filter';
+      chonNganHang.setAttribute('aria-label', 'Lọc theo ngân hàng');
+      chonNganHang.style.display = 'none';
+      chonNganHang.innerHTML = '<option value="">Mọi ngân hàng</option>';
+      var mocLocNganHang = $('#status-filter') || $('#action-filter');
+      if (mocLocNganHang && mocLocNganHang.parentNode) {
+        mocLocNganHang.parentNode.insertBefore(chonNganHang, mocLocNganHang.nextSibling);
+      }
+    }
+    if (!$('#ledger-status-col')) {
+      var colThanh = document.querySelector('#ledger-table colgroup');
+      if (colThanh && colThanh.children.length >= 4) {
+        var colMoi = document.createElement('col');
+        colMoi.id = 'ledger-status-col';
+        colMoi.style.width = '104px';
+        colMoi.style.display = 'none';
+        colThanh.insertBefore(colMoi, colThanh.children[3]);
+      }
+    }
+    if (!$('#ledger-status-header')) {
+      var hangDau = document.querySelector('#ledger-table thead tr');
+      if (hangDau && hangDau.children.length >= 4) {
+        var thMoi = document.createElement('th');
+        thMoi.id = 'ledger-status-header';
+        thMoi.textContent = 'Trạng thái';
+        thMoi.style.display = 'none';
+        hangDau.insertBefore(thMoi, hangDau.children[3]);
+      }
+    }
+    if (!$('#ledger-settlement-date-col')) {
+      var colThanhNgay = document.querySelector('#ledger-table colgroup');
+      if (colThanhNgay) {
+        var colNgay = document.createElement('col');
+        colNgay.id = 'ledger-settlement-date-col';
+        colNgay.style.width = '98px';
+        colNgay.style.display = 'none';
+        var mocCol = document.getElementById('ledger-status-col');
+        if (mocCol) colThanhNgay.insertBefore(colNgay, mocCol);
+        else if (colThanhNgay.children.length >= 4) colThanhNgay.insertBefore(colNgay, colThanhNgay.children[3]);
+      }
+    }
+    if (!$('#ledger-settlement-date-header')) {
+      var hangDauNgay = document.querySelector('#ledger-table thead tr');
+      if (hangDauNgay) {
+        var thNgay = document.createElement('th');
+        thNgay.id = 'ledger-settlement-date-header';
+        thNgay.textContent = 'Ngày tất toán';
+        thNgay.style.display = 'none';
+        var mocTh = document.getElementById('ledger-status-header');
+        if (mocTh) hangDauNgay.insertBefore(thNgay, mocTh);
+        else if (hangDauNgay.children.length >= 4) hangDauNgay.insertBefore(thNgay, hangDauNgay.children[3]);
+      }
+    }
+    if (!$('#ledger-due-date-col')) {
+      var colThanhDen = document.querySelector('#ledger-table colgroup');
+      if (colThanhDen) {
+        var colDen = document.createElement('col');
+        colDen.id = 'ledger-due-date-col';
+        colDen.style.width = '98px';
+        colDen.style.display = 'none';
+        var mocColDen = document.getElementById('ledger-settlement-date-col') || document.getElementById('ledger-status-col');
+        if (mocColDen) colThanhDen.insertBefore(colDen, mocColDen);
+        else if (colThanhDen.children.length >= 4) colThanhDen.insertBefore(colDen, colThanhDen.children[3]);
+      }
+    }
+    if (!$('#ledger-due-date-header')) {
+      var hangDauDen = document.querySelector('#ledger-table thead tr');
+      if (hangDauDen) {
+        var thDen = document.createElement('th');
+        thDen.id = 'ledger-due-date-header';
+        thDen.textContent = 'Ngày đáo hạn';
+        thDen.style.display = 'none';
+        var mocThDen = document.getElementById('ledger-settlement-date-header') || document.getElementById('ledger-status-header');
+        if (mocThDen) hangDauDen.insertBefore(thDen, mocThDen);
+        else if (hangDauDen.children.length >= 4) hangDauDen.insertBefore(thDen, hangDauDen.children[3]);
+      }
+    }
+  }
+
   function capNhatCotTietKiem() {
     var laTietKiem = state.cat === 'Tiết kiệm';
     [
       ['ledger-category-col', !laTietKiem],
       ['ledger-category-header', !laTietKiem],
+      ['ledger-due-date-col', laTietKiem],
+      ['ledger-due-date-header', laTietKiem],
+      ['ledger-settlement-date-col', laTietKiem],
+      ['ledger-settlement-date-header', laTietKiem],
+      ['ledger-status-col', laTietKiem],
+      ['ledger-status-header', laTietKiem],
       ['ledger-current-price-col', !laTietKiem],
       ['ledger-current-price-header', !laTietKiem],
       ['ledger-difference-col', !laTietKiem],
@@ -1001,6 +1367,24 @@
       var el = document.getElementById(cot[0]);
       if (el) el.style.display = cot[1] ? '' : 'none';
     });
+    var boLocTrangThai = $('#status-filter');
+    if (boLocTrangThai) {
+      boLocTrangThai.style.display = laTietKiem ? '' : 'none';
+      if (!laTietKiem) {
+        state.status = '';
+        boLocTrangThai.value = '';
+      }
+    }
+    var boLocNganHang = $('#bank-filter');
+    if (boLocNganHang) {
+      boLocNganHang.style.display = laTietKiem ? '' : 'none';
+      if (!laTietKiem) {
+        state.bank = '';
+        boLocNganHang.value = '';
+      }
+    }
+    var bang = $('#ledger-table');
+    if (bang) bang.classList.toggle('la-tiet-kiem', laTietKiem);
   }
 
   function renderBang() {
@@ -1012,7 +1396,7 @@
     var laTietKiem = state.cat === 'Tiết kiệm';
     var footerLabel = document.querySelector('#ledger-table tfoot td');
     if (footerLabel) {
-      footerLabel.colSpan = laTietKiem ? 2 : 5;
+      footerLabel.colSpan = 5;
       footerLabel.textContent = 'Tổng';
     }
     var footerTail = $('#ledger-footer-tail');
@@ -1048,7 +1432,7 @@
 
     tbody.innerHTML = ds.length
       ? ds.map(dongHTML).join('')
-      : '<tr><td colspan="' + (state.cat === 'Tiết kiệm' ? '6' : (state.cat ? '9' : '8')) + '" class="empty"><b>Chưa có giao dịch nào</b>Bấm “Thêm giao dịch” hoặc đổi bộ lọc.</td></tr>';
+      : '<tr><td colspan="' + (state.cat ? '9' : '8') + '" class="empty"><b>Chưa có giao dịch nào</b>Bấm “Thêm giao dịch” hoặc đổi bộ lọc.</td></tr>';
 
     var tongTien = 0, tongLech = 0, tongDuTinh = 0, tongThucLanh = 0;
     ds.forEach(function (r) {
@@ -1078,6 +1462,7 @@
     var scopeView = tbody.querySelector('[data-form="view"]');
     if (scopeView) {
       capNhatNhom(scopeView);
+      sapXepTruongTietKiem(scopeView);
       capNhatInHoaTaiSan(scopeView);
       if (window.SoDinhDang) window.SoDinhDang.ganTatCa(scopeView);
     }
@@ -1102,6 +1487,7 @@
       state.meta = kq.meta || { kenh: [], hanh_dong: {} };
 
       napBocLocHanhDong();
+      napBoLocNganHang();
 
       renderTatCa();
     }).catch(function (e) {
@@ -1443,6 +1829,18 @@
       renderBang();
     });
 
+    var boLocTrangThai = $('#status-filter');
+    if (boLocTrangThai) boLocTrangThai.addEventListener('change', function (e) {
+      state.status = e.target.value;
+      renderBang();
+    });
+
+    var boLocNganHang = $('#bank-filter');
+    if (boLocNganHang) boLocNganHang.addEventListener('change', function (e) {
+      state.bank = e.target.value;
+      renderBang();
+    });
+
     $('#sort-select').addEventListener('change', function (e) {
       state.sort = e.target.value;
       renderBang();
@@ -1551,6 +1949,7 @@
 
   /* --------------------------------- Chạy --------------------------------- */
   document.addEventListener('DOMContentLoaded', function () {
+    buSungCotTrangThaiNeuThieu();
     ganSuKien();
     if (location.hash === '#chi-tieu') moChiTieu();
     window.addEventListener('hashchange', function () {

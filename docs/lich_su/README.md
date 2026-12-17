@@ -143,6 +143,26 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 58 | 2026-12-17 11:36 | **Điều chỉnh UI:** chân bảng — xóa dòng cũ, đổi nhãn `Tổng`, thêm tổng Lãi dự tính & Lãi thực lãnh | [58](2026-12-17_06_chan-bang-tong-tong-tien-lai-du-tinh-lai-thuc-lanh.md) |
 | 59 | 2026-12-17 14:27 | **Điều chỉnh UI:** tiêu đề `SỔ TIẾT KIỆM`, xóa phụ đề + dải tiền mặt, 4 thẻ KPI → 5 thẻ thống kê Tiết kiệm | [59](2026-12-17_07_tieu-de-sotkiem-5-the-kpi-bo-tien-mat.md) |
 | 60 | 2026-12-17 14:55 | **Điều chỉnh UI:** đổi thẻ `Tổng vốn đã gửi` → `Tổng vốn đã tất toán` (vốn gốc của sổ đã tất toán) | [60](2026-12-17_08_von-da-tat-toan.md) |
+| 61 | 2026-12-17 15:24 | **Điều chỉnh UI:** đổi nhãn ô `Mã / Tên tài sản` thành `Mã số` ở kênh Tiết kiệm | [61](2026-12-17_09_nhan-o-ma-so.md) |
+| 62 | 2026-12-17 18:35 | **Điều chỉnh UI:** cột `Hình thức tái tục` (kênh Tiết kiệm) thành danh sách xổ xuống 3 lựa chọn | [62](2026-12-17_10_hinh-thuc-tai-tuc-xo-xuong.md) |
+| 63 | 2026-12-17 18:55 | **Điều chỉnh UI:** thêm cột `Ngày đáo hạn` (sau Kỳ hạn) và `Trạng thái` Đã/Chưa tất toán (kênh Tiết kiệm) | [63](2026-12-17_11_ngay-dao-han-trang-thai.md) |
+| 64 | 2026-12-17 19:03 | **Điều chỉnh UI:** gắn lịch vạn niên (flatpickr) cho `Ngày đáo hạn` và lưu ngày chọn tay vào cột `due_date` | [64](2026-12-17_12_lich-van-nien-ngay-dao-han.md) |
+| 65 | 2026-12-17 19:09 | **Điều chỉnh UI:** đổi cột `Trạng thái` tất toán thành danh sách xổ xuống Chưa/Đã tất toán, chọn tay lưu cột `settlement_status` | [65](2026-12-17_13_trang-thai-tat-toan-xo-xuong.md) |
+| 66 | 2026-12-17 19:33 | **Điều chỉnh UI:** bảng Tiết kiệm thêm cột + bộ lọc/tìm theo `Trạng thái`, bỏ dòng `Mã số TK …` khỏi ô Tài sản & chi tiết | [66](2026-12-17_14_cot-trang-thai-va-bo-loc-ma-so-tk.md) |
+| 67 | 2026-12-17 19:38 | **Điều chỉnh UI:** sửa lệch cột bảng Tiết kiệm (tự bổ sung cột/bộ lọc Trạng thái nếu template cũ, hạ `min-width` cho vừa khung) | [67](2026-12-17_15_sua-lech-giao-dien-bang-tiet-kiem.md) |
+| 68 | 2026-12-17 20:02 | **Điều chỉnh UI:** căn phải tiêu đề các cột số `Tổng tiền`, `Lãi dự tính`, `Lãi thực lãnh` trùng với dữ liệu | [68](2026-12-17_16_canh-phai-tieu-de-cot-so.md) |
+| 69 | 2026-12-17 20:11 | **Điều chỉnh UI:** thêm cột `Ngày tất toán` (lịch chọn tay, lưu cột `settlement_date`) trước cột `Trạng thái` ở kênh Tiết kiệm | [69](2026-12-17_17_cot-ngay-tat-toan.md) |
+| 70 | 2026-12-17 20:18 | **Điều chỉnh UI:** thêm cột `Ngày đáo hạn` (lấy `due_date` hoặc tự tính) trước cột `Ngày tất toán` ở bảng Tiết kiệm | [70](2026-12-17_18_cot-ngay-dao-han.md) |
+| 71 | 2026-12-17 20:23 | **Điều chỉnh UI:** bỏ dòng mô tả chi tiết dưới tên tài sản ở bảng Tiết kiệm | [71](2026-12-17_19_xoa-mo-ta-chi-tiet.md) |
+| 72 | 2026-12-17 20:27 | **Điều chỉnh UI:** phục hồi dòng mô tả Tiết kiệm, chỉ bỏ `Gửi mới <số tiền> ₫` và `lãi thực lãnh …` (phần gạch đỏ) | [72](2026-12-17_20_khoi-phuc-mo-ta-tiet-kiem.md) |
+| 73 | 2026-12-17 20:34 | **Điều chỉnh UI:** thêm bộ lọc `Ngân hàng` (xổ xuống, đủ ngân hàng, không trùng) ở kênh Tiết kiệm | [73](2026-12-17_21_loc-ngan-hang.md) |
+| 74 | 2026-12-17 20:45 | **Điều chỉnh UI:** sắp xếp lại thứ tự 13 trường biểu mẫu Tiết kiệm theo số trong ảnh (`Hành động → … → Ghi chú`) | [74](2026-12-17_22_sap-xep-truong-tiet-kiem.md) |
+| 75 | 2026-12-17 20:48 | **Điều chỉnh UI:** thu gọn cột biểu mẫu Tiết kiệm — 5 cột/dòng, 3 dòng | [75](2026-12-17_23_form-tiet-kiem-5-cot-3-dong.md) |
+| 76 | 2026-12-17 20:55 | **Điều chỉnh UI:** đưa `Kỳ hạn (tháng)` ra trước `Lãi dự tính` trong biểu mẫu Tiết kiệm | [76](2026-12-17_24_doi-vi-tri-ky-han.md) |
+| 77 | 2026-12-17 21:09 | **Điều chỉnh UI:** tô nền ô `Ngày đáo hạn` bảng Tiết kiệm — quá hạn xanh lá, còn hạn chưa tất toán đỏ | [77](2026-12-17_25_mau-ngay-dao-han.md) |
+| 78 | 2026-12-17 21:13 | **Điều chỉnh UI:** đổi màu `Ngày đáo hạn` sang dạng nhãn (pill) giống cột Trạng thái | [78](2026-12-17_26_nhan-ngay-dao-han.md) |
+| 79 | 2026-12-17 21:20 | **Điều chỉnh UI:** bỏ điều kiện Ngày tất toán — `Ngày đáo hạn > hôm nay` đỏ, `< hôm nay` xanh, còn lại bình thường | [79](2026-12-17_27_bo-ngay-tat-toan.md) |
+| 80 | 2026-12-17 21:22 | **Điều chỉnh UI:** đổi màu nhãn `Ngày đáo hạn` — `> hôm nay` xanh lá, `< hôm nay` đỏ, còn lại bình thường | [80](2026-12-17_28_doi-mau-ngay-dao-han.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

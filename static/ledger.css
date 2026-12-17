@@ -102,6 +102,7 @@ body {
 
 .pill--ok { background: var(--success-container); color: var(--on-success-container); }
 .pill--warn { background: var(--warning-container); color: var(--on-warning-container); }
+.pill--error { background: var(--error-container); color: var(--on-error-container); }
 .pill--muted { background: var(--surface-container); color: var(--on-surface-variant); }
 
 /* ==========================================================================
@@ -616,6 +617,19 @@ a.rail__item { text-decoration: none; }
   gap: 12px;
 }
 
+/* Biểu mẫu Tiết kiệm: thu gọn cột để 5 cột/dòng, 14 trường vừa đúng 3 dòng. */
+.form-grid.la-tiet-kiem {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+.form-grid.la-tiet-kiem .field input,
+.form-grid.la-tiet-kiem .field select,
+.form-grid.la-tiet-kiem .field textarea {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field--span2 { grid-column: span 2; }
 .field--span3 { grid-column: span 3; }
@@ -818,6 +832,22 @@ table.ledger {
   font-size: 13px;
 }
 
+/* Bảng Tiết kiệm có 7 cột nên cần ít bề ngang hơn: vừa khung ở màn 1280px, không phải cuộn ngang. */
+table.ledger.la-tiet-kiem { min-width: 860px; }
+
+/* Căn lại bề rộng các cột của bảng Tiết kiệm (9 cột) để cột "Tài sản & chi tiết"
+   vẫn đủ rộng mà bảng không phải cuộn ngang; áp dụng cả khi template cũ được JS bù cột. */
+table.ledger.la-tiet-kiem thead th,
+table.ledger.la-tiet-kiem tbody td { padding-left: 8px; padding-right: 8px; }
+table.ledger.la-tiet-kiem col:first-child { width: 84px !important; }
+table.ledger.la-tiet-kiem #ledger-due-date-col { width: 98px !important; }
+table.ledger.la-tiet-kiem #ledger-settlement-date-col { width: 98px !important; }
+table.ledger.la-tiet-kiem #ledger-status-col { width: 104px !important; }
+table.ledger.la-tiet-kiem #ledger-amount-col { width: 100px !important; }
+table.ledger.la-tiet-kiem #ledger-estimated-interest-col { width: 100px !important; }
+table.ledger.la-tiet-kiem #ledger-actual-interest-col { width: 108px !important; }
+table.ledger.la-tiet-kiem #ledger-actions-col { width: 100px !important; }
+
 table.ledger thead th {
   position: sticky;
   top: 0;
@@ -834,6 +864,9 @@ table.ledger thead th {
   white-space: nowrap;
   text-align: left;
 }
+
+/* Tiêu đề các cột số căn phải trùng với dữ liệu bên dưới (đè rule text-align: left ở trên). */
+table.ledger thead th.ta-r { text-align: right; }
 
 table.ledger tbody td {
   padding: 8px 10px;
@@ -1082,6 +1115,7 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
 @media (max-width: 1180px) {
   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-grid.la-tiet-kiem { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field--span4 { grid-column: span 3; }
 }
 
@@ -1114,6 +1148,7 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
   .page-head h1 { font-size: 22px; line-height: 28px; }
   .page-head .btn { width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
+  .form-grid.la-tiet-kiem { grid-template-columns: 1fr; }
   .field--span2, .field--span3, .field--span4 { grid-column: span 1; }
   .toolbar { padding: 10px 12px; }
   .filters { width: 100%; }

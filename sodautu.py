@@ -44,9 +44,12 @@ COT_SO = (
     "interest_rate", "actual_interest", "total_amount",
 )
 
-# --- Dò cột tuỳ chọn use_cash (chỉ dò 1 lần) ---
+# --- Dò cột tuỳ chọn (chỉ dò 1 lần) ---
 _co_use_cash: bool | None = None
 _co_actual_interest: bool | None = None
+_co_due_date: bool | None = None
+_co_settlement_status: bool | None = None
+_co_settlement_date: bool | None = None
 
 
 def co_use_cash() -> bool:
@@ -71,6 +74,42 @@ def co_actual_interest() -> bool:
         except Exception:
             _co_actual_interest = False
     return _co_actual_interest
+
+
+def co_due_date() -> bool:
+    """Cột due_date có tồn tại không (xem db/them_cot_due_date.sql)."""
+    global _co_due_date
+    if _co_due_date is None:
+        try:
+            supabase.table(BANG).select("due_date").limit(1).execute()
+            _co_due_date = True
+        except Exception:
+            _co_due_date = False
+    return _co_due_date
+
+
+def co_settlement_status() -> bool:
+    """Cột settlement_status có tồn tại không (xem db/them_cot_settlement_status.sql)."""
+    global _co_settlement_status
+    if _co_settlement_status is None:
+        try:
+            supabase.table(BANG).select("settlement_status").limit(1).execute()
+            _co_settlement_status = True
+        except Exception:
+            _co_settlement_status = False
+    return _co_settlement_status
+
+
+def co_settlement_date() -> bool:
+    """Cột settlement_date có tồn tại không (xem db/them_cot_settlement_date.sql)."""
+    global _co_settlement_date
+    if _co_settlement_date is None:
+        try:
+            supabase.table(BANG).select("settlement_date").limit(1).execute()
+            _co_settlement_date = True
+        except Exception:
+            _co_settlement_date = False
+    return _co_settlement_date
 
 
 # --------------------------------------------------------------------------
@@ -256,6 +295,12 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
         "linked_expense_id": d.get("linked_expense_id") or None,
         "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
+    if co_due_date():
+        row["due_date"] = None
+    if co_settlement_status():
+        row["settlement_status"] = None
+    if co_settlement_date():
+        row["settlement_date"] = None
     if co_use_cash():
         row["use_cash"] = bool(d.get("use_cash"))
     if cat == "Tiết kiệm":
@@ -320,6 +365,40 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
             renewal_type=(d.get("renewal_type") or "").strip() or None,
             total_amount=_so(d.get("total_amount")) or 0,
         )
+        raw_due = d.get("due_date")
+        if raw_due not in (None, ""):
+            if not co_due_date():
+                raise ValueError("Cần chạy db/them_cot_due_date.sql để lưu ngày đáo hạn.")
+            try:
+                row["due_date"] = dt.date.fromisoformat(
+                    str(raw_due).strip().replace("/", "-")
+                ).isoformat()
+            except ValueError as e:
+                raise ValueError("Ngày đáo hạn không đúng định dạng YYYY-MM-DD.") from e
+        elif co_due_date():
+            row["due_date"] = None
+        raw_tt = d.get("settlement_status")
+        if raw_tt not in (None, ""):
+            if not co_settlement_status():
+                raise ValueError("Cần chạy db/them_cot_settlement_status.sql để lưu trạng thái tất toán.")
+            tt = str(raw_tt).strip()
+            if tt not in ("Chưa tất toán", "Đã tất toán"):
+                raise ValueError("Trạng thái tất toán chỉ nhận 'Chưa tất toán' hoặc 'Đã tất toán'.")
+            row["settlement_status"] = tt
+        elif co_settlement_status():
+            row["settlement_status"] = None
+        raw_ngay_tt = d.get("settlement_date")
+        if raw_ngay_tt not in (None, ""):
+            if not co_settlement_date():
+                raise ValueError("Cần chạy db/them_cot_settlement_date.sql để lưu ngày tất toán.")
+            try:
+                row["settlement_date"] = dt.date.fromisoformat(
+                    str(raw_ngay_tt).strip().replace("/", "-")
+                ).isoformat()
+            except ValueError as e:
+                raise ValueError("Ngày tất toán không đúng định dạng YYYY-MM-DD.") from e
+        elif co_settlement_date():
+            row["settlement_date"] = None
 
     # --- Nhóm Tự động sinh lời ---
     elif cat == "Tự động sinh lời":
@@ -417,6 +496,9 @@ def api_data():
                     },
                     "co_use_cash": co_use_cash(),
                     "co_actual_interest": co_actual_interest(),
+                    "co_due_date": co_due_date(),
+                    "co_settlement_status": co_settlement_status(),
+                    "co_settlement_date": co_settlement_date(),
                     "nguon_gia": price_source.thong_tin_nguon(),
                 },
             }

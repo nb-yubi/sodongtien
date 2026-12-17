@@ -248,6 +248,14 @@
             <select id="action-filter" aria-label="Lọc theo hành động">
               <option value="">Mọi hành động</option>
             </select>
+            <select id="status-filter" aria-label="Lọc theo trạng thái" style="display:none">
+              <option value="">Mọi trạng thái</option>
+              <option value="Chưa tất toán">Chưa tất toán</option>
+              <option value="Đã tất toán">Đã tất toán</option>
+            </select>
+            <select id="bank-filter" aria-label="Lọc theo ngân hàng" style="display:none">
+              <option value="">Mọi ngân hàng</option>
+            </select>
             <select id="sort-select" aria-label="Sắp xếp">
               <option value="date-desc">Mới nhất trước</option>
               <option value="date-asc">Cũ nhất trước</option>
@@ -271,20 +279,26 @@
               <col style="width:92px">
               <col id="ledger-category-col" style="width:120px">
               <col>
+              <col id="ledger-due-date-col" style="width:98px; display:none">
+              <col id="ledger-settlement-date-col" style="width:98px; display:none">
+              <col id="ledger-status-col" style="width:104px; display:none">
               <col id="ledger-current-price-col" style="width:110px">
               <col id="ledger-difference-col" style="width:120px">
-              <col id="ledger-amount-col" style="width:132px">
+              <col id="ledger-amount-col" style="width:100px">
               <col id="ledger-total-difference-col" style="width:124px">
               <col id="ledger-yield-col" style="width:104px">
-              <col id="ledger-estimated-interest-col" style="width:128px; display:none">
-              <col id="ledger-actual-interest-col" style="width:156px; display:none">
-              <col id="ledger-actions-col" style="width:116px">
+              <col id="ledger-estimated-interest-col" style="width:100px; display:none">
+              <col id="ledger-actual-interest-col" style="width:108px; display:none">
+              <col id="ledger-actions-col" style="width:100px">
             </colgroup>
             <thead>
               <tr>
                 <th>Ngày</th>
                 <th id="ledger-category-header">Loại đầu tư</th>
                 <th>Tài sản &amp; chi tiết</th>
+                <th id="ledger-due-date-header" style="display:none">Ngày đáo hạn</th>
+                <th id="ledger-settlement-date-header" style="display:none">Ngày tất toán</th>
+                <th id="ledger-status-header" style="display:none">Trạng thái</th>
                 <th class="ta-r" id="ledger-current-price-header">Giá hiện tại</th>
                 <th class="ta-r" id="ledger-difference-header">Chênh lệch</th>
                 <th class="ta-r" id="ledger-amount-header">Tổng tiền</th>
@@ -292,7 +306,7 @@
                 <th class="ta-r" id="ledger-yield-header">Lãi / Kỳ vọng</th>
                 <th class="ta-r" id="ledger-estimated-interest-header" style="display:none">Lãi dự tính</th>
                 <th class="ta-r" id="ledger-actual-interest-header" style="display:none">Lãi thực lãnh</th>
-                <th class="ta-c" id="ledger-actions-header" style="width:116px">Thao tác</th>
+                <th class="ta-c" id="ledger-actions-header" style="width:100px">Thao tác</th>
               </tr>
             </thead>
             <tbody id="ledger-tbody"></tbody>
