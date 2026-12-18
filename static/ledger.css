@@ -617,15 +617,23 @@ a.rail__item { text-decoration: none; }
   gap: 12px;
 }
 
-/* Biểu mẫu Tiết kiệm: thu gọn cột để 5 cột/dòng, 14 trường vừa đúng 3 dòng. */
+/* Tiết kiệm dùng 5 cột; Cổ phiếu dùng 6 cột trên màn hình lớn. */
 .form-grid.la-tiet-kiem {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px 8px;
 }
 
+.form-grid.la-co-phieu {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
 .form-grid.la-tiet-kiem .field input,
 .form-grid.la-tiet-kiem .field select,
-.form-grid.la-tiet-kiem .field textarea {
+.form-grid.la-tiet-kiem .field textarea,
+.form-grid.la-co-phieu .field input,
+.form-grid.la-co-phieu .field select,
+.form-grid.la-co-phieu .field textarea {
   padding-left: 8px;
   padding-right: 8px;
 }
@@ -1138,6 +1146,7 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
 
 @media (max-width: 900px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid.la-co-phieu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -1148,7 +1157,8 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
   .page-head h1 { font-size: 22px; line-height: 28px; }
   .page-head .btn { width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
-  .form-grid.la-tiet-kiem { grid-template-columns: 1fr; }
+  .form-grid.la-tiet-kiem,
+  .form-grid.la-co-phieu { grid-template-columns: 1fr; }
   .field--span2, .field--span3, .field--span4 { grid-column: span 1; }
   .toolbar { padding: 10px 12px; }
   .filters { width: 100%; }

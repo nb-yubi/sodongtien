@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612171603">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612180947">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -163,7 +163,7 @@
 
       <div class="page-head">
         <div>
-          <h1>SỔ TIẾT KIỆM</h1>
+          <h1 id="ledger-page-title">SỔ TIẾT KIỆM</h1>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -177,47 +177,57 @@
         </div>
       </div>
 
-      <!-- 5 thẻ KPI (thống kê kênh Tiết kiệm) -->
-      <section class="kpi-grid">
-        <article class="kpi kpi--primary">
+      <!-- Tầng thống kê: nội dung 5 thẻ thay đổi theo kênh đang chọn. -->
+      <section class="kpi-grid" id="investment-kpi-grid">
+        <article class="kpi kpi--primary" data-kpi-card="1"
+          data-savings-title="Tổng vốn đang gửi của các sổ chưa tất toán."
+          data-stock-title="Số tiền thực tế đã bỏ ra cho cổ phiếu đang giữ. Tính theo giá vốn bình quân gia quyền đã gồm phí mua, nhân số lượng còn giữ.">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng vốn đang gửi</div>
+            <div class="kpi__label" data-kpi-label data-savings-label="Tổng vốn đang gửi" data-stock-label="Tổng vốn đầu tư">Tổng vốn đang gửi</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-bank"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-von-dang-gui">0 ₫</div>
-          <div class="kpi__meta">Các sổ chưa tất toán</div>
+          <div class="kpi__value" id="kpi-von-dang-gui" data-kpi-value="1">0 ₫</div>
+          <div class="kpi__meta" data-kpi-meta="1" data-savings-meta="Các sổ chưa tất toán" data-stock-meta="Giá vốn BQ (gồm phí mua) × SL đang giữ">Các sổ chưa tất toán</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-kpi-card="2"
+          data-savings-title="Vốn gốc của các sổ đã tất toán."
+          data-stock-title="Tổng giá trị thị trường hiện tại của các cổ phiếu đang nắm giữ.">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng vốn đã tất toán</div>
+            <div class="kpi__label" data-kpi-label data-savings-label="Tổng vốn đã tất toán" data-stock-label="Giá trị thị trường">Tổng vốn đã tất toán</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-von-da-tat-toan">0 ₫</div>
-          <div class="kpi__meta">Vốn gốc của các sổ đã tất toán</div>
+          <div class="kpi__value" id="kpi-von-da-tat-toan" data-kpi-value="2">0 ₫</div>
+          <div class="kpi__meta" data-kpi-meta="2" data-savings-meta="Vốn gốc của các sổ đã tất toán" data-stock-meta="Giá hiện tại × SL đang giữ">Vốn gốc của các sổ đã tất toán</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-kpi-card="3"
+          data-savings-title="Lãi thực lãnh của các sổ chưa tất toán."
+          data-stock-title="Lãi hoặc lỗ chưa chốt trên các cổ phiếu đang giữ: Giá trị thị trường trừ Tổng vốn đầu tư.">
           <div class="kpi__head">
-            <div class="kpi__label">Lãi chưa tất toán</div>
+            <div class="kpi__label" data-kpi-label data-savings-label="Lãi chưa tất toán" data-stock-label="Lãi/Lỗ chưa chốt">Lãi chưa tất toán</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
           </div>
-          <div class="kpi__value kpi__value--pos" id="kpi-lai-chua-tat-toan">0 ₫</div>
-          <div class="kpi__meta">Lãi của sổ đang gửi</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-lai-chua-tat-toan" data-kpi-value="3">0 ₫</div>
+          <div class="kpi__meta" data-kpi-meta="3" data-savings-meta="Lãi của sổ đang gửi" data-stock-meta="Giá trị thị trường − Tổng vốn đầu tư">Lãi của sổ đang gửi</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-kpi-card="4"
+          data-savings-title="Lãi thực lãnh của các sổ đã tất toán."
+          data-stock-title="Lãi hoặc lỗ thực tế từ các lệnh bán, sau khi trừ giá vốn và phí giao dịch.">
           <div class="kpi__head">
-            <div class="kpi__label">Lãi đã tất toán</div>
+            <div class="kpi__label" data-kpi-label data-savings-label="Lãi đã tất toán" data-stock-label="Lãi/Lỗ đã chốt">Lãi đã tất toán</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-in"></use></svg></span>
           </div>
-          <div class="kpi__value kpi__value--pos" id="kpi-lai-da-tat-toan">0 ₫</div>
-          <div class="kpi__meta">Lãi của sổ đã tất toán</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-lai-da-tat-toan" data-kpi-value="4">0 ₫</div>
+          <div class="kpi__meta" data-kpi-meta="4" data-savings-meta="Lãi của sổ đã tất toán" data-stock-meta="Σ (tiền bán − giá vốn − phí)">Lãi của sổ đã tất toán</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-kpi-card="5"
+          data-savings-title="Tổng lãi thực lãnh của các sổ đã tất toán và chưa tất toán."
+          data-stock-title="Tổng lãi/lỗ toàn danh mục: Lãi/Lỗ chưa chốt cộng Lãi/Lỗ đã chốt.">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng lãi thực lãnh</div>
+            <div class="kpi__label" data-kpi-label data-savings-label="Tổng lãi thực lãnh" data-stock-label="Tổng lãi/lỗ">Tổng lãi thực lãnh</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
           </div>
-          <div class="kpi__value kpi__value--pos" id="kpi-tong-lai-thuc-lanh">0 ₫</div>
-          <div class="kpi__meta">Đã tất toán + chưa tất toán</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-tong-lai-thuc-lanh" data-kpi-value="5">0 ₫</div>
+          <div class="kpi__meta" data-kpi-meta="5" data-savings-meta="Đã tất toán + chưa tất toán" data-stock-meta="Chưa chốt + Đã chốt">Đã tất toán + chưa tất toán</div>
         </article>
       </section>
 
@@ -257,6 +267,7 @@
               <option value="">Mọi ngân hàng</option>
             </select>
             <select id="sort-select" aria-label="Sắp xếp">
+              <option value="savings-priority">Chưa tất toán, đáo hạn gần nhất</option>
               <option value="date-desc">Mới nhất trước</option>
               <option value="date-asc">Cũ nhất trước</option>
               <option value="amount-desc">Số tiền cao nhất</option>
@@ -282,6 +293,7 @@
               <col id="ledger-due-date-col" style="width:98px; display:none">
               <col id="ledger-settlement-date-col" style="width:98px; display:none">
               <col id="ledger-status-col" style="width:104px; display:none">
+              <col id="ledger-previous-price-col" style="width:110px; display:none">
               <col id="ledger-current-price-col" style="width:110px">
               <col id="ledger-difference-col" style="width:120px">
               <col id="ledger-amount-col" style="width:100px">
@@ -299,6 +311,7 @@
                 <th id="ledger-due-date-header" style="display:none">Ngày đáo hạn</th>
                 <th id="ledger-settlement-date-header" style="display:none">Ngày tất toán</th>
                 <th id="ledger-status-header" style="display:none">Trạng thái</th>
+                <th class="ta-r" id="ledger-previous-price-header" style="display:none">Giá hôm qua</th>
                 <th class="ta-r" id="ledger-current-price-header">Giá hiện tại</th>
                 <th class="ta-r" id="ledger-difference-header">Chênh lệch</th>
                 <th class="ta-r" id="ledger-amount-header">Tổng tiền</th>
@@ -357,7 +370,7 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='ledger.js') }}?v=202612171603"></script>
+<script src="{{ url_for('static', filename='ledger.js') }}?v=202612181322"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
