@@ -5,6 +5,9 @@
 - Không hỏi, đọc, in hay lưu API key. Người dùng tự nhập khóa trong terminal của họ.
 - Không khuyến nghị mua, bán hay giữ một mã chứng khoán.
 
+- Mỗi UI đều có 3 tầng, thống nhất tên gọi tầng trên cùng là thống kê, tầng giữa là tầng tra tìm, tầng cuối là tầng thao tác
+- Tầng thống kê của mỗi UI đều khác nhau, nên khi có yêu cầu sửa ở UI nào thì chỉ tầng thống kê của UI đó thôi.
+
 # Ghi nhận lịch sử
 
 - Mỗi yêu cầu của người dùng: tạo 1 tệp trong `docs/lich_su/` theo mẫu `YYYY-MM-DD_NN_slug.md`.
