@@ -163,6 +163,23 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 78 | 2026-12-17 21:13 | **Điều chỉnh UI:** đổi màu `Ngày đáo hạn` sang dạng nhãn (pill) giống cột Trạng thái | [78](2026-12-17_26_nhan-ngay-dao-han.md) |
 | 79 | 2026-12-17 21:20 | **Điều chỉnh UI:** bỏ điều kiện Ngày tất toán — `Ngày đáo hạn > hôm nay` đỏ, `< hôm nay` xanh, còn lại bình thường | [79](2026-12-17_27_bo-ngay-tat-toan.md) |
 | 80 | 2026-12-17 21:22 | **Điều chỉnh UI:** đổi màu nhãn `Ngày đáo hạn` — `> hôm nay` xanh lá, `< hôm nay` đỏ, còn lại bình thường | [80](2026-12-17_28_doi-mau-ngay-dao-han.md) |
+| 81 | 2026-12-18 07:50 | **Điều chỉnh UI:** sắp xếp Tiết kiệm theo Chưa tất toán, Ngày đáo hạn gần nhất, Ngày hiệu lực lớn nhất | [81](2026-12-18_81_sap-xep-tiet-kiem-theo-trang-thai-ngay.md) |
+| 82 | 2026-12-18 08:02 | Tạo file Spec Kit đặc tả toàn bộ menu Tiết kiệm | [82](2026-12-18_82_tao-spec-menu-tiet-kiem.md) |
+| 83 | 2026-12-18 08:15 | Kiểm tra quy ước số tầng giao diện trong `AGENTS.md` | [83](2026-12-18_83_kiem-tra-so-tang-giao-dien-trong-agents.md) |
+| 84 | 2026-12-18 08:17 | Bổ sung cấu trúc 3 tầng vào Spec Kit Tiết kiệm | [84](2026-12-18_84_bo-sung-3-tang-vao-spec-tiet-kiem.md) |
+| 85 | 2026-12-18 08:28 | Đọc lại quy ước 3 tầng và tầng thống kê riêng theo từng UI trong `AGENTS.md` | [85](2026-12-18_85_doc-lai-quy-uoc-tang-thong-ke.md) |
+| 86 | 2026-12-18 09:05 | **Điều chỉnh UI:** thay 5 KPI khi chọn Kênh đầu tư > Cổ phiếu | [86](2026-12-18_86_dieu-chinh-thong-ke-menu-co-phieu.md) |
+| 87 | 2026-12-18 09:15 | **Sửa lỗi giao diện:** tăng phiên bản URL `ledger.js` để nạp KPI Cổ phiếu mới | [87](2026-12-18_87_tai-nap-js-kpi-co-phieu.md) |
+| 88 | 2026-12-18 09:17 | Khởi động lại server để nạp template KPI Cổ phiếu | [88](2026-12-18_88_xac-dinh-can-khoi-dong-lai-server.md) |
+| 89 | 2026-12-18 09:21 | **Điều chỉnh UI:** đổi tiêu đề thành `CỔ PHIẾU` khi chọn kênh Cổ phiếu | [89](2026-12-18_89_doi-tieu-de-co-phieu.md) |
+| 90 | 2026-12-18 09:27 | Sửa lỗi nhập giá Cổ phiếu bị hiểu thành số thập phân | [90](2026-12-18_90_sua-loi-nhap-gia-co-phieu.md) |
+| 91 | 2026-12-18 09:32 | **Điều chỉnh UI:** thêm nút mở rộng chi tiết giao dịch Cổ phiếu | [91](2026-12-18_91_them-mo-rong-giao-dich-co-phieu.md) |
+| 92 | 2026-12-18 09:38 | **Điều chỉnh UI:** xóa cột `Loại đầu tư` ở kênh Cổ phiếu | [92](2026-12-18_92_xoa-cot-loai-dau-tu-co-phieu.md) |
+| 93 | 2026-12-18 09:42 | **Điều chỉnh UI:** sắp xếp biểu mẫu Cổ phiếu theo ảnh, 5 cột/dòng | [93](2026-12-18_93_sap-xep-form-co-phieu-5-cot.md) |
+| 94 | 2026-12-18 09:47 | **Điều chỉnh UI:** bỏ gợi ý phí và đổi biểu mẫu Cổ phiếu thành 6 cột/dòng | [94](2026-12-18_94_dieu-chinh-form-co-phieu-6-cot.md) |
+| 95 | 2026-12-18 09:52 | **Điều chỉnh UI:** thêm cột Giá hôm qua trước Giá hiện tại ở Cổ phiếu (phương án lưu DB đã được thay thế) | [95](2026-12-18_95_them-gia-hom-qua-co-phieu.md) |
+| 96 | 2026-12-18 10:15 | Lấy giá phiên giao dịch trước, không lưu vào database | [96](2026-12-18_96_gia-phien-truoc-khong-luu-db.md) |
+| 97 | 2026-12-18 13:22 | Sửa giá hôm qua chưa hiển thị và bộ đếm giao dịch tính cả kênh khác | [97](2026-12-18_97_sua-gia-hom-qua-va-bo-dem.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

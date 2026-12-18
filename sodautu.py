@@ -598,7 +598,7 @@ def api_lam_moi_gia():
             return jsonify({"ok": False, "error": "Chưa có mã cổ phiếu nào để cập nhật."}), 400
 
         try:
-            gia, loi, nguon = price_source.lay_gia(ma_cp)
+            gia, gia_hom_qua, loi, nguon = price_source.lay_gia_chi_tiet(ma_cp)
         except price_source.KhongLayDuocGia as e:
             return jsonify({"ok": False, "error": str(e), "prices": doc_bang_gia()})
 
@@ -621,10 +621,34 @@ def api_lam_moi_gia():
                 "cập_nhật": list(gia),
                 "lỗi": loi,
                 "prices": doc_bang_gia(),
+                "previous_prices": gia_hom_qua,
             }
         )
     except Exception as e:
         return jsonify({"ok": False, "error": f"Không cập nhật được giá: {e}"}), 500
+
+
+@bp.route("/api/prices/previous")
+def api_gia_phien_truoc():
+    try:
+        ma_cp = sorted(
+            {
+                str(r.get("asset") or "").strip().upper()
+                for r in doc_giao_dich()
+                if r.get("category") == "Cổ phiếu"
+            }
+            - {""}
+        )
+        if not ma_cp:
+            return jsonify({"ok": True, "prices": {}, "lỗi": {}})
+
+        _, gia_hom_qua, loi, _ = price_source.lay_gia_chi_tiet(ma_cp)
+        for ma in ma_cp:
+            if ma not in gia_hom_qua and ma not in loi:
+                loi[ma] = "Không có dữ liệu giá đóng cửa phiên trước."
+        return jsonify({"ok": True, "prices": gia_hom_qua, "lỗi": loi})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Không lấy được giá phiên trước: {e}"}), 500
 
 
 @bp.route("/api/prices", methods=["PUT", "POST"])
