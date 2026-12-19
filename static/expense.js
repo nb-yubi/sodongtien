@@ -13,16 +13,6 @@
     budget: GOC + '/api/budget'
   };
 
-  var NHOM_MAC_DINH = {
-    'Nạp tiền': 'Thu nhập',
-    'Chuyển đầu tư': 'Đầu tư',
-    'Ăn uống': 'Thiết yếu',
-    'Nhà cửa': 'Thiết yếu',
-    'Di chuyển': 'Thiết yếu',
-    'Mua sắm': 'Linh hoạt',
-    'Gia đình & Khác': 'Linh hoạt'
-  };
-
   var MAU_DANH_MUC = {
     'Ăn uống': 'var(--cat-td)',
     'Nhà cửa': 'var(--cat-tk)',
@@ -42,7 +32,7 @@
     records: [],
     budgets: {},
     withdrawals: [],
-    meta: { danh_muc: [], nhom: [], nguon_tien: [], ngan_sach_mac_dinh: 25000000 },
+    meta: { danh_muc: [], nhom: [], nguon_tien: [], nhom_mac_dinh: {}, ngan_sach_mac_dinh: 25000000 },
     month: thangHienTai(),
     cat: 'all',
     search: '',
@@ -274,7 +264,9 @@
   function renderBreakdowns(dsThang) {
     var chi = dsThang.filter(function (r) { return r.record_type === 'expense'; });
 
-    var nhomChi = ['Ăn uống', 'Nhà cửa', 'Di chuyển', 'Mua sắm', 'Gia đình & Khác'];
+    var nhomChi = (state.meta.danh_muc || []).filter(function (c) {
+      return c.record_type === 'expense';
+    }).map(function (c) { return c.name; });
     var theoDM = nhomChi.map(function (c) {
       return {
         ten: c,
@@ -407,8 +399,10 @@
   }
 
   function dienLuaChonForm() {
-    $('#ef-category').innerHTML = (state.meta.danh_muc || []).map(function (c) {
-      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+    var danhMuc = state.meta.danh_muc || [];
+    var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+    $('#ef-category').innerHTML = danhMuc.map(function (c) {
+      return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
     }).join('');
     $('#ef-group').innerHTML = (state.meta.nhom || []).map(function (g) {
       return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
@@ -416,6 +410,15 @@
     $('#ef-source').innerHTML = (state.meta.nguon_tien || []).map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
+
+    $('#category-select').innerHTML = '<option value="all">Mọi danh mục</option>' +
+      danhMuc.map(function (c) {
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
+      }).join('');
+    if (state.cat !== 'all' && !Object.prototype.hasOwnProperty.call(nhomMacDinh, state.cat)) {
+      state.cat = 'all';
+    }
+    $('#category-select').value = state.cat;
   }
 
   function nap() {
@@ -437,23 +440,28 @@
   function moDrawer(mode, r) {
     state.editingId = r ? r.id : null;
     state.editingLinkedCash = r ? (r.linked_cash_flow_id || null) : null;
+    var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+    var danhMuc = state.meta.danh_muc || [];
+    var nguonTien = state.meta.nguon_tien || [];
+    var timDanhMucTheoLoai = function (loai) {
+      var muc = danhMuc.filter(function (c) { return c.record_type === loai; })[0];
+      return muc ? muc.name : '';
+    };
 
     var macDinh = {
       tx_date: homNayISO(),
-      category: 'Ăn uống',
-      payment_source: 'Tài khoản ngân hàng',
+      category: timDanhMucTheoLoai('expense') || (danhMuc[0] && danhMuc[0].name) || '',
+      payment_source: nguonTien[0] || '',
       title: '',
       amount: '',
       note: ''
     };
 
     if (mode === 'topup') {
-      macDinh.category = 'Nạp tiền';
-      macDinh.payment_source = 'Tài khoản ngân hàng';
+      macDinh.category = timDanhMucTheoLoai('income');
       $('#drawer-title').textContent = 'Nạp tiền vào quỹ';
     } else if (mode === 'transfer') {
-      macDinh.category = 'Chuyển đầu tư';
-      macDinh.payment_source = 'Tài khoản ngân hàng';
+      macDinh.category = timDanhMucTheoLoai('transfer_invest');
       $('#drawer-title').textContent = 'Chuyển tiền sang quỹ đầu tư';
     } else if (r) {
       $('#drawer-title').textContent = 'Sửa giao dịch';
@@ -469,12 +477,12 @@
       amount: r.amount,
       note: r.note || '',
       tx_group: r.tx_group
-    }) : Object.assign({}, macDinh, { tx_group: NHOM_MAC_DINH[macDinh.category] });
+    }) : Object.assign({}, macDinh, { tx_group: nhomMacDinh[macDinh.category] || '' });
 
     $('#ef-id').value = r ? r.id : '';
     $('#ef-date').value = ngayHien(d.tx_date);
     $('#ef-category').value = d.category;
-    $('#ef-group').value = d.tx_group || NHOM_MAC_DINH[d.category] || 'Thiết yếu';
+    $('#ef-group').value = d.tx_group || nhomMacDinh[d.category] || '';
     $('#ef-source').value = d.payment_source;
     $('#ef-title').value = d.title;
     $('#ef-amount').value = d.amount === '' ? '' : dinhDangSo(Math.round(so(d.amount)), 0);
@@ -624,7 +632,8 @@
 
     $('#ef-category').addEventListener('change', function () {
       var cat = this.value;
-      if (NHOM_MAC_DINH[cat]) $('#ef-group').value = NHOM_MAC_DINH[cat];
+      var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+      if (nhomMacDinh[cat]) $('#ef-group').value = nhomMacDinh[cat];
     });
 
     // Tháng

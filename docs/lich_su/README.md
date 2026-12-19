@@ -180,6 +180,11 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 95 | 2026-12-18 09:52 | **Điều chỉnh UI:** thêm cột Giá hôm qua trước Giá hiện tại ở Cổ phiếu (phương án lưu DB đã được thay thế) | [95](2026-12-18_95_them-gia-hom-qua-co-phieu.md) |
 | 96 | 2026-12-18 10:15 | Lấy giá phiên giao dịch trước, không lưu vào database | [96](2026-12-18_96_gia-phien-truoc-khong-luu-db.md) |
 | 97 | 2026-12-18 13:22 | Sửa giá hôm qua chưa hiển thị và bộ đếm giao dịch tính cả kênh khác | [97](2026-12-18_97_sua-gia-hom-qua-va-bo-dem.md) |
+| 98 | 2026-12-19 10:20 | Xác định phạm vi làm việc: menu Chi tiêu | [01](2026-12-19_01_pham-vi-menu-chi-tieu.md) |
+| 99 | 2026-12-19 10:21 | Kiểm tra nguồn dữ liệu các trường Chi tiêu | [02](2026-12-19_02_kiem-tra-nguon-du-lieu-cac-truong-chi-tieu.md) |
+| 100 | 2026-12-19 10:22 | Làm rõ nguồn dữ liệu các ô trên form Chi tiêu | [03](2026-12-19_03_lam-ro-cac-o-tren-form-them-khoan-chi.md) |
+| 101 | 2026-12-19 10:23 | Lấy danh sách form Chi tiêu từ bảng dữ liệu cơ bản | [04](2026-12-19_04_hoi-kha-nang-lay-danh-sach-chi-tieu-tu-table.md) |
+| 102 | 2026-12-19 10:43 | Bổ sung comment cho bảng dữ liệu cơ bản Chi tiêu | [05](2026-12-19_05_comment-table-expense-reference-data.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

@@ -25,42 +25,11 @@ bp = Blueprint("chitieu", __name__)
 
 BANG = "expense_transactions"
 BANG_NGAN_SACH = "expense_monthly_budgets"
+BANG_CAU_HINH = "expense_reference_data"
 BANG_DAU_TU = "investment_transactions"
 BANG_BO_QUA = "cross_ledger_sync_dismissals"
 
 NGAN_SACH_MAC_DINH = 25_000_000
-
-DANH_MUC = [
-    "Nạp tiền",
-    "Chuyển đầu tư",
-    "Ăn uống",
-    "Nhà cửa",
-    "Di chuyển",
-    "Mua sắm",
-    "Gia đình & Khác",
-]
-
-NHOM = ("Thiết yếu", "Linh hoạt", "Thu nhập", "Đầu tư")
-
-NHOM_MAC_DINH = {
-    "Nạp tiền": "Thu nhập",
-    "Chuyển đầu tư": "Đầu tư",
-    "Ăn uống": "Thiết yếu",
-    "Nhà cửa": "Thiết yếu",
-    "Di chuyển": "Thiết yếu",
-    "Mua sắm": "Linh hoạt",
-    "Gia đình & Khác": "Linh hoạt",
-}
-
-NGUON_TIEN = [
-    "Tài khoản ngân hàng",
-    "Thẻ tín dụng",
-    "Ví tiền mặt",
-    "Tiền rút từ đầu tư",
-]
-
-LOAI = {"Nạp tiền": "income", "Chuyển đầu tư": "transfer_invest"}
-
 
 # --------------------------------------------------------------------------
 # Chuẩn hoá dữ liệu
@@ -97,6 +66,37 @@ def doc_ngan_sach() -> dict[str, float]:
         r["budget_month"]: _so(r.get("limit_amount"))
         for r in (res.data or [])
         if r.get("budget_month")
+    }
+
+
+def doc_cau_hinh() -> dict:
+    res = (
+        supabase.table(BANG_CAU_HINH)
+        .select("option_type,option_value,default_group,record_type")
+        .order("sort_order")
+        .order("option_value")
+        .execute()
+    )
+    rows = res.data or []
+    nhom = [r["option_value"] for r in rows if r.get("option_type") == "group"]
+    danh_muc = [
+        {
+            "name": r["option_value"],
+            "default_group": r.get("default_group"),
+            "record_type": r.get("record_type"),
+        }
+        for r in rows
+        if r.get("option_type") == "category"
+    ]
+    if any(r["default_group"] not in nhom for r in danh_muc):
+        raise RuntimeError("Có danh mục chưa được gán phân nhóm mặc định hợp lệ.")
+    return {
+        "danh_muc": danh_muc,
+        "nhom": nhom,
+        "nguon_tien": [
+            r["option_value"] for r in rows if r.get("option_type") == "payment_source"
+        ],
+        "nhom_mac_dinh": {r["name"]: r["default_group"] for r in danh_muc},
     }
 
 
@@ -257,9 +257,11 @@ def dong_bo_hai_chieu() -> None:
 # --------------------------------------------------------------------------
 # Chuẩn bị 1 dòng để ghi
 # --------------------------------------------------------------------------
-def chuan_bi_ghi(d: dict) -> dict:
+def chuan_bi_ghi(d: dict, cau_hinh: dict) -> dict:
     cat = (d.get("category") or "").strip()
-    if cat not in DANH_MUC:
+    danh_muc = {r["name"]: r for r in cau_hinh["danh_muc"]}
+    thong_tin_danh_muc = danh_muc.get(cat)
+    if not thong_tin_danh_muc:
         raise ValueError("Danh mục không hợp lệ.")
 
     title = (d.get("title") or "").strip()
@@ -271,7 +273,7 @@ def chuan_bi_ghi(d: dict) -> dict:
         raise ValueError("Số tiền phải lớn hơn 0.")
 
     source = (d.get("payment_source") or "").strip()
-    if source not in NGUON_TIEN:
+    if source not in cau_hinh["nguon_tien"]:
         raise ValueError("Nguồn tiền không hợp lệ.")
 
     ngay = (d.get("tx_date") or "").strip() or dt.date.today().isoformat()
@@ -281,13 +283,15 @@ def chuan_bi_ghi(d: dict) -> dict:
         raise ValueError("Ngày giao dịch không đúng định dạng YYYY-MM-DD.") from e
 
     nhom = (d.get("tx_group") or "").strip()
-    if nhom not in NHOM:
-        nhom = NHOM_MAC_DINH[cat]
+    if nhom not in cau_hinh["nhom"]:
+        nhom = thong_tin_danh_muc.get("default_group")
+    if nhom not in cau_hinh["nhom"]:
+        raise ValueError("Chưa cấu hình phân nhóm mặc định cho danh mục.")
 
     return {
         "id": (d.get("id") or "").strip() or str(uuid.uuid4()),
         "tx_date": ngay_chuan,
-        "record_type": LOAI.get(cat, "expense"),
+        "record_type": thong_tin_danh_muc["record_type"],
         "category": cat,
         "tx_group": nhom,
         "title": title,
@@ -312,18 +316,14 @@ def trang_chu():
 def api_data():
     try:
         dong_bo_hai_chieu()
+        cau_hinh = doc_cau_hinh()
         return jsonify(
             {
                 "ok": True,
                 "records": doc_chi_tieu(),
                 "budgets": doc_ngan_sach(),
                 "withdrawn_invest": doc_rut_dau_tu(),
-                "meta": {
-                    "danh_muc": DANH_MUC,
-                    "nhom": list(NHOM),
-                    "nguon_tien": NGUON_TIEN,
-                    "ngan_sach_mac_dinh": NGAN_SACH_MAC_DINH,
-                },
+                "meta": dict(cau_hinh, ngan_sach_mac_dinh=NGAN_SACH_MAC_DINH),
             }
         )
     except Exception as e:
@@ -333,7 +333,7 @@ def api_data():
 @bp.route("/api/records", methods=["POST"])
 def api_them():
     try:
-        row = chuan_bi_ghi(request.get_json(silent=True) or {})
+        row = chuan_bi_ghi(request.get_json(silent=True) or {}, doc_cau_hinh())
         res = supabase.table(BANG).insert(row).execute()
         dong_bo_hai_chieu()
         return jsonify({"ok": True, "record": _chuan_hoa(res.data[0])})
@@ -348,7 +348,7 @@ def api_sua(ma: str):
     try:
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
-        row = chuan_bi_ghi(payload)
+        row = chuan_bi_ghi(payload, doc_cau_hinh())
         row.pop("id", None)
         res = supabase.table(BANG).update(row).eq("id", ma).execute()
         if not res.data:
