@@ -530,14 +530,18 @@ a.rail__item { text-decoration: none; }
   gap: 12px;
 }
 
+.kpi-grid.kpi-grid--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .kpi {
   background: var(--surface-lowest);
   border: 1px solid var(--outline-variant);
   border-radius: var(--r);
-  padding: 14px 16px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -548,9 +552,9 @@ a.rail__item { text-decoration: none; }
 }
 
 .kpi__label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.25px;
   text-transform: uppercase;
   color: var(--on-surface-variant);
   white-space: nowrap;
@@ -562,9 +566,9 @@ a.rail__item { text-decoration: none; }
 
 .kpi__value {
   font-family: var(--font-display);
-  font-size: clamp(20px, 1.4vw, 24px);
+  font-size: clamp(17px, 1.15vw, 20px);
   font-weight: 600;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.25px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -574,7 +578,14 @@ a.rail__item { text-decoration: none; }
 .kpi__value--pos { color: var(--success); }
 .kpi--primary .kpi__value--pos { color: var(--secondary-container); }
 
-.kpi__meta { font-size: 11px; color: var(--on-surface-variant); }
+.kpi__meta {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .kpi--primary .kpi__meta { color: rgba(201, 230, 255, 0.78); }
 
 /* --- Panel --- */
@@ -1121,7 +1132,8 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
    Responsive
    ========================================================================== */
 @media (max-width: 1180px) {
-  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid,
+  .kpi-grid.kpi-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .form-grid.la-tiet-kiem { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field--span4 { grid-column: span 3; }
@@ -1145,7 +1157,8 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
 }
 
 @media (max-width: 900px) {
-  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid,
+  .kpi-grid.kpi-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid.la-co-phieu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

@@ -180,6 +180,50 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 95 | 2026-12-18 09:52 | **Điều chỉnh UI:** thêm cột Giá hôm qua trước Giá hiện tại ở Cổ phiếu (phương án lưu DB đã được thay thế) | [95](2026-12-18_95_them-gia-hom-qua-co-phieu.md) |
 | 96 | 2026-12-18 10:15 | Lấy giá phiên giao dịch trước, không lưu vào database | [96](2026-12-18_96_gia-phien-truoc-khong-luu-db.md) |
 | 97 | 2026-12-18 13:22 | Sửa giá hôm qua chưa hiển thị và bộ đếm giao dịch tính cả kênh khác | [97](2026-12-18_97_sua-gia-hom-qua-va-bo-dem.md) |
+| 98 | 2026-12-19 10:20 | Xác định phạm vi làm việc: menu Chi tiêu | [01](2026-12-19_01_pham-vi-menu-chi-tieu.md) |
+| 99 | 2026-12-19 10:21 | Kiểm tra nguồn dữ liệu các trường Chi tiêu | [02](2026-12-19_02_kiem-tra-nguon-du-lieu-cac-truong-chi-tieu.md) |
+| 100 | 2026-12-19 10:22 | Làm rõ nguồn dữ liệu các ô trên form Chi tiêu | [03](2026-12-19_03_lam-ro-cac-o-tren-form-them-khoan-chi.md) |
+| 101 | 2026-12-19 10:23 | Lấy danh sách form Chi tiêu từ bảng dữ liệu cơ bản | [04](2026-12-19_04_hoi-kha-nang-lay-danh-sach-chi-tieu-tu-table.md) |
+| 102 | 2026-12-19 10:43 | Bổ sung comment cho bảng dữ liệu cơ bản Chi tiêu | [05](2026-12-19_05_comment-table-expense-reference-data.md) |
+| 103 | 2026-12-19 11:15 | Đổi tên file Spec Kit Tiết kiệm thành `spec-menu-tiet-kiem.md` | [06](2026-12-19_06_doi-ten-spec-menu-tiet-kiem.md) |
+| 104 | 2026-12-19 11:16 | Đưa file Spec Kit Tiết kiệm lên thư mục `specs` và xóa thư mục con cũ | [07](2026-12-19_07_di-chuyen-spec-menu-tiet-kiem.md) |
+| 103 | 2026-12-19 11:15 | Đổi tên file Spec Kit Tiết kiệm thành `spec-menu-tiet-kiem.md` | [06](2026-12-19_06_doi-ten-spec-menu-tiet-kiem.md) |
+| 105 | 2026-12-19 13:27 | **UI mới:** tạo menu Nguồn tiền trong Thu chi theo Spec Kit | [08](2026-12-19_08_tao-menu-nguon-tien.md) |
+| 106 | 2026-12-19 13:47 | **Điều chỉnh UI:** cách thao tác Nguồn tiền đồng nhất với menu Tiết kiệm | [09](2026-12-19_09_dieu-chinh-cach-thao-tac-nguon-tien.md) |
+| 107 | 2026-12-19 14:10 | Kiểm tra dữ liệu sau lưu Nguồn tiền và loại cache giao diện cũ | [10](2026-12-19_10_kiem-tra-du-lieu-sau-luu-nguon-tien.md) |
+| 108 | 2026-12-19 14:14 | Sửa giao diện Nguồn tiền chồng Chi tiêu khi chuyển menu | [11](2026-12-19_11_sua-giao-dien-trung-nguon-tien-chi-tieu.md) |
+| 109 | 2026-12-19 14:16 | Sửa lỗi `Cannot set properties of null` trong JavaScript Nguồn tiền | [12](2026-12-19_12_sua-loi-null-cashflow-js.md) |
+| 110 | 2026-12-19 14:20 | Cập nhật Spec Kit menu Nguồn tiền theo chức năng UI hiện tại | [13](2026-12-19_13_cap-nhat-spec-menu-nguon-tien.md) |
+| 111 | 2026-12-19 14:36 | Cập nhật đồng bộ Nguồn tiền theo mục đích rút sang từng kênh | [14](2026-12-19_14_cap-nhat-dong-bo-nguon-tien-theo-muc-dich.md) |
+| 112 | 2026-12-19 14:41 | Xác nhận SQL danh mục và liên kết Nguồn tiền đã cập nhật | [15](2026-12-19_15_xac-nhan-sql-nguon-tien.md) |
+| 113 | 2026-12-19 14:52 | Đồng bộ hiển thị giao dịch Tiết kiệm sau Rút Nguồn tiền | [16](2026-12-19_16_dong-bo-hien-thi-giao-dich-tiet-kiem.md) |
+| 114 | 2026-12-19 14:58 | Điều chỉnh chi tiết dòng Nguồn tiền giống menu Tiết kiệm | [17](2026-12-19_17_giao-dien-chi-tiet-nguon-tien.md) |
+| 115 | 2026-12-19 15:05 | Khóa chỉnh sửa dữ liệu trong phần chi tiết Nguồn tiền | [18](2026-12-19_18_chi-tiet-nguon-tien-khong-chinh-sua.md) |
+| 116 | 2026-12-19 15:25 | Chống rút tiền vượt số tiền đã nạp trong menu Nguồn tiền | [19](2026-12-19_19_chong-rut-vuot-tien-nap.md) |
+| 117 | 2026-12-19 20:49 | Đọc và xác nhận nội dung mới nhất trong Spec Kit menu Nguồn tiền | [20](2026-12-19_20_doc-spec-menu-nguon-tien.md) |
+| 118 | 2026-12-19 21:02 | Xác nhận hai Spec Kit đã nằm trong thư mục `specs` | [21](2026-12-19_21_xac-nhan-hai-spec-trong-specs.md) |
+| 119 | 2026-12-19 21:04 | Xác nhận FR-006 đến FR-010 đã khớp trong Spec Kit Nguồn tiền | [22](2026-12-19_22_xac-nhan-fr-006-010-nguon-tien.md) |
+| 120 | 2026-12-19 21:06 | Cập nhật số tiền mặt riêng từng kênh đầu tư, không tạo giao dịch trong menu kênh đích | [23](2026-12-19_23_bo-dong-bo-giao-dich-nguon-tien-dau-tu.md) |
+| 121 | 2026-12-19 21:49 | Xóa dòng Cổ phiếu đồng bộ sai còn sót từ Nguồn tiền | [24](2026-12-19_24_xoa-dong-co-phieu-dong-bo-nguon-tien.md) |
+| 122 | 2026-12-19 21:55 | Thêm thẻ TIỀN MẶT sau TỔNG LÃI/LỖ trong tầng thống kê Cổ phiếu | [25](2026-12-19_25_them-tien-mat-tang-thong-ke-co-phieu.md) |
+| 123 | 2026-12-19 22:02 | Giảm font và kích thước thẻ trong tầng thống kê Cổ phiếu | [26](2026-12-19_26_giam-font-thong-ke-co-phieu.md) |
+| 124 | 2026-12-19 22:04 | Hiển thị mô tả KPI Cổ phiếu trên một dòng | [27](2026-12-19_27_mo-ta-kpi-mot-dong.md) |
+| 125 | 2026-12-21 07:49 | Tạo đặc tả toàn bộ menu Cổ phiếu | [01](2026-12-21_01_tao-spec-menu-co-phieu.md) |
+| 126 | 2026-12-21 08:10 | **UI mới:** Thêm Rút tiền cho menu Cổ phiếu, tự đồng bộ Nguồn tiền với Nguồn gốc tiền `Từ Cổ Phiếu` | [02](2026-12-21_02_them-rut-tien-co-phieu-dong-bo-nguon-tien.md) |
+| 127 | 2026-12-21 08:15 | **Điều chỉnh UI:** Hiển thị nút Rút tiền ở đầu trang menu Cổ phiếu | [03](2026-12-21_03_hien-nut-rut-tien-co-phieu.md) |
+| 128 | 2026-12-21 09:11 | **Điều chỉnh UI:** Cập nhật realtime thẻ Tiền mặt Cổ phiếu và bỏ nút "Từ Sổ GD" ở Nguồn tiền | [04](2026-12-21_04_cap-nhat-real-time-tien-mat-va-bo-tu-so-gd.md) |
+| 129 | 2026-12-21 09:25 | **Sửa dữ liệu:** Tính Tiền mặt Cổ phiếu từ Sổ đầu tư, bỏ qua metadata Nguồn tiền mồ côi | [05](2026-12-21_05_sua-tien-mat-co-phieu-metadata-mo-coi.md) |
+| 130 | 2026-12-21 09:48 | **Sửa lỗi UI:** Nguồn tiền tự nạp lại khi mở/sau khi lưu để hiện khoản rút mới từ Cổ phiếu | [06](2026-12-21_06_nguon-tien-khong-hien-khoan-rut-moi.md) |
+| 131 | 2026-12-21 09:53 | **Điều chỉnh UI:** Menu Cổ phiếu sắp xếp mặc định theo thứ tự dòng được thêm vào, dòng thêm trước nằm trên cùng | [07](2026-12-21_07_sap-xep-co-phieu-theo-thu-tu-them.md) |
+| 132 | 2026-12-21 09:57 | **Điều chỉnh UI:** Thêm sửa/xóa dòng đồng bộ Từ Cổ Phiếu tại Nguồn tiền, đồng bộ ngược sang Cổ phiếu và kiểm tra tiền mặt còn đủ | [08](2026-12-21_08_sua-xoa-dong-dong-bo-tu-co-phieu-tai-nguon-tien.md) |
+| 133 | 2026-12-21 10:08 | **Điều chỉnh UI:** Bỏ nút Sửa trên dòng đồng bộ Từ Cổ Phiếu ở bảng Sổ đầu tư (kênh Tiền mặt) | [09](2026-12-21_09_bo-nut-chinh-sua-dong-dong-bo-tu-co-phieu-o-so-dau-tu.md) |
+| 134 | 2026-12-21 10:15 | **Điều chỉnh UI:** Đồng bộ nhãn Hành động chi tiết/form với dòng bảng Nguồn tiền và bỏ nút Sửa dòng đồng bộ từ Cổ phiếu | [10](2026-12-21_10_dong-bo-nhan-hanh-dong-va-bo-nut-sua-dong-dong-bo-nguon-tien.md) |
+| 135 | 2026-12-21 10:25 | **Điều chỉnh UI:** Sắp xếp dòng cùng ngày tại Nguồn tiền — dòng thêm sau hiển thị bên trên, dòng thêm trước bên dưới | [11](2026-12-21_11_sap-xep-dong-cung-ngay-nguon-tien.md) |
+| 136 | 2026-12-21 10:28 | **Điều chỉnh UI:** Bỏ icon xổ xuống xem dữ liệu trên dòng Tiền vào từ Cổ phiếu ở Nguồn tiền | [12](2026-12-21_12_bo-icon-xem-chi-tiet-dong-tien-vao-tu-co-phieu.md) |
+| 137 | 2026-12-21 10:30 | **Điều chỉnh UI:** Sắp xếp Cổ phiếu mặc định giống Nguồn tiền — ngày mới nhất trước, cùng ngày dòng thêm sau ở trên | [13](2026-12-21_13_sap-xep-co-phieu-giong-nguon-tien.md) |
+| 138 | 2026-12-21 10:51 | **Điều chỉnh UI:** Bỏ hạn mức ngân sách tháng ở Chi tiêu; Ngân sách còn lại lấy từ Nguồn tiền (mục đích Chi tiêu) trừ tổng chi tiêu | [14](2026-12-21_14_bo-han-muc-ngan-sach-thang-ngan-sach-con-lai-tu-nguon-tien.md) |
+| 139 | 2026-12-21 10:59 | **Điều chỉnh UI:** Chi tiêu — gộp số tiền và tỷ lệ trên một dòng, bỏ dòng "Tiền rút từ đầu tư" ở Nguồn tiền chi trả | [15](2026-12-21_15_gop-so-tien-ty-le-mot-dong-va-bo-nguon-rut-dau-tu.md) |
+| 140 | 2026-12-21 11:29 | **Điều chỉnh UI:** Chi tiêu — bỏ nút Nạp tiền/Chuyển đầu tư và thẻ KPI Rút từ đầu tư sang, cân lại 3 thẻ KPI | [16](2026-12-21_16_bo-nut-nap-chuyen-dau-tu-va-kpi-rut-dau-tu.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

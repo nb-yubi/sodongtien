@@ -2,7 +2,7 @@
 
 - **Thoi gian:** 2026-12-18 08:17
 - **Loai:** Tai lieu
-- **Tep lien quan:** `specs/001-menu-tiet-kiem/spec.md`
+- **Tep lien quan:** `specs/spec-menu-tiet-kiem.md`
 - **Trang thai:** Hoan tat
 
 ## Yeu cau (nguyen van)
@@ -15,7 +15,7 @@ Spec Kit mo ta form, bang, tim kiem/loc, thong ke va tieu chi nghiem thu nhung c
 
 ## 2. Noi dung sau khi sua
 
-Them muc **Cấu trúc giao diện — 3 tầng** vao `specs/001-menu-tiet-kiem/spec.md`:
+Them muc **Cấu trúc giao diện — 3 tầng** vao `specs/spec-menu-tiet-kiem.md`:
 
 1. Tầng thống kê: năm thẻ KPI.
 2. Tầng tra tìm: tìm kiếm, bộ lọc, sắp xếp và khoảng ngày.

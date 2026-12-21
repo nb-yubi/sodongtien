@@ -28,13 +28,23 @@ BANG_GIA = "stock_market_prices"
 
 KENH = ["Cổ phiếu", "Tiết kiệm", "Chứng chỉ quỹ", "Tự động sinh lời", "Tiền mặt"]
 
+MUC_DICH_KENH = {
+    "Đầu Tư Cổ Phiếu": "Cổ phiếu",
+    "Gửi Tiết Kiệm": "Tiết kiệm",
+    "Chứng Chỉ Quỹ": "Chứng chỉ quỹ",
+    "Tự Động Sinh Lời": "Tự động sinh lời",
+}
+
 HANH_DONG = {
-    "Cổ phiếu": ["Mua", "Bán", "Cổ tức"],
+    "Cổ phiếu": ["Mua", "Bán", "Cổ tức", "Rút tiền"],
     "Tiết kiệm": ["Gửi mới", "Rút gốc", "Nhận lãi"],
     "Chứng chỉ quỹ": ["Mua", "Bán", "Nhận lãi"],
     "Tự động sinh lời": ["Nạp tiền", "Rút tiền", "Nhận lãi", "Tái đầu tư"],
     "Tiền mặt": ["Nạp tiền", "Rút tiền", "Tái đầu tư"],
 }
+
+BANG_DONG_TIEN = "cash_flow_transactions"
+NGUON_GOC_TU_CO_PHIEU = "Từ Cổ Phiếu"
 
 PHI_MAC_DINH = {("Cổ phiếu", "Mua"): 0.15, ("Cổ phiếu", "Bán"): 0.25}
 PHI_MAC_DINH_KHAC = 0.50
@@ -163,6 +173,35 @@ def _chuan_hoa_doc(row: dict) -> dict:
     return ket_qua
 
 
+def loai_bo_giao_dich_dau_tu_dong_bo_hien_co() -> int:
+    """Xóa dòng đầu tư giả được tạo trước đó từ Rút tiền Nguồn tiền."""
+    try:
+        res = supabase.table(BANG).select(
+            "id,category,action,linked_cash_flow_id,detail_summary,note"
+        ).execute()
+        ids = [
+            r.get("id")
+            for r in (res.data or [])
+            if r.get("id")
+            and not (
+                (r.get("category") or "").strip() == "Cổ phiếu"
+                and (r.get("action") or "").strip() == "Rút tiền"
+            )
+            and (
+                r.get("linked_cash_flow_id")
+                or "Đồng bộ từ Nguồn tiền" in str(r.get("detail_summary") or "")
+                or "Đồng bộ từ Nguồn tiền" in str(r.get("note") or "")
+            )
+        ]
+        if not ids:
+            return 0
+        supabase.table(BANG).delete().in_("id", ids).execute()
+        return len(ids)
+    except Exception as e:
+        print("Không dọn được dòng đầu tư đồng bộ cũ:", e)
+        return 0
+
+
 def doc_giao_dich() -> list[dict]:
     res = (
         supabase.table(BANG)
@@ -171,7 +210,71 @@ def doc_giao_dich() -> list[dict]:
         .order("created_at", desc=True)
         .execute()
     )
-    return [_chuan_hoa_doc(r) for r in (res.data or [])]
+    rows = res.data or []
+    lien_ket = {
+        str(r.get("linked_cash_flow_id"))
+        for r in rows
+        if (r.get("category") or "").strip() == "Cổ phiếu"
+        and (r.get("action") or "").strip() == "Rút tiền"
+        and r.get("linked_cash_flow_id")
+    }
+    ket_qua = []
+    for r in rows:
+        dong = _chuan_hoa_doc(r)
+        if str(r.get("id") or "") in lien_ket:
+            dong["tu_rut_co_phieu"] = True
+        ket_qua.append(dong)
+    return ket_qua
+
+
+def doc_so_du_tien_mat_theo_kenh(loai_tru_ma: str | None = None) -> dict[str, float]:
+    """Tính số tiền mặt riêng của từng kênh đầu tư từ chính Sổ đầu tư.
+
+    - Tiền nguồn tiền rút cho kênh đích: đọc các dòng Tiền mặt / Rút tiền
+      theo `cash_purpose` (tránh metadata mồ côi trong cash_flow_transactions).
+    - Giảm số dư kênh Cổ phiếu theo từng dòng Cổ phiếu / Rút tiền.
+    - Giảm theo giao dịch dùng tiền mặt khi có cột `use_cash`.
+    """
+    so_du = {kenh: 0.0 for kenh in MUC_DICH_KENH.values()}
+
+    try:
+        co_cash = co_use_cash()
+        cot = "id,category,action,total_amount,cash_source,cash_purpose"
+        if co_cash:
+            cot += ",use_cash"
+        res = supabase.table(BANG).select(cot).execute()
+        for row in res.data or []:
+            if loai_tru_ma and str(row.get("id") or "") == str(loai_tru_ma):
+                continue
+            kenh = (row.get("category") or "").strip()
+            act = (row.get("action") or "").strip()
+            if kenh == "Tiền mặt" and act == "Rút tiền":
+                muc_dich = (
+                    row.get("cash_purpose") or row.get("cash_source") or ""
+                ).strip()
+                kenh_dich = MUC_DICH_KENH.get(muc_dich)
+                if kenh_dich:
+                    so_du[kenh_dich] += float(row.get("total_amount") or 0)
+                continue
+            if kenh not in so_du:
+                continue
+            if kenh == "Cổ phiếu" and act == "Rút tiền":
+                so_du[kenh] = max(
+                    0.0,
+                    so_du[kenh] - float(row.get("total_amount") or 0),
+                )
+                continue
+            if not co_cash or not bool(row.get("use_cash")):
+                continue
+            if act in ("Mua", "Gửi mới", "Nạp tiền", "Tái đầu tư"):
+                so_du[kenh] = max(
+                    0.0,
+                    so_du[kenh] - float(row.get("total_amount") or 0),
+                )
+    except Exception:
+        pass
+
+    return so_du
 
 
 def doc_bang_gia() -> dict:
@@ -191,6 +294,9 @@ def doc_bang_gia() -> dict:
 # --------------------------------------------------------------------------
 def _tao_mo_ta(row: dict) -> str:
     cat, act = row["category"], row["action"]
+
+    if cat == "Cổ phiếu" and act == "Rút tiền":
+        return _gop(f"Rút tiền {_tien(row['total_amount'] or 0)} ₫", NGUON_GOC_TU_CO_PHIEU)
 
     if cat in ("Cổ phiếu", "Chứng chỉ quỹ") and act in ("Mua", "Bán"):
         don_vi = "CP" if cat == "Cổ phiếu" else "CCQ"
@@ -258,7 +364,8 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
     if act not in HANH_DONG[cat]:
         raise ValueError("Hành động không hợp lệ với kênh đã chọn.")
 
-    asset = (d.get("asset") or "").strip()
+    la_rut_co_phieu = cat == "Cổ phiếu" and act == "Rút tiền"
+    asset = (d.get("asset") or "").strip() or ("Tiền mặt" if la_rut_co_phieu else "")
     if not asset:
         raise ValueError("Chưa nhập mã / tên tài sản.")
 
@@ -343,6 +450,23 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
                 ref_price=_so(d.get("ref_price")),
                 total_amount=tong,
             )
+        elif la_rut_co_phieu:
+            tong = _so(d.get("total_amount")) or 0
+            if tong <= 0:
+                raise ValueError("Số tiền rút phải lớn hơn 0.")
+            so_du_kenh = doc_so_du_tien_mat_theo_kenh(ma_loai_tru).get("Cổ phiếu", 0.0)
+            if tong > so_du_kenh:
+                raise ValueError(
+                    f"Số tiền rút vượt số tiền mặt còn lại của kênh Cổ phiếu "
+                    f"{_tien(so_du_kenh)} ₫."
+                )
+            row.update(
+                total_amount=round(tong, 2),
+                cash_source=NGUON_GOC_TU_CO_PHIEU,
+                cash_purpose="Nạp vào Nguồn tiền",
+            )
+            if co_use_cash():
+                row["use_cash"] = False
         elif act == "Cổ tức":
             # Cổ tức tiền mặt (total_amount) hoặc cổ tức bằng cổ phiếu (quantity).
             qty = _so(d.get("quantity")) or 0
@@ -462,7 +586,150 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
                 "(số mua + cổ tức bằng cổ phiếu - số đã bán)."
             )
 
+    dung_tien_mat = bool(row.get("use_cash")) if co_use_cash() else False
+    if dung_tien_mat and cat in MUC_DICH_KENH.values():
+        so_du = doc_so_du_tien_mat_theo_kenh(ma_loai_tru)
+        so_du_kenh = so_du.get(cat, 0.0)
+        so_giao_dich = float(row.get("total_amount") or 0)
+        if so_giao_dich > so_du_kenh:
+            raise ValueError(
+                f"Số tiền dùng tiền mặt của kênh {cat} vượt số dư riêng còn lại "
+                f"{_tien(so_du_kenh)} ₫."
+            )
+
     return row
+
+
+# --------------------------------------------------------------------------
+# Đồng bộ Rút tiền Cổ phiếu sang menu Nguồn tiền (Nạp tiền · Từ Cổ Phiếu)
+# --------------------------------------------------------------------------
+def _tao_dong_nguon_tien_cho_rut_co_phieu(row_a: dict) -> str:
+    """Tạo dòng Nạp tiền vào Nguồn tiền mang nguồn gốc 'Từ Cổ Phiếu'.
+
+    Trả về mã dòng Nguồn tiền vừa tạo (dùng làm linked_cash_flow_id cho
+    dòng Rút tiền của Cổ phiếu).
+    """
+    ma = str(uuid.uuid4())
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    so_tien = float(row_a.get("total_amount") or 0)
+    ghi_chu = row_a.get("note")
+    dong_tien_mat = {
+        "id": ma,
+        "tx_date": row_a["tx_date"],
+        "category": "Tiền mặt",
+        "action": "Nạp tiền",
+        "asset": NGUON_GOC_TU_CO_PHIEU,
+        "quantity": 0,
+        "unit_price": 0,
+        "fee_pct": 0,
+        "fee_amount": 0,
+        "ref_price": None,
+        "institution_name": None,
+        "term_months": None,
+        "interest_rate": None,
+        "renewal_type": None,
+        "interest_cycle": None,
+        "liquidity_type": None,
+        "cash_source": NGUON_GOC_TU_CO_PHIEU,
+        "cash_purpose": NGUON_GOC_TU_CO_PHIEU,
+        "detail_summary": _gop("Nạp tiền", NGUON_GOC_TU_CO_PHIEU, ghi_chu)[:255],
+        "total_amount": round(so_tien, 2),
+        "yield_text": "—",
+        "note": ghi_chu,
+        "linked_expense_id": None,
+        "updated_at": now,
+    }
+    if co_use_cash():
+        dong_tien_mat["use_cash"] = False
+
+    supabase.table(BANG).insert(dong_tien_mat).execute()
+    try:
+        supabase.table(BANG_DONG_TIEN).insert(
+            {
+                "id": ma,
+                "tx_date": row_a["tx_date"],
+                "flow_type": "inflow",
+                "source_category": "Tiền mặt",
+                "source_account": NGUON_GOC_TU_CO_PHIEU,
+                "action_label": "Nạp tiền",
+                "amount": round(so_tien, 2),
+                "note": ghi_chu,
+                "sync_to_expense": False,
+                "linked_investment_id": ma,
+                "linked_expense_id": None,
+                "updated_at": now,
+            }
+        ).execute()
+    except Exception:
+        supabase.table(BANG).delete().eq("id", ma).execute()
+        raise
+    return ma
+
+
+def _cap_nhat_dong_nguon_tien_cho_rut_co_phieu(ma: str, row_a: dict) -> None:
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    ghi_chu = row_a.get("note")
+    so_tien = round(float(row_a.get("total_amount") or 0), 2)
+    supabase.table(BANG).update(
+        {
+            "tx_date": row_a["tx_date"],
+            "asset": NGUON_GOC_TU_CO_PHIEU,
+            "cash_source": NGUON_GOC_TU_CO_PHIEU,
+            "cash_purpose": NGUON_GOC_TU_CO_PHIEU,
+            "detail_summary": _gop("Nạp tiền", NGUON_GOC_TU_CO_PHIEU, ghi_chu)[:255],
+            "total_amount": so_tien,
+            "note": ghi_chu,
+            "updated_at": now,
+        }
+    ).eq("id", ma).execute()
+    supabase.table(BANG_DONG_TIEN).update(
+        {
+            "tx_date": row_a["tx_date"],
+            "source_account": NGUON_GOC_TU_CO_PHIEU,
+            "amount": so_tien,
+            "note": ghi_chu,
+            "updated_at": now,
+        }
+    ).eq("id", ma).execute()
+
+
+def _xoa_dong_nguon_tien_cho_rut_co_phieu(ma: str) -> None:
+    if not ma:
+        return
+    try:
+        supabase.table(BANG_DONG_TIEN).delete().eq("id", ma).execute()
+    except Exception as e:
+        print("Không xóa được metadata Nguồn tiền của Rút tiền Cổ phiếu:", e)
+    try:
+        supabase.table(BANG).delete().eq("id", ma).eq("category", "Tiền mặt").execute()
+    except Exception as e:
+        print("Không xóa được dòng Nguồn tiền của Rút tiền Cổ phiếu:", e)
+
+
+def _la_dong_tien_mat_sinh_tu_rut_co_phieu(ma: str) -> bool:
+    """Dòng Tiền mặt có phải bản đồng bộ của Rút tiền Cổ phiếu không."""
+    try:
+        res = (
+            supabase.table(BANG)
+            .select("id")
+            .eq("linked_cash_flow_id", ma)
+            .eq("category", "Cổ phiếu")
+            .eq("action", "Rút tiền")
+            .limit(1)
+            .execute()
+        )
+        return bool(res.data)
+    except Exception:
+        return False
+
+
+def _la_rut_tien_co_phieu(row: dict | None) -> bool:
+    if not row:
+        return False
+    return (
+        (row.get("category") or "").strip() == "Cổ phiếu"
+        and (row.get("action") or "").strip() == "Rút tiền"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -482,6 +749,7 @@ def bao_cao_loi_lo():
 @bp.route("/api/data")
 def api_data():
     try:
+        loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
         return jsonify(
             {
                 "ok": True,
@@ -499,6 +767,7 @@ def api_data():
                     "co_due_date": co_due_date(),
                     "co_settlement_status": co_settlement_status(),
                     "co_settlement_date": co_settlement_date(),
+                    "channel_cash_balances": doc_so_du_tien_mat_theo_kenh(),
                     "nguon_gia": price_source.thong_tin_nguon(),
                 },
             }
@@ -509,9 +778,18 @@ def api_data():
 
 @bp.route("/api/records", methods=["POST"])
 def api_them():
+    ma_nguon = None
     try:
         row = chuan_bi_ghi(request.get_json(silent=True) or {})
-        res = supabase.table(BANG).insert(row).execute()
+        if _la_rut_tien_co_phieu(row):
+            ma_nguon = _tao_dong_nguon_tien_cho_rut_co_phieu(row)
+            row["linked_cash_flow_id"] = ma_nguon
+        try:
+            res = supabase.table(BANG).insert(row).execute()
+        except Exception:
+            if ma_nguon:
+                _xoa_dong_nguon_tien_cho_rut_co_phieu(ma_nguon)
+            raise
         return jsonify({"ok": True, "record": _chuan_hoa_doc(res.data[0])})
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)}), 400
@@ -558,13 +836,46 @@ def api_sua_lai_thuc_lanh(ma: str):
 @bp.route("/api/records/<ma>", methods=["PATCH", "PUT"])
 def api_sua(ma: str):
     try:
+        cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
+        if not cu:
+            return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
+        cu_row = cu[0]
+        if _la_dong_tien_mat_sinh_tu_rut_co_phieu(ma):
+            return jsonify({
+                "ok": False,
+                "error": "Giao dịch này sinh từ Rút tiền Cổ phiếu, chỉ sửa được tại menu Cổ phiếu.",
+            }), 400
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
         row = chuan_bi_ghi(payload, ma_loai_tru=ma)
         row.pop("id", None)
-        res = supabase.table(BANG).update(row).eq("id", ma).execute()
+
+        cu_rut = _la_rut_tien_co_phieu(cu_row)
+        moi_rut = _la_rut_tien_co_phieu(row)
+        ma_nguon_cu = str(cu_row.get("linked_cash_flow_id") or "") if cu_rut else ""
+        ma_nguon_moi = None
+
+        if moi_rut and not ma_nguon_cu:
+            ma_nguon_moi = _tao_dong_nguon_tien_cho_rut_co_phieu(row)
+            row["linked_cash_flow_id"] = ma_nguon_moi
+        elif not moi_rut and cu_rut and ma_nguon_cu:
+            row["linked_cash_flow_id"] = None
+
+        try:
+            res = supabase.table(BANG).update(row).eq("id", ma).execute()
+        except Exception:
+            if ma_nguon_moi:
+                _xoa_dong_nguon_tien_cho_rut_co_phieu(ma_nguon_moi)
+            raise
         if not res.data:
+            if ma_nguon_moi:
+                _xoa_dong_nguon_tien_cho_rut_co_phieu(ma_nguon_moi)
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
+
+        if moi_rut and ma_nguon_cu:
+            _cap_nhat_dong_nguon_tien_cho_rut_co_phieu(ma_nguon_cu, row)
+        elif cu_rut and not moi_rut and ma_nguon_cu:
+            _xoa_dong_nguon_tien_cho_rut_co_phieu(ma_nguon_cu)
         return jsonify({"ok": True, "record": _chuan_hoa_doc(res.data[0])})
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)}), 400
@@ -575,9 +886,21 @@ def api_sua(ma: str):
 @bp.route("/api/records/<ma>", methods=["DELETE"])
 def api_xoa(ma: str):
     try:
+        if _la_dong_tien_mat_sinh_tu_rut_co_phieu(ma):
+            return jsonify({
+                "ok": False,
+                "error": "Giao dịch này sinh từ Rút tiền Cổ phiếu, chỉ xóa được tại menu Cổ phiếu.",
+            }), 400
+        cu = supabase.table(BANG).select(
+            "id,category,action,linked_cash_flow_id"
+        ).eq("id", ma).execute().data or []
         res = supabase.table(BANG).delete().eq("id", ma).execute()
         if not res.data:
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
+        if cu and _la_rut_tien_co_phieu(cu[0]):
+            _xoa_dong_nguon_tien_cho_rut_co_phieu(
+                str(cu[0].get("linked_cash_flow_id") or "")
+            )
         return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"ok": False, "error": f"Không xóa được: {e}"}), 500

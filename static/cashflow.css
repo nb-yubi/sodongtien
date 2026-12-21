@@ -120,7 +120,7 @@
 
 .cash-form {
   display: grid;
-  grid-template-columns: 140px 160px minmax(0, 1.2fr) 150px minmax(0, 1fr) auto;
+  grid-template-columns: 120px 150px 150px minmax(150px, 1fr) minmax(150px, 1fr) minmax(180px, 1.2fr) auto;
   gap: 10px 12px;
   align-items: end;
 }
@@ -134,6 +134,89 @@
 
 .cash-form__hint { grid-column: 1 / -1; }
 .cash-form__hint:empty { display: none; }
+
+.detail-view {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r);
+  background: var(--surface-lowest);
+  overflow: hidden;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--outline-variant);
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface-lowest);
+  font-size: 12px;
+}
+
+.detail-item span { color: var(--on-surface-variant); }
+.detail-item b { font-weight: 600; overflow-wrap: anywhere; }
+.detail-item b.mono { font-family: var(--font-mono); }
+
+.edit-card {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r);
+  background: var(--surface-lowest);
+  padding: 12px;
+}
+
+.edit-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.form-grid.la-nguon-tien {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+.detail-readonly {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 7px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-sm);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+  user-select: text;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.detail-readonly.mono-field {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.form-grid.la-nguon-tien .field input {
+  padding-left: 8px;
+  padding-right: 8px;
+  font-family: var(--font-body);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 
 /* --- Phân tích --- */
 .cash-analysis {
@@ -217,6 +300,15 @@
 /* --- Bảng --- */
 table.ledger.cash-table { min-width: 940px; }
 .cash-table tbody td { vertical-align: middle; }
+.cash-detail-row td { background: var(--surface-low); border-bottom: 1px solid var(--outline-variant); }
+.cash-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--on-surface);
+}
 
 .flow-badge {
   display: inline-flex;
@@ -314,25 +406,26 @@ table.ledger.cash-table { min-width: 940px; }
    Responsive
    ========================================================================== */
 @media (max-width: 1240px) {
-  .cash-form { grid-template-columns: 140px 150px minmax(0, 1fr) 150px; }
-  .cash-form .field:nth-child(5) { grid-column: 1 / span 3; }
-  .cash-form__submit { grid-column: 4; }
+  .cash-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cash-form__submit { grid-column: 3; }
+  .form-grid.la-nguon-tien { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1023px) {
   .cash-form { grid-template-columns: 1fr 1fr; }
-  .cash-form .field:nth-child(5) { grid-column: 1 / -1; }
   .cash-form__submit { grid-column: 2; justify-self: end; }
 }
 
 @media (max-width: 900px) {
   .cash-analysis { grid-template-columns: 1fr; }
+  .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
   .cash-analysis { grid-template-columns: 1fr; }
+  .cash-detail-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid.la-nguon-tien { grid-template-columns: 1fr; }
   .cash-form { grid-template-columns: 1fr; }
-  .cash-form .field:nth-child(5) { grid-column: auto; }
   .cash-form__submit { grid-column: auto; justify-self: stretch; }
   .cash-form__submit .btn { width: 100%; }
   .page-head__actions { width: 100%; }

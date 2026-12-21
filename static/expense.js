@@ -1,7 +1,7 @@
 /* ==========================================================================
    File: static/expense.js
    Quản Lý Chi Tiêu (docs/3.quanlychitieu.md)
-   Dữ liệu: /api/data (expense_transactions + expense_monthly_budgets)
+   Dữ liệu: /api/data (expense_transactions + ngân sách chi tiêu từ Nguồn tiền)
    ========================================================================== */
 (function () {
   'use strict';
@@ -9,18 +9,7 @@
   var GOC = (window.EXPENSE_GOC || '/sodautu/chi-tieu').replace(/\/+$/, '');
   var API = {
     data: GOC + '/api/data',
-    records: GOC + '/api/records',
-    budget: GOC + '/api/budget'
-  };
-
-  var NHOM_MAC_DINH = {
-    'Nạp tiền': 'Thu nhập',
-    'Chuyển đầu tư': 'Đầu tư',
-    'Ăn uống': 'Thiết yếu',
-    'Nhà cửa': 'Thiết yếu',
-    'Di chuyển': 'Thiết yếu',
-    'Mua sắm': 'Linh hoạt',
-    'Gia đình & Khác': 'Linh hoạt'
+    records: GOC + '/api/records'
   };
 
   var MAU_DANH_MUC = {
@@ -40,9 +29,9 @@
 
   var state = {
     records: [],
-    budgets: {},
+    nganSachChiTieu: 0,
     withdrawals: [],
-    meta: { danh_muc: [], nhom: [], nguon_tien: [], ngan_sach_mac_dinh: 25000000 },
+    meta: { danh_muc: [], nhom: [], nguon_tien: [], nhom_mac_dinh: {} },
     month: thangHienTai(),
     cat: 'all',
     search: '',
@@ -119,12 +108,6 @@
     return String(r.tx_date || '').slice(0, 7).replace('-', '/');
   }
 
-  function thangNhan(key) {
-    if (key === 'all') return 'Tất cả các tháng';
-    var phan = String(key).split('/');
-    return phan.length === 2 ? 'Tháng ' + phan[1] + '/' + phan[0] : key;
-  }
-
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -151,13 +134,10 @@
     return state.records.filter(function (r) { return thangCua(r) === state.month; });
   }
 
-  function thangNganSach() {
-    return state.month === 'all' ? thangHienTai() : state.month;
-  }
-
-  function nganSachCua(thang) {
-    var b = state.budgets[thang];
-    return b && so(b) > 0 ? so(b) : so(state.meta.ngan_sach_mac_dinh || 25000000);
+  function tongChiTieu() {
+    return state.records.reduce(function (s, r) {
+      return r.record_type === 'expense' ? s + so(r.amount) : s;
+    }, 0);
   }
 
   function banGhiBang() {
@@ -202,11 +182,9 @@
     var countAll = dsThang.length;
     $('#rail-expense-count').textContent = countAll;
 
-    var spent = dsThang.reduce(function (s, r) {
-      return r.record_type === 'expense' ? s + so(r.amount) : s;
-    }, 0);
-    var budget = nganSachCua(thangNganSach());
-    var ratio = budget > 0 ? (spent / budget) * 100 : 0;
+    var spent = tongChiTieu();
+    var budget = so(state.nganSachChiTieu);
+    var ratio = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
     var pct = Math.min(100, ratio);
 
     $('#rail-budget-pct').textContent = Math.round(pct) + '%';
@@ -225,8 +203,8 @@
       else if (r.record_type === 'transfer_invest') transfer += a;
     });
 
-    var budget = nganSachCua(thangNganSach());
-    var remaining = budget - spent;
+    var budget = so(state.nganSachChiTieu);
+    var remaining = budget - tongChiTieu();
 
     $('#kpi-total-spent').textContent = tien(spent);
     $('#kpi-spent-meta').textContent = soChi ? soChi + ' khoản chi trong kỳ' : 'Chưa có khoản chi';
@@ -236,22 +214,14 @@
     remEl.className = 'kpi__value ' + (remaining < 0 ? 'neg' : 'kpi__value--pos');
 
     var badge = $('#kpi-budget-badge');
-    badge.textContent = remaining < 0 ? 'Vượt hạn mức' : 'Trong hạn mức';
+    badge.textContent = remaining < 0 ? 'Vượt ngân sách' : 'Trong ngân sách';
     badge.className = 'pill ' + (remaining < 0 ? 'pill--danger' : 'pill--ok');
+    var nguonNganSach = $('#kpi-budget-source');
+    if (nguonNganSach) nguonNganSach.textContent = 'Nguồn tiền · Chi tiêu: ' + tien(budget);
 
     $('#kpi-total-topup').textContent = tien(topup);
     var fund = topup - spent - transfer;
     $('#kpi-topup-sub').textContent = 'Số dư quỹ: ' + tien(fund);
-
-    var rut = state.withdrawals.filter(function (w) {
-      return state.month === 'all' || String(w.tx_date || '').slice(0, 7).replace('-', '/') === state.month;
-    });
-    var tongRut = rut.reduce(function (s, w) { return s + so(w.amount); }, 0);
-    $('#kpi-withdrawn-invest').textContent = tien(tongRut);
-    $('#kpi-withdrawn-sub').textContent = rut.length ? rut.length + ' khoản từ sổ đầu tư' : 'Từ sổ đầu tư';
-
-    var nh = $('#kpi-withdrawn-invest');
-    nh.className = 'kpi__value ' + (tongRut > 0 ? 'kpi__value--pos' : '');
   }
 
   function veBreakdown(hop, ds, loai) {
@@ -274,7 +244,9 @@
   function renderBreakdowns(dsThang) {
     var chi = dsThang.filter(function (r) { return r.record_type === 'expense'; });
 
-    var nhomChi = ['Ăn uống', 'Nhà cửa', 'Di chuyển', 'Mua sắm', 'Gia đình & Khác'];
+    var nhomChi = (state.meta.danh_muc || []).filter(function (c) {
+      return c.record_type === 'expense';
+    }).map(function (c) { return c.name; });
     var theoDM = nhomChi.map(function (c) {
       return {
         ten: c,
@@ -287,7 +259,9 @@
     $('#category-breakdown-hint').textContent = chi.length + ' khoản chi · ' + soNhom + '/' + nhomChi.length + ' nhóm';
     veBreakdown($('#category-breakdown-list'), theoDM, 'danh mục');
 
-    var nguon = state.meta.nguon_tien || [];
+    var nguon = (state.meta.nguon_tien || []).filter(function (n) {
+      return n !== 'Tiền rút từ đầu tư';
+    });
     var theoTen = nguon.map(function (n) {
       return {
         ten: n,
@@ -299,24 +273,6 @@
     var soNguon = theoTen.filter(function (x) { return x.tien > 0; }).length;
     $('#source-breakdown-hint').textContent = soNguon + ' nguồn đã dùng';
     veBreakdown($('#source-breakdown-list'), theoTen, 'nguồn');
-  }
-
-  function renderBudget(dsThang) {
-    var key = thangNganSach();
-    var budget = nganSachCua(key);
-    var spent = dsThang.reduce(function (s, r) {
-      return r.record_type === 'expense' ? s + so(r.amount) : s;
-    }, 0);
-
-    $('#budget-month-label').textContent = thangNhan(state.month === 'all' ? key : state.month);
-    var inp = $('#budget-input');
-    if (document.activeElement !== inp) inp.value = dinhDangSo(Math.round(budget), 0);
-    $('#budget-spent').textContent = tien(spent);
-
-    var left = budget - spent;
-    var leftEl = $('#budget-left');
-    leftEl.textContent = tien(left);
-    leftEl.className = left < 0 ? 'neg' : '';
   }
 
   function badge(r) {
@@ -381,7 +337,6 @@
     renderRail(dsThang);
     renderKPI(dsThang);
     renderBreakdowns(dsThang);
-    renderBudget(dsThang);
     renderTable();
   }
 
@@ -407,8 +362,10 @@
   }
 
   function dienLuaChonForm() {
-    $('#ef-category').innerHTML = (state.meta.danh_muc || []).map(function (c) {
-      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+    var danhMuc = state.meta.danh_muc || [];
+    var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+    $('#ef-category').innerHTML = danhMuc.map(function (c) {
+      return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
     }).join('');
     $('#ef-group').innerHTML = (state.meta.nhom || []).map(function (g) {
       return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
@@ -416,13 +373,22 @@
     $('#ef-source').innerHTML = (state.meta.nguon_tien || []).map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
+
+    $('#category-select').innerHTML = '<option value="all">Mọi danh mục</option>' +
+      danhMuc.map(function (c) {
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
+      }).join('');
+    if (state.cat !== 'all' && !Object.prototype.hasOwnProperty.call(nhomMacDinh, state.cat)) {
+      state.cat = 'all';
+    }
+    $('#category-select').value = state.cat;
   }
 
   function nap() {
     return goiAPI(API.data).then(function (kq) {
       if (!kq.ok) throw new Error(kq.error || 'Không đọc được dữ liệu.');
       state.records = kq.records || [];
-      state.budgets = kq.budgets || {};
+      state.nganSachChiTieu = kq.ngan_sach_chi_tieu || 0;
       state.withdrawals = kq.withdrawn_invest || [];
       state.meta = kq.meta || state.meta;
       dienChonThang();
@@ -437,25 +403,24 @@
   function moDrawer(mode, r) {
     state.editingId = r ? r.id : null;
     state.editingLinkedCash = r ? (r.linked_cash_flow_id || null) : null;
+    var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+    var danhMuc = state.meta.danh_muc || [];
+    var nguonTien = state.meta.nguon_tien || [];
+    var timDanhMucTheoLoai = function (loai) {
+      var muc = danhMuc.filter(function (c) { return c.record_type === loai; })[0];
+      return muc ? muc.name : '';
+    };
 
     var macDinh = {
       tx_date: homNayISO(),
-      category: 'Ăn uống',
-      payment_source: 'Tài khoản ngân hàng',
+      category: timDanhMucTheoLoai('expense') || (danhMuc[0] && danhMuc[0].name) || '',
+      payment_source: nguonTien[0] || '',
       title: '',
       amount: '',
       note: ''
     };
 
-    if (mode === 'topup') {
-      macDinh.category = 'Nạp tiền';
-      macDinh.payment_source = 'Tài khoản ngân hàng';
-      $('#drawer-title').textContent = 'Nạp tiền vào quỹ';
-    } else if (mode === 'transfer') {
-      macDinh.category = 'Chuyển đầu tư';
-      macDinh.payment_source = 'Tài khoản ngân hàng';
-      $('#drawer-title').textContent = 'Chuyển tiền sang quỹ đầu tư';
-    } else if (r) {
+    if (r) {
       $('#drawer-title').textContent = 'Sửa giao dịch';
     } else {
       $('#drawer-title').textContent = 'Thêm khoản chi';
@@ -469,12 +434,12 @@
       amount: r.amount,
       note: r.note || '',
       tx_group: r.tx_group
-    }) : Object.assign({}, macDinh, { tx_group: NHOM_MAC_DINH[macDinh.category] });
+    }) : Object.assign({}, macDinh, { tx_group: nhomMacDinh[macDinh.category] || '' });
 
     $('#ef-id').value = r ? r.id : '';
     $('#ef-date').value = ngayHien(d.tx_date);
     $('#ef-category').value = d.category;
-    $('#ef-group').value = d.tx_group || NHOM_MAC_DINH[d.category] || 'Thiết yếu';
+    $('#ef-group').value = d.tx_group || nhomMacDinh[d.category] || '';
     $('#ef-source').value = d.payment_source;
     $('#ef-title').value = d.title;
     $('#ef-amount').value = d.amount === '' ? '' : dinhDangSo(Math.round(so(d.amount)), 0);
@@ -564,37 +529,6 @@
     });
   }
 
-  /* ------------------------------ Ngân sách ------------------------------ */
-  function luuNganSach(e) {
-    e.preventDefault();
-    var thang = thangNganSach();
-    var hanMuc = so($('#budget-input').value);
-    if (hanMuc <= 0) {
-      $('#budget-hint').textContent = 'Hạn mức phải lớn hơn 0.';
-      $('#budget-hint').className = 'form-hint form-hint--loi';
-      return;
-    }
-
-    $('#budget-hint').textContent = 'Đang lưu…';
-    $('#budget-hint').className = 'form-hint';
-
-    goiAPI(API.budget, {
-      method: 'PUT',
-      body: JSON.stringify({ budget_month: thang, limit_amount: hanMuc })
-    }).then(function (kq) {
-      if (!kq.ok) {
-        $('#budget-hint').textContent = kq.error || 'Không lưu được.';
-        $('#budget-hint').className = 'form-hint form-hint--loi';
-        return;
-      }
-      state.budgets = kq.budgets || state.budgets;
-      $('#budget-hint').textContent = 'Đã cập nhật hạn mức ' + thangNhan(thang) + '.';
-      $('#budget-hint').className = 'form-hint';
-      renderAll();
-      toast('Đã lưu hạn mức ngân sách ' + esc(thangNhan(thang)) + '.', 'ok');
-    });
-  }
-
   /* ------------------------------ Gắn sự kiện ------------------------------ */
   function dongRail() {
     $('#category-rail').classList.remove('is-open');
@@ -609,22 +543,19 @@
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
     $('#btn-open-expense').addEventListener('click', function () { moDrawer('expense'); });
-    $('#btn-open-topup').addEventListener('click', function () { moDrawer('topup'); });
-    $('#btn-open-invest-transfer').addEventListener('click', function () { moDrawer('transfer'); });
 
     $$('[data-drawer-close]').forEach(function (el) {
       el.addEventListener('click', dongDrawer);
     });
     $('#expense-form').addEventListener('submit', luuForm);
-    $('#budget-form').addEventListener('submit', luuNganSach);
     if (window.SoDinhDang) {
       window.SoDinhDang.ganTatCa($('#expense-form'));
-      window.SoDinhDang.ganTatCa($('#budget-form'));
     }
 
     $('#ef-category').addEventListener('change', function () {
       var cat = this.value;
-      if (NHOM_MAC_DINH[cat]) $('#ef-group').value = NHOM_MAC_DINH[cat];
+      var nhomMacDinh = state.meta.nhom_mac_dinh || {};
+      if (nhomMacDinh[cat]) $('#ef-group').value = nhomMacDinh[cat];
     });
 
     // Tháng

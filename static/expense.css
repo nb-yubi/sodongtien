@@ -83,11 +83,20 @@
 /* --- KPI --- */
 .kpi__meta .pill { margin-top: 2px; }
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
+.kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 1023px) {
+  .kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .kpi-grid--3 { grid-template-columns: 1fr; }
+}
 
 /* --- Hàng phân tích --- */
 .expense-analysis {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -139,7 +148,8 @@
 }
 
 .breakdown__val small {
-  display: block;
+  display: inline;
+  margin-left: 6px;
   font-family: var(--font-body);
   font-size: 10px;
   color: var(--on-surface-variant);
@@ -163,31 +173,6 @@
 .breakdown__bar.is-zero { min-width: 0; }
 
 .breakdown__empty { font-size: 12px; color: var(--on-surface-variant); padding: 4px 0 8px; }
-
-/* --- Ngân sách --- */
-.budget-form { display: flex; flex-direction: column; gap: 10px; }
-.budget-form__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-.budget-summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--outline-variant);
-}
-
-.budget-summary dt { font-size: 11px; color: var(--on-surface-variant); }
-
-.budget-summary dd {
-  margin: 2px 0 0;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--on-surface);
-}
-
-.budget-summary dd.neg { color: var(--error); }
 
 /* --- Bảng chi tiêu --- */
 table.ledger.expense-table { min-width: 900px; }
@@ -355,13 +340,11 @@ table.ledger.expense-table { min-width: 900px; }
    ========================================================================== */
 @media (max-width: 1240px) {
   .expense-analysis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .expense-analysis > .panel:last-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 720px) {
   .page-embed .main { padding: 12px; }
   .expense-analysis { grid-template-columns: 1fr; }
-  .expense-analysis > .panel:last-child { grid-column: auto; }
   .page-head__actions { width: 100%; }
   .page-head__actions .btn { flex: 1 1 calc(50% - 8px); }
   .form-grid { grid-template-columns: 1fr; }
@@ -369,5 +352,4 @@ table.ledger.expense-table { min-width: 900px; }
   .drawer__body .field--span2 { grid-column: span 1; }
   .field--span2 { grid-column: span 1; }
   .drawer__card { width: 100%; }
-  .budget-summary { grid-template-columns: 1fr; }
 }

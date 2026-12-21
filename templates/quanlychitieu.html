@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612211129">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -89,7 +89,7 @@
         <span class="budget-meter__pct" id="rail-budget-pct">0%</span>
         <span class="budget-meter__cap" id="rail-budget-cap">0 / 0 ₫</span>
       </div>
-      <div class="budget-meter__bar" role="img" aria-label="Tỷ lệ chi tiêu so với hạn mức tháng">
+      <div class="budget-meter__bar" role="img" aria-label="Tỷ lệ chi tiêu so với ngân sách từ Nguồn tiền">
         <span id="rail-budget-bar"></span>
       </div>
     </div>
@@ -116,7 +116,7 @@
       <div class="page-head">
         <div>
           <h1>Quản lý chi tiêu</h1>
-          <p class="page-sub">Sổ thu chi gia đình, kiểm soát ngân sách tháng và đồng bộ với sổ đầu tư.</p>
+          <p class="page-sub">Sổ thu chi gia đình, theo dõi ngân sách chi tiêu từ Nguồn tiền và đồng bộ với sổ đầu tư.</p>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -129,20 +129,14 @@
           <a class="btn btn--ghost" id="btn-back-so" href="{{ url_for('sodautu.trang_chu') }}">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
           </a>
-          <button class="btn btn--ghost" id="btn-open-topup" type="button">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-outbox"></use></svg>Nạp tiền
-          </button>
-          <button class="btn btn--ghost" id="btn-open-invest-transfer" type="button">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-invest"></use></svg>Chuyển đầu tư
-          </button>
           <button class="btn btn--primary" id="btn-open-expense" type="button">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coins"></use></svg>Thêm khoản chi
           </button>
         </div>
       </div>
 
-      <!-- 4 thẻ KPI -->
-      <section class="kpi-grid">
+      <!-- 3 thẻ KPI -->
+      <section class="kpi-grid kpi-grid--3">
         <article class="kpi kpi--primary">
           <div class="kpi__head">
             <div class="kpi__label">Chi tiêu tháng chọn</div>
@@ -157,7 +151,7 @@
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-budget-remaining">0 ₫</div>
-          <div class="kpi__meta"><span class="pill" id="kpi-budget-badge">Trong hạn mức</span></div>
+          <div class="kpi__meta"><span class="pill" id="kpi-budget-badge">Trong ngân sách</span> <span id="kpi-budget-source">Nguồn tiền · Chi tiêu: 0 ₫</span></div>
         </article>
         <article class="kpi">
           <div class="kpi__head">
@@ -166,14 +160,6 @@
           </div>
           <div class="kpi__value" id="kpi-total-topup">0 ₫</div>
           <div class="kpi__meta" id="kpi-topup-sub">Số dư quỹ: 0 ₫</div>
-        </article>
-        <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label">Rút từ đầu tư sang</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
-          </div>
-          <div class="kpi__value" id="kpi-withdrawn-invest">0 ₫</div>
-          <div class="kpi__meta" id="kpi-withdrawn-sub">Từ sổ đầu tư</div>
         </article>
       </section>
 
@@ -198,29 +184,6 @@
             <div class="breakdown" id="source-breakdown-list"></div>
           </div>
         </article>
-
-        <article class="panel">
-          <div class="panel__head">
-            <h2 class="panel__title">Hạn mức ngân sách tháng</h2>
-            <span class="panel__hint" id="budget-month-label">—</span>
-          </div>
-          <div class="panel__body">
-            <form id="budget-form" class="budget-form" autocomplete="off">
-              <div class="field">
-                <label for="budget-input">Hạn mức (VNĐ)</label>
-                <input id="budget-input" type="text" inputmode="numeric" data-so="1" data-thap-phan="0" placeholder="25.000.000">
-              </div>
-              <div class="budget-form__row">
-                <button class="btn btn--primary btn--sm" type="submit">Cập nhật</button>
-                <span class="form-hint" id="budget-hint"></span>
-              </div>
-            </form>
-            <dl class="budget-summary">
-              <div><dt>Đã chi</dt><dd id="budget-spent">0 ₫</dd></div>
-              <div><dt>Còn lại</dt><dd id="budget-left">0 ₫</dd></div>
-            </dl>
-          </div>
-        </article>
       </section>
 
       <!-- Bảng chi tiêu -->
@@ -236,13 +199,6 @@
             </select>
             <select id="category-select" aria-label="Lọc theo danh mục">
               <option value="all">Mọi danh mục</option>
-              <option value="Nạp tiền">Nạp tiền</option>
-              <option value="Chuyển đầu tư">Chuyển đầu tư</option>
-              <option value="Ăn uống">Ăn uống</option>
-              <option value="Nhà cửa">Nhà cửa</option>
-              <option value="Di chuyển">Di chuyển</option>
-              <option value="Mua sắm">Mua sắm</option>
-              <option value="Gia đình &amp; Khác">Gia đình &amp; Khác</option>
             </select>
             <select id="sort-select" aria-label="Sắp xếp">
               <option value="date-desc">Ngày mới nhất</option>
@@ -370,7 +326,7 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='expense.js') }}"></script>
+<script src="{{ url_for('static', filename='expense.js') }}?v=202612211129"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
