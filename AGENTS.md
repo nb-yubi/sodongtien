@@ -7,6 +7,8 @@
 
 - Mỗi UI đều có 3 tầng, thống nhất tên gọi tầng trên cùng là thống kê, tầng giữa là tầng tra tìm, tầng cuối là tầng thao tác
 - Tầng thống kê của mỗi UI đều khác nhau, nên khi có yêu cầu sửa ở UI nào thì chỉ tầng thống kê của UI đó thôi.
+- Khi click chọn thao tác thêm mới, sửa ở giao diện nào nếu giao diện đó chưa save hoặc cancel bỏ qua thì user không được click sang menu khác để thao tác và có thông báo lỗi cho user biết
+- Tất cả các menu, nếu user chọn tầng thao tác mà chỉ click icon mũi tên để xem dữ liệu chi tiết thì dữ liệu của tầng này không được chỉnh sửa.
 
 # Ghi nhận lịch sử
 
