@@ -2,7 +2,7 @@
 
 - **Thoi gian:** 2026-12-18 08:02
 - **Loai:** Tai lieu
-- **Tep lien quan:** `specs/001-menu-tiet-kiem/spec.md`
+- **Tep lien quan:** `specs/spec-menu-tiet-kiem.md`
 - **Trang thai:** Hoan tat
 
 ## Yeu cau (nguyen van)
@@ -16,7 +16,7 @@
 
 ## 2. Noi dung sau khi sua
 
-- Tao `specs/001-menu-tiet-kiem/spec.md` theo cau truc dac ta tinh nang kieu Spec Kit.
+- Tao `specs/spec-menu-tiet-kiem.md` theo cau truc dac ta tinh nang kieu Spec Kit.
 - Pham vi bao gom form, bang giao dich, loc/tim kiem/sap xep, trang thai, thong ke, chi tiet va tieu chi chap nhan.
 - Ghi ro diem can xac nhan ve anh huong cua Ngay dao han nhap tay den trang thai suy ra.
 
@@ -25,7 +25,7 @@
 | Hang muc | Truoc | Sau |
 |---|---|---|
 | Dac ta menu Tiết kiệm | Chua co | Co file Spec Kit dac ta va tieu chi chap nhan |
-| Cau truc Spec Kit | Chua co scaffold trong repo | Dung `specs/001-menu-tiet-kiem/spec.md` |
+| Cau truc Spec Kit | Chua co scaffold trong repo | Dung `specs/spec-menu-tiet-kiem.md` |
 
 ## 4. Kiem chung
 

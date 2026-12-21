@@ -27,6 +27,8 @@ from db_connection import get_supabase  # noqa: F401  (khởi tạo kết nối 
 from chitieu import bp as chitieu_bp
 from cash import bp as cash_bp
 from sodautu import bp as sodautu_bp
+import sodautu as sodautu_module
+import cash as cash_module
 
 THU_MUC_GOC = os.path.dirname(os.path.abspath(__file__))
 TEP_SECRET = os.path.join(THU_MUC_GOC, ".secret_key")
@@ -60,6 +62,13 @@ app.json.ensure_ascii = False
 app.register_blueprint(sodautu_bp, url_prefix="/sodautu")
 app.register_blueprint(chitieu_bp, url_prefix="/sodautu/chi-tieu")
 app.register_blueprint(cash_bp, url_prefix="/sodautu/dong-tien")
+
+# Dọn các dòng đầu tư giả còn sót trước đây.
+try:
+    sodautu_module.loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
+    cash_module.loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
+except Exception:
+    pass
 
 
 @app.before_request

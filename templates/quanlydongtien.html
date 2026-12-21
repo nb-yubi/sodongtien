@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quản Lý Dòng Tiền &amp; Tiền Mặt — Sổ Đầu Tư</title>
+<title>Nguồn Tiền — Sổ Đầu Tư</title>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}?v=202612191525">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -42,6 +42,12 @@
     <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/>
     <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>
   </symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24">
+    <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4h8v2"/>
+  </symbol>
 </svg>
 
 <div class="app">
@@ -61,7 +67,7 @@
       <div class="rail__label">Màn hình</div>
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
       <a class="rail__link is-active" href="{{ url_for('cash.trang_chu') }}" aria-current="page">
-        Quản lý dòng tiền <span class="rail__count" id="rail-flow-count">0</span>
+        Nguồn tiền
       </a>
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">→</span></a>
     </nav>
@@ -119,7 +125,7 @@
       </button>
       <div class="topbar__brand">
         <span class="topbar__mark" aria-hidden="true">SĐ</span>
-        <span>Quản lý dòng tiền</span>
+        <span>Nguồn tiền</span>
       </div>
       <div class="topbar__spacer"></div>
       <span class="topbar__date mono" id="hom-nay"></span>
@@ -129,8 +135,8 @@
 
       <div class="page-head">
         <div>
-          <h1>Quản lý dòng tiền &amp; tiền mặt</h1>
-          <p class="page-sub">Theo dõi quỹ tiền mặt chờ đầu tư, tổng hợp tiền về từ bán tài sản và đồng bộ với quỹ chi tiêu.</p>
+          <h1>Nguồn tiền</h1>
+          <p class="page-sub">Ghi nhận tiền nạp và rút, phân loại nguồn gốc và mục đích sử dụng.</p>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -140,25 +146,26 @@
               <option value="toi">Tối</option>
             </select>
           </label>
+          <button class="btn btn--primary" id="toggle-add-btn" type="button">+ Thêm giao dịch</button>
           <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
           </a>
         </div>
       </div>
 
-      <!-- 4 thẻ KPI -->
+      <!-- Tầng thống kê -->
       <section class="kpi-grid">
         <article class="kpi kpi--primary">
           <div class="kpi__head">
-            <div class="kpi__label">Tiền mặt còn giữ</div>
+            <div class="kpi__label">Số tiền còn lại</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-cash"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-cash-balance">0 ₫</div>
-          <div class="kpi__meta" id="kpi-balance-meta">Quỹ tiền mặt chờ đầu tư</div>
+          <div class="kpi__meta" id="kpi-balance-meta">Theo điều kiện tra tìm</div>
         </article>
         <article class="kpi">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng tiền vào quỹ</div>
+            <div class="kpi__label">Số tiền đã nạp</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-in"></use></svg></span>
           </div>
           <div class="kpi__value kpi__value--pos" id="kpi-cash-inflow">0 ₫</div>
@@ -166,15 +173,7 @@
         </article>
         <article class="kpi">
           <div class="kpi__head">
-            <div class="kpi__label">Đã tái đầu tư</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-reinvest"></use></svg></span>
-          </div>
-          <div class="kpi__value" id="kpi-cash-reinvested">0 ₫</div>
-          <div class="kpi__meta" id="kpi-reinvest-meta">0 khoản tái đầu tư</div>
-        </article>
-        <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label">Đã rút ra ngoài</div>
+            <div class="kpi__label">Số tiền đã rút</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-out"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-cash-withdrawn">0 ₫</div>
@@ -182,24 +181,42 @@
         </article>
       </section>
 
-      <!-- Ghi nhận biến động -->
-      <section class="panel cash-entry">
-        <div class="panel__head">
-          <h2 class="panel__title">Ghi nhận biến động tiền mặt</h2>
-          <div class="quick-actions">
-            <button class="chip chip--in" type="button" data-quick="Nạp tiền">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-in"></use></svg>Nạp tiền
-            </button>
-            <button class="chip chip--reinvest" type="button" data-quick="Tái đầu tư">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reinvest"></use></svg>Tái đầu tư
-            </button>
-            <button class="chip chip--out" type="button" data-quick="Rút tiền">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"></use></svg>Rút tiền
-            </button>
+      <!-- Tầng tra tìm -->
+      <section class="panel toolbar">
+        <div class="search">
+          <span class="search__icon" aria-hidden="true">⌕</span>
+          <input type="search" id="search-input" placeholder="Tìm nguồn gốc, mục đích, ghi chú, ngày…" autocomplete="off">
+        </div>
+        <div class="filters">
+          <select id="flow-select" aria-label="Lọc theo Nạp/Rút tiền">
+            <option value="all">Mọi hành động</option>
+            <option value="inflow">Nạp tiền</option>
+            <option value="withdraw">Rút tiền</option>
+          </select>
+          <select id="sort-select" aria-label="Sắp xếp">
+            <option value="date-desc">Ngày mới nhất</option>
+            <option value="date-asc">Ngày cũ nhất</option>
+            <option value="amount-desc">Số tiền cao → thấp</option>
+            <option value="amount-asc">Số tiền thấp → cao</option>
+          </select>
+          <div class="date-range">
+            <label for="cf-date-from">Từ</label>
+            <input type="text" id="cf-date-from" placeholder="DD/MM/YYYY" autocomplete="off" size="10">
+            <label for="cf-date-to">Đến</label>
+            <input type="text" id="cf-date-to" placeholder="DD/MM/YYYY" autocomplete="off" size="10">
+            <button class="icon-btn icon-btn--sm" type="button" id="cf-date-clear" title="Xóa khoảng ngày">×</button>
           </div>
         </div>
+      </section>
+
+      <!-- Tầng thao tác -->
+      <section class="panel" id="inline-add-panel" hidden>
+        <div class="panel__head">
+          <h2 class="panel__title" id="add-panel-title">Thêm giao dịch</h2>
+          <button class="icon-btn" type="button" id="close-add-btn" aria-label="Đóng biểu mẫu">×</button>
+        </div>
         <div class="panel__body">
-          <form id="cash-form" class="cash-form" autocomplete="off">
+          <form id="cash-form" class="cash-form" data-form="add" autocomplete="off">
             <div class="field">
               <label for="cf-date">Ngày giao dịch</label>
               <input id="cf-date" type="text" placeholder="YYYY/MM/DD">
@@ -207,89 +224,41 @@
             <div class="field">
               <label for="cf-action">Hành động</label>
               <select id="cf-action">
-                <option value="Nạp tiền">Nạp tiền (+)</option>
-                <option value="Tái đầu tư">Tái đầu tư (−)</option>
-                <option value="Rút tiền">Rút tiền (−)</option>
+                <option value="Nạp tiền">Nạp vốn mới (+)</option>
+                <option value="Rút tiền">Rút ra (−)</option>
               </select>
-            </div>
-            <div class="field">
-              <label for="cf-source">Nguồn / Tài khoản</label>
-              <input id="cf-source" list="source-options" placeholder="VD: TK Chứng khoán VPS">
-              <datalist id="source-options"></datalist>
             </div>
             <div class="field">
               <label for="cf-amount">Số tiền (VNĐ)</label>
               <input id="cf-amount" type="text" inputmode="numeric" data-so="1" data-thap-phan="0" placeholder="0">
             </div>
             <div class="field">
+              <label for="cf-source-origin">Nguồn gốc tiền</label>
+              <select id="cf-source-origin">
+                <option value="">Chọn nguồn gốc</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cf-withdraw-purpose">Mục đích rút</label>
+              <select id="cf-withdraw-purpose" disabled>
+                <option value="">Chọn mục đích</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="cf-note">Ghi chú</label>
               <input id="cf-note" type="text" placeholder="Không bắt buộc">
             </div>
-            <div class="cash-form__submit">
-              <button class="btn btn--primary" type="submit" id="cf-save">Ghi nhận</button>
-            </div>
-            <label class="check cash-form__sync" id="cf-sync-wrap" hidden>
-              <input type="checkbox" id="cf-sync-expense" checked>
-              Đồng bộ khoản rút này sang Quản lý chi tiêu
-            </label>
-            <span class="form-hint cash-form__hint" id="cf-hint"></span>
           </form>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="button" id="cf-save">Lưu giao dịch</button>
+            <button class="btn btn--ghost" type="button" id="cancel-add-btn">Hủy bỏ</button>
+            <span class="form-hint cash-form__hint" id="cf-hint"></span>
+          </div>
         </div>
-      </section>
-
-      <!-- Hàng phân tích -->
-      <section class="cash-analysis">
-        <article class="panel">
-          <div class="panel__head">
-            <h2 class="panel__title">Cơ cấu dòng tiền vào &amp; ra</h2>
-            <span class="panel__hint" id="flow-breakdown-hint">0 sự kiện</span>
-          </div>
-          <div class="panel__body">
-            <div class="breakdown" id="flow-breakdown-list"></div>
-          </div>
-        </article>
-
-        <article class="panel">
-          <div class="panel__head">
-            <h2 class="panel__title">Nguồn tiền phát sinh</h2>
-            <span class="panel__hint" id="source-summary-hint">Theo kênh tài sản</span>
-          </div>
-          <div class="panel__body">
-            <div class="breakdown" id="source-summary-list"></div>
-          </div>
-        </article>
       </section>
 
       <!-- Bảng lịch sử dòng tiền -->
       <section class="panel">
-        <div class="toolbar">
-          <div class="search">
-            <span class="search__icon" aria-hidden="true">⌕</span>
-            <input type="search" id="search-input" placeholder="Tìm nguồn, hành động, ghi chú, ngày YYYY/MM/DD…" autocomplete="off">
-          </div>
-          <div class="filters">
-            <select id="flow-select" aria-label="Lọc theo loại dòng tiền">
-              <option value="all">Mọi loại dòng tiền</option>
-              <option value="inflow">Tiền vào quỹ</option>
-              <option value="reinvest">Tái đầu tư</option>
-              <option value="withdraw">Rút ra ngoài</option>
-            </select>
-            <select id="sort-select" aria-label="Sắp xếp">
-              <option value="date-desc">Ngày mới nhất</option>
-              <option value="date-asc">Ngày cũ nhất</option>
-              <option value="amount-desc">Số tiền cao → thấp</option>
-              <option value="amount-asc">Số tiền thấp → cao</option>
-            </select>
-            <div class="date-range">
-              <label for="cf-date-from">Từ</label>
-              <input type="text" id="cf-date-from" placeholder="YYYY/MM/DD" autocomplete="off" size="10">
-              <label for="cf-date-to">Đến</label>
-              <input type="text" id="cf-date-to" placeholder="YYYY/MM/DD" autocomplete="off" size="10">
-              <button class="icon-btn icon-btn--sm" type="button" id="cf-date-clear" title="Xóa khoảng ngày">×</button>
-            </div>
-          </div>
-        </div>
-
         <div class="table-wrap">
           <table class="ledger cash-table" id="cash-table">
             <colgroup>
@@ -352,7 +321,7 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='cashflow.js') }}"></script>
+<script src="{{ url_for('static', filename='cashflow.js') }}?v=202612211028"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>

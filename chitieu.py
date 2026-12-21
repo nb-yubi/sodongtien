@@ -100,6 +100,11 @@ def doc_cau_hinh() -> dict:
     }
 
 
+def tong_ngan_sach_chi_tieu(rut_dau_tu: list[dict]) -> float:
+    """Ngân sách chi tiêu = tổng các khoản Rút tiền có mục đích 'Chi tiêu' ở Nguồn tiền."""
+    return sum(_so(w.get("amount")) for w in rut_dau_tu)
+
+
 def doc_rut_dau_tu() -> list[dict]:
     res = (
         supabase.table(BANG_DAU_TU)
@@ -111,6 +116,9 @@ def doc_rut_dau_tu() -> list[dict]:
     )
     ket_qua = []
     for r in res.data or []:
+        purpose = r.get("cash_purpose") or ""
+        if purpose != "Chi tiêu":
+            continue
         ket_qua.append(
             {
                 "id": r.get("id"),
@@ -317,12 +325,14 @@ def api_data():
     try:
         dong_bo_hai_chieu()
         cau_hinh = doc_cau_hinh()
+        rut_dau_tu = doc_rut_dau_tu()
         return jsonify(
             {
                 "ok": True,
                 "records": doc_chi_tieu(),
                 "budgets": doc_ngan_sach(),
-                "withdrawn_invest": doc_rut_dau_tu(),
+                "ngan_sach_chi_tieu": tong_ngan_sach_chi_tieu(rut_dau_tu),
+                "withdrawn_invest": rut_dau_tu,
                 "meta": dict(cau_hinh, ngan_sach_mac_dinh=NGAN_SACH_MAC_DINH),
             }
         )
