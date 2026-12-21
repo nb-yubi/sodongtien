@@ -224,6 +224,12 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 138 | 2026-12-21 10:51 | **Điều chỉnh UI:** Bỏ hạn mức ngân sách tháng ở Chi tiêu; Ngân sách còn lại lấy từ Nguồn tiền (mục đích Chi tiêu) trừ tổng chi tiêu | [14](2026-12-21_14_bo-han-muc-ngan-sach-thang-ngan-sach-con-lai-tu-nguon-tien.md) |
 | 139 | 2026-12-21 10:59 | **Điều chỉnh UI:** Chi tiêu — gộp số tiền và tỷ lệ trên một dòng, bỏ dòng "Tiền rút từ đầu tư" ở Nguồn tiền chi trả | [15](2026-12-21_15_gop-so-tien-ty-le-mot-dong-va-bo-nguon-rut-dau-tu.md) |
 | 140 | 2026-12-21 11:29 | **Điều chỉnh UI:** Chi tiêu — bỏ nút Nạp tiền/Chuyển đầu tư và thẻ KPI Rút từ đầu tư sang, cân lại 3 thẻ KPI | [16](2026-12-21_16_bo-nut-nap-chuyen-dau-tu-va-kpi-rut-dau-tu.md) |
+| 141 | 2026-12-21 20:24 | **Điều chỉnh UI:** Chi tiêu — sắp xếp lại 3 thẻ KPI theo thứ tự 1–2–3 (Đã nạp → Chi tiêu → Ngân sách còn lại), xác nhận đã bỏ 2 nút và thẻ Rút từ đầu tư sang | [17](2026-12-21_17_sap-xep-3-the-kpi-chi-tieu.md) |
+| 142 | 2026-12-21 20:38 | **Điều chỉnh UI:** Chi tiêu — đưa thanh tỷ trọng lên cùng dòng với tên nội dung ở Cơ cấu chi tiêu theo danh mục và Nguồn tiền chi trả | [18](2026-12-21_18_dua-thanh-ty-trong-len-cung-dong-ten-noi-dung.md) |
+| 143 | 2026-12-21 20:45 | **Sửa lỗi:** Nguồn tiền → Chi tiêu — tự nạp lại iframe Chi tiêu khi Nguồn tiền thay đổi và khi mở lại menu Chi tiêu | [19](2026-12-21_19_dong-bo-nguon-tien-qua-chi-tieu-tu-dong-nap-lai.md) |
+| 144 | 2026-12-21 21:08 | **Sửa lỗi:** Chi tiêu → Nguồn tiền — xóa khoản chi tiêu đồng bộ thì xóa luôn dòng Nguồn tiền tương ứng, tự dọn dòng sót và refresh iframe Nguồn tiền | [20](2026-12-21_20_xoa-chi-tieu-dong-thoi-xoa-dong-nguon-tien.md) |
+| 145 | 2026-12-21 22:02 | **Điều chỉnh UI:** Chi tiêu — tiêu đề `QUẢN LÝ CHI TIÊU`, 6 thẻ KPI (Đã nạp tiền mặt, Chi tiêu tiền mặt, Ngân sách tiền mặt còn lại, Chi tiêu từ TK ngân hàng, Chi tiêu từ thẻ tín dụng, Tổng chi tiêu), cột `Nhóm`, thu nhập đồng bộ hiển thị `Ví tiền mặt` | [21](2026-12-21_21_sua-tieu-de-6-the-kpi-va-nguon-vi-tien-mat.md) |
+| 146 | 2026-12-21 22:13 | **Điều chỉnh UI:** Chi tiêu — làm lại từng mục theo ảnh: tiêu đề, phụ đề `Số thu chi theo tháng …` theo tháng chọn, 6 thẻ KPI, nguồn đồng bộ `Ví tiền mặt`, cột `Nhóm` (giữ nguyên số liệu/ cách tính cũ ở thẻ Chi tiêu & Ngân sách) | [22](2026-12-21_22_lam-lai-tung-muc-6-the-kpi-va-nguon-vi-tien-mat.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

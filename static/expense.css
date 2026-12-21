@@ -81,17 +81,11 @@
 .page-head__actions .btn { text-decoration: none; }
 
 /* --- KPI --- */
+/* 6 thẻ KPI (bố cục 6→3→2→1 cột dùng .kpi-grid.kpi-grid--6 của ledger.css) */
+.kpi__label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.kpi__meta { white-space: normal; overflow: visible; text-overflow: clip; }
 .kpi__meta .pill { margin-top: 2px; }
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
-.kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-@media (max-width: 1023px) {
-  .kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 720px) {
-  .kpi-grid--3 { grid-template-columns: 1fr; }
-}
 
 /* --- Hàng phân tích --- */
 .expense-analysis {
@@ -111,11 +105,14 @@
 
 .breakdown__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 10px;
+  grid-template-columns: 140px minmax(48px, 1fr) auto;
+  grid-template-areas: "label track val";
+  align-items: center;
+  gap: 10px;
 }
 
 .breakdown__label {
+  grid-area: label;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -139,6 +136,7 @@
 }
 
 .breakdown__val {
+  grid-area: val;
   font-family: var(--font-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -156,7 +154,7 @@
 }
 
 .breakdown__track {
-  grid-column: 1 / -1;
+  grid-area: track;
   height: 8px;
   border-radius: 9999px;
   background: var(--surface-low);
@@ -343,6 +341,7 @@ table.ledger.expense-table { min-width: 900px; }
 }
 
 @media (max-width: 720px) {
+  .breakdown__row { grid-template-columns: 112px minmax(36px, 1fr) auto; gap: 8px; }
   .page-embed .main { padding: 12px; }
   .expense-analysis { grid-template-columns: 1fr; }
   .page-head__actions { width: 100%; }

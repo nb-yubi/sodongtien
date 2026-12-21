@@ -128,6 +128,14 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Phản hồi không hợp lệ.' }; }); });
   }
 
+  function baoThayDoiDuLieu() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'expense-changed' }, '*');
+      }
+    } catch (e) { /* bỏ qua */ }
+  }
+
   /* ------------------------------ Bộ lọc ------------------------------ */
   function banGhiThang() {
     if (state.month === 'all') return state.records.slice();
@@ -196,15 +204,29 @@
 
   function renderKPI(dsThang) {
     var spent = 0, topup = 0, transfer = 0, soChi = 0;
+    var bank = 0, soBank = 0, credit = 0, soCredit = 0;
     dsThang.forEach(function (r) {
       var a = so(r.amount);
-      if (r.record_type === 'expense') { spent += a; soChi++; }
+      if (r.record_type === 'expense') {
+        spent += a; soChi++;
+        if (r.payment_source === 'Tài khoản ngân hàng') { bank += a; soBank++; }
+        else if (r.payment_source === 'Thẻ tín dụng') { credit += a; soCredit++; }
+      }
       else if (r.record_type === 'income') topup += a;
       else if (r.record_type === 'transfer_invest') transfer += a;
     });
 
     var budget = so(state.nganSachChiTieu);
     var remaining = budget - tongChiTieu();
+
+    $('#kpi-cash-spent').textContent = tien(spent);
+    $('#kpi-cash-spent-meta').textContent = soChi ? soChi + ' khoản chi trong kỳ' : 'Chưa có khoản chi';
+
+    $('#kpi-bank-spent').textContent = tien(bank);
+    $('#kpi-bank-meta').textContent = soBank ? soBank + ' khoản chi' : 'Chưa có khoản chi';
+
+    $('#kpi-card-spent').textContent = tien(credit);
+    $('#kpi-card-meta').textContent = soCredit ? soCredit + ' khoản chi' : 'Chưa có khoản chi';
 
     $('#kpi-total-spent').textContent = tien(spent);
     $('#kpi-spent-meta').textContent = soChi ? soChi + ' khoản chi trong kỳ' : 'Chưa có khoản chi';
@@ -221,7 +243,7 @@
 
     $('#kpi-total-topup').textContent = tien(topup);
     var fund = topup - spent - transfer;
-    $('#kpi-topup-sub').textContent = 'Số dư quỹ: ' + tien(fund);
+    $('#kpi-topup-sub').textContent = 'Số thu chi theo tháng: ' + tien(fund);
   }
 
   function veBreakdown(hop, ds, loai) {
@@ -332,8 +354,22 @@
       (state.from || state.to ? ' · đang lọc theo khoảng ngày' : '');
   }
 
+  function renderPhuDe() {
+    var el = $('#page-sub');
+    if (!el) return;
+    if (state.month === 'all') {
+      el.textContent = 'Số thu chi theo tất cả các tháng';
+      return;
+    }
+    var phan = String(state.month).split('/');
+    el.textContent = phan.length === 2
+      ? 'Số thu chi theo tháng ' + phan[1] + '/' + phan[0]
+      : 'Số thu chi theo tháng ' + state.month;
+  }
+
   function renderAll() {
     var dsThang = banGhiThang();
+    renderPhuDe();
     renderRail(dsThang);
     renderKPI(dsThang);
     renderBreakdowns(dsThang);
@@ -491,6 +527,7 @@
       toast(laSua ? 'Đã cập nhật giao dịch.' : 'Đã thêm giao dịch <b>' + esc(du.title) + '</b>.', 'ok');
       dongDrawer();
       nap();
+      baoThayDoiDuLieu();
     }).catch(function (err) {
       hienLoi(err.message);
     }).then(function () { $('#ef-save').disabled = false; });
@@ -526,6 +563,7 @@
       if (!kq.ok) return toast(kq.error || 'Không xóa được.', 'loi');
       toast('Đã xóa giao dịch.', 'ok');
       nap();
+      baoThayDoiDuLieu();
     });
   }
 
@@ -642,5 +680,9 @@
   document.addEventListener('DOMContentLoaded', function () {
     ganSuKien();
     nap();
+    window.addEventListener('message', function (event) {
+      if (!event.data || event.data.type !== 'refresh-expense') return;
+      nap();
+    });
   });
 })();
