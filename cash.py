@@ -225,7 +225,7 @@ def dong_bo_chi_tieu(du: dict) -> None:
             "category": "Nạp tiền",
             "tx_group": "Thu nhập",
             "title": "Rút tiền cho Chi tiêu",
-            "payment_source": "Tiền rút từ đầu tư",
+            "payment_source": "Ví tiền mặt",
             "amount": du["amount"],
             "note": du["note"],
             "linked_cash_flow_id": du["id"],

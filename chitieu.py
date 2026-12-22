@@ -186,7 +186,7 @@ def _dong_bo_rut_dau_tu() -> None:
                     "category": "Nạp tiền",
                     "tx_group": "Thu nhập",
                     "title": "Rút tiền từ đầu tư · " + str(w.get("source") or ""),
-                    "payment_source": "Tiền rút từ đầu tư",
+                    "payment_source": "Ví tiền mặt",
                     "amount": w.get("amount") or 0,
                     "note": w.get("note") or w.get("purpose"),
                     "linked_cash_flow_id": str(ma),
@@ -257,7 +257,39 @@ def _dong_bo_chuyen_dau_tu() -> None:
         print("Lỗi đồng bộ chuyển đầu tư -> sổ đầu tư:", e)
 
 
+def _xoa_dong_nguon_tien_lien_ket(linked_cash_flow_id) -> None:
+    """Chi tiêu -> Nguồn tiền: xóa dòng Nguồn tiền (Rút tiền) và metadata đã đồng bộ."""
+    ma = str(linked_cash_flow_id or "").strip()
+    if not ma:
+        return
+    try:
+        supabase.table("cash_flow_transactions").delete().eq("id", ma).execute()
+    except Exception as e:
+        print("Không xóa được metadata Nguồn tiền liên kết:", e)
+    try:
+        supabase.table(BANG_DAU_TU).delete().eq("id", ma).eq(
+            "category", "Tiền mặt"
+        ).eq("action", "Rút tiền").execute()
+    except Exception as e:
+        print("Không xóa được dòng Nguồn tiền liên kết:", e)
+
+
+def _don_dong_nguon_tien_da_xoa_o_chi_tieu() -> None:
+    """Dọn dòng Nguồn tiền còn sót của các khoản đã xóa bên Chi tiêu."""
+    try:
+        da_xoa = list(_ma_bo_qua("cash_flow"))
+        if not da_xoa:
+            return
+        supabase.table(BANG_DAU_TU).delete().in_("id", da_xoa).eq(
+            "category", "Tiền mặt"
+        ).eq("action", "Rút tiền").execute()
+        supabase.table("cash_flow_transactions").delete().in_("id", da_xoa).execute()
+    except Exception as e:
+        print("Lỗi dọn dòng Nguồn tiền đã xóa ở Chi tiêu:", e)
+
+
 def dong_bo_hai_chieu() -> None:
+    _don_dong_nguon_tien_da_xoa_o_chi_tieu()
     _dong_bo_rut_dau_tu()
     _dong_bo_chuyen_dau_tu()
 
@@ -371,30 +403,37 @@ def api_sua(ma: str):
         return jsonify({"ok": False, "error": f"Không cập nhật được: {e}"}), 500
 
 
+def xoa_chi_tieu(ma: str) -> None:
+    cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
+    res = supabase.table(BANG).delete().eq("id", ma).execute()
+    if not res.data:
+        raise LookupError("Không tìm thấy giao dịch.")
+
+    if cu:
+        r = cu[0]
+        if r.get("record_type") == "transfer_invest":
+            supabase.table(BANG_DAU_TU).delete().eq("id", ma).execute()
+        if r.get("linked_cash_flow_id"):
+            linked_id = str(r["linked_cash_flow_id"])
+            _xoa_dong_nguon_tien_lien_ket(linked_id)
+            supabase.table(BANG_BO_QUA).upsert(
+                [
+                    {
+                        "source_ledger": "cash_flow",
+                        "source_record_id": linked_id,
+                    }
+                ],
+                on_conflict="source_ledger,source_record_id",
+            ).execute()
+
+
 @bp.route("/api/records/<ma>", methods=["DELETE"])
 def api_xoa(ma: str):
     try:
-        cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
-        res = supabase.table(BANG).delete().eq("id", ma).execute()
-        if not res.data:
-            return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
-
-        if cu:
-            r = cu[0]
-            if r.get("record_type") == "transfer_invest":
-                supabase.table(BANG_DAU_TU).delete().eq("id", ma).execute()
-            if r.get("linked_cash_flow_id"):
-                supabase.table(BANG_BO_QUA).upsert(
-                    [
-                        {
-                            "source_ledger": "cash_flow",
-                            "source_record_id": r["linked_cash_flow_id"],
-                        }
-                    ],
-                    on_conflict="source_ledger,source_record_id",
-                ).execute()
-
+        xoa_chi_tieu(ma)
         return jsonify({"ok": True})
+    except LookupError as e:
+        return jsonify({"ok": False, "error": str(e)}), 404
     except Exception as e:
         return jsonify({"ok": False, "error": f"Không xóa được: {e}"}), 500
 

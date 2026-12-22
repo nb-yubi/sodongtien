@@ -1726,6 +1726,7 @@
 
       renderTatCa();
       baoNguonTienNapLai();
+      baoChiTieuNapLai();
       if (state.cat === 'Cổ phiếu') return napGiaPhienTruoc();
     }).catch(function (e) {
       toast('<b>Không tải được dữ liệu.</b><br>' + esc(e.message), 'loi');
@@ -2193,6 +2194,14 @@
     } catch (e) { /* bỏ qua */ }
   }
 
+  function baoChiTieuNapLai() {
+    var frame = $('#chitieu-frame');
+    if (!frame || !frame.getAttribute('src')) return;
+    try {
+      if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'refresh-expense' }, '*');
+    } catch (e) { /* bỏ qua */ }
+  }
+
   function dongBoGiaoDienIframe() {
     ['chitieu-frame', 'nguon-tien-frame'].forEach(function (id) {
       var frame = $('#' + id);
@@ -2235,6 +2244,7 @@
     if (dangMoFormThem()) { nhacLuuTruocKhiDoi(); return; }
 
     if (!frame.getAttribute('src')) frame.setAttribute('src', frame.dataset.src);
+    else baoChiTieuNapLai();
     main.hidden = true;
     if (khungNguonTien) khungNguonTien.hidden = true;
     khung.hidden = false;
@@ -2270,8 +2280,8 @@
     buSungCotTrangThaiNeuThieu();
     ganSuKien();
     window.addEventListener('message', function (event) {
-      if (!event.data || event.data.type !== 'source-money-changed') return;
-      nap();
+      if (!event.data) return;
+      if (event.data.type === 'source-money-changed' || event.data.type === 'expense-changed') nap();
     });
     if (location.hash === '#nguon-tien') moNguonTien();
     else if (location.hash === '#chi-tieu') moChiTieu();
