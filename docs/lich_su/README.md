@@ -224,6 +224,18 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 138 | 2026-12-21 10:51 | **Điều chỉnh UI:** Bỏ hạn mức ngân sách tháng ở Chi tiêu; Ngân sách còn lại lấy từ Nguồn tiền (mục đích Chi tiêu) trừ tổng chi tiêu | [14](2026-12-21_14_bo-han-muc-ngan-sach-thang-ngan-sach-con-lai-tu-nguon-tien.md) |
 | 139 | 2026-12-21 10:59 | **Điều chỉnh UI:** Chi tiêu — gộp số tiền và tỷ lệ trên một dòng, bỏ dòng "Tiền rút từ đầu tư" ở Nguồn tiền chi trả | [15](2026-12-21_15_gop-so-tien-ty-le-mot-dong-va-bo-nguon-rut-dau-tu.md) |
 | 140 | 2026-12-21 11:29 | **Điều chỉnh UI:** Chi tiêu — bỏ nút Nạp tiền/Chuyển đầu tư và thẻ KPI Rút từ đầu tư sang, cân lại 3 thẻ KPI | [16](2026-12-21_16_bo-nut-nap-chuyen-dau-tu-va-kpi-rut-dau-tu.md) |
+| 141 | 2026-12-22 11:05 | **Điều chỉnh UI:** Chi tiêu — đổi nhãn 3 thẻ KPI thành `TIỀN MẶT …` và sắp xếp Nạp → Chi → Còn lại | [01](2026-12-22_01_doi-nhan-va-sap-xep-kpi-chi-tieu.md) |
+| 142 | 2026-12-22 11:10 | **Sửa lỗi:** giao diện vẫn cũ — bật `TEMPLATES_AUTO_RELOAD` và khởi động lại server | [02](2026-12-22_02_kiem-tra-giao-dien-chua-cap-nhat-cache-template.md) |
+| 143 | 2026-12-22 11:16 | **Điều chỉnh UI:** đổi nhãn `TIỀN MẶT ĐÃ CHI TIÊU` → `CHI TIÊU TIỀN MẶT` | [03](2026-12-22_03_doi-nhan-chi-tieu-tien-mat.md) |
+| 144 | 2026-12-22 11:19 | **Điều chỉnh UI:** thêm 3 thẻ TKNH / Thẻ TD / Tổng chi tiêu sau thẻ Chi tiêu tiền mặt | [04](2026-12-22_04_them-3-the-kpi-chi-tieu-theo-nguon.md) |
+| 145 | 2026-12-22 11:27 | **Điều chỉnh UI:** xếp 6 thẻ KPI trên một hàng | [05](2026-12-22_05_xep-6-the-kpi-mot-hang.md) |
+| 146 | 2026-12-22 11:34 | **Điều chỉnh UI:** sắp lại thứ tự 6 KPI theo ảnh, đổi 2 tên thẻ và chuyển màu nền | [06](2026-12-22_06_sap-xep-lai-thu-tu-ten-va-mau-6-kpi.md) |
+| 147 | 2026-12-22 11:39 | **Điều chỉnh UI:** đổi công thức `TIỀN MẶT CÒN LẠI`, bỏ meta thẻ này và sửa ghi chú thẻ TỔNG | [07](2026-12-22_07_doi-cong-thuc-tien-mat-con-lai-va-ghi-chu-tong-chi.md) |
+| 148 | 2026-12-22 11:45 | **Điều chỉnh UI:** bảng tầng thao tác mặc định sắp dòng thêm trước lên trên cùng | [08](2026-12-22_08_sap-xep-bang-theo-thu-tu-them.md) |
+| 149 | 2026-12-22 11:51 | **Dữ liệu:** thêm 2 danh mục chi `Gửi Q Như`, `39 đường số 3` | [09](2026-12-22_09_them-2-danh-muc-chi-tieu.md) |
+| 150 | 2026-12-22 11:58 | **Sửa lỗi:** bảng tầng thao tác sắp theo ngày mới nhất, cùng ngày giữ dòng thêm trước | [10](2026-12-22_10_sua-sap-xep-bang-theo-ngay.md) |
+| 151 | 2026-12-22 13:17 | **Điều chỉnh UI:** form Thêm khoản chi — lịch ngày, lọc danh mục/nhóm/nguồn tiền | [11](2026-12-22_11_dieu-chinh-form-them-khoan-chi.md) |
+| 152 | 2026-12-22 13:21 | **Điều chỉnh UI:** đổi chỗ `Danh mục` và `Phân nhóm` trong form Thêm khoản chi | [12](2026-12-22_12_doi-cho-phan-nhom-va-danh-muc.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

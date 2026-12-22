@@ -53,6 +53,8 @@
   --cat-td: #9a5b00;
   --cat-tm: #5c6670;
   --cat-shop: #a43a6b;
+  --cat-gui: #0f6b5c;
+  --cat-dia: #8a5a9e;
 }
 
 * { box-sizing: border-box; }

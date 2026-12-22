@@ -17,7 +17,10 @@
     'Nhà cửa': 'var(--cat-tk)',
     'Di chuyển': 'var(--cat-ccq)',
     'Mua sắm': 'var(--cat-shop)',
-    'Gia đình & Khác': 'var(--cat-tm)'
+    'Gia đình & Khác': 'var(--cat-tm)',
+    'Gửi Q Như': 'var(--cat-gui)',
+    '39 đường số 3': 'var(--cat-dia)',
+    'Rút tiền về Nguồn tiền': 'var(--cat-cp)'
   };
 
   var MAU_NGUON = {
@@ -26,6 +29,11 @@
     'Ví tiền mặt': 'var(--cat-tk)',
     'Tiền rút từ đầu tư': 'var(--cat-ccq)'
   };
+
+  // Các lựa chọn cũ vẫn lưu trong CSDL nhưng không còn trong biểu mẫu "Thêm khoản chi".
+  var DANH_MUC_AN = ['Nạp tiền', 'Chuyển đầu tư'];
+  var NHOM_AN = ['Thu nhập', 'Đầu tư'];
+  var NGUON_AN = ['Tiền rút từ đầu tư'];
 
   var state = {
     records: [],
@@ -40,8 +48,11 @@
     to: '',
     editingId: null,
     editingLinkedCash: null,
+    expandedId: null,
     xoaId: null
   };
+
+  var fpNgay = null;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -172,7 +183,14 @@
       if (state.sort === 'amount-desc') return so(b.amount) - so(a.amount);
       if (state.sort === 'amount-asc') return so(a.amount) - so(b.amount);
       if (state.sort === 'date-asc') return String(a.tx_date).localeCompare(String(b.tx_date));
-      return String(b.tx_date).localeCompare(String(a.tx_date));
+      // Ngày mới nhất trước; cùng ngày thì dòng thêm trước lên trên.
+      var c = String(b.tx_date).localeCompare(String(a.tx_date));
+      if (c !== 0) return c;
+      var ca = a.created_at || '', cb = b.created_at || '';
+      if (ca === cb) return 0;
+      if (!ca) return 1;
+      if (!cb) return -1;
+      return ca.localeCompare(cb);
     });
     return ds;
   }
@@ -195,29 +213,43 @@
   }
 
   function renderKPI(dsThang) {
-    var spent = 0, topup = 0, transfer = 0, soChi = 0;
+    var spent = 0, topup = 0, transfer = 0;
     dsThang.forEach(function (r) {
       var a = so(r.amount);
-      if (r.record_type === 'expense') { spent += a; soChi++; }
+      if (r.record_type === 'expense') { spent += a; }
       else if (r.record_type === 'income') topup += a;
       else if (r.record_type === 'transfer_invest') transfer += a;
     });
 
-    var budget = so(state.nganSachChiTieu);
-    var remaining = budget - tongChiTieu();
+    // 3 thẻ chi tiêu theo nguồn thanh toán + thẻ tổng của 3 nguồn đó.
+    var nguonChi = [
+      { value: '#kpi-total-spent', meta: '#kpi-spent-meta', ten: 'Ví tiền mặt' },
+      { value: '#kpi-bank-spent', meta: '#kpi-bank-spent-meta', ten: 'Tài khoản ngân hàng' },
+      { value: '#kpi-card-spent', meta: '#kpi-card-spent-meta', ten: 'Thẻ tín dụng' }
+    ];
+    var tongBaNguon = 0, soBaNguon = 0, chiTienMat = 0;
+    nguonChi.forEach(function (n) {
+      var tienNguon = 0, soNguon = 0;
+      dsThang.forEach(function (r) {
+        if (r.record_type === 'expense' && r.payment_source === n.ten) {
+          tienNguon += so(r.amount);
+          soNguon++;
+        }
+      });
+      if (n.ten === 'Ví tiền mặt') chiTienMat = tienNguon;
+      $(n.value).textContent = tien(tienNguon);
+      $(n.meta).textContent = soNguon ? soNguon + ' khoản chi' : 'Chưa có khoản chi';
+      tongBaNguon += tienNguon;
+      soBaNguon += soNguon;
+    });
+    $('#kpi-total-all').textContent = tien(tongBaNguon);
+    $('#kpi-total-all-meta').textContent = soBaNguon ? soBaNguon + ' khoản chi' : 'Chưa có khoản chi';
 
-    $('#kpi-total-spent').textContent = tien(spent);
-    $('#kpi-spent-meta').textContent = soChi ? soChi + ' khoản chi trong kỳ' : 'Chưa có khoản chi';
-
+    // Tiền mặt còn lại = tiền mặt đã nạp − chi tiêu tiền mặt.
+    var remaining = topup - chiTienMat;
     var remEl = $('#kpi-budget-remaining');
     remEl.textContent = tien(remaining);
     remEl.className = 'kpi__value ' + (remaining < 0 ? 'neg' : 'kpi__value--pos');
-
-    var badge = $('#kpi-budget-badge');
-    badge.textContent = remaining < 0 ? 'Vượt ngân sách' : 'Trong ngân sách';
-    badge.className = 'pill ' + (remaining < 0 ? 'pill--danger' : 'pill--ok');
-    var nguonNganSach = $('#kpi-budget-source');
-    if (nguonNganSach) nguonNganSach.textContent = 'Nguồn tiền · Chi tiêu: ' + tien(budget);
 
     $('#kpi-total-topup').textContent = tien(topup);
     var fund = topup - spent - transfer;
@@ -286,8 +318,28 @@
     return { lop: 'amount-cell--expense', chu: soGon(a) + ' ₫' };
   }
 
+  // Dòng chi tiết chỉ xem — không có ô nhập hay nút chỉnh sửa.
+  function chiTietHTML(r) {
+    var item = function (nhan, giaTri) {
+      return '<div class="detail-item"><span>' + esc(nhan) + '</span><b>' + esc(giaTri || '—') + '</b></div>';
+    };
+    return '<div class="edit-card expense-detail">' +
+      '<div class="edit-card__head"><span>Chi tiết giao dịch</span></div>' +
+      '<div class="detail-view"><div class="detail-grid">' +
+      item('Ngày giao dịch', ngayHien(r.tx_date)) +
+      item('Danh mục', r.category) +
+      item('Phân nhóm', r.tx_group) +
+      item('Nguồn tiền', r.payment_source) +
+      item('Nội dung', r.title) +
+      item('Ghi chú', r.note) +
+      item('Số tiền', tien(so(r.amount))) +
+      item('Mã giao dịch', r.id) +
+      '</div></div></div>';
+  }
+
   function dongHTML(r) {
     var tienHien = dauTien(r);
+    var mo = state.expandedId === r.id;
     var html = '<tr data-id="' + esc(r.id) + '">';
 
     html += '<td class="cell-date">' + esc(ngayHien(r.tx_date)) + '</td>';
@@ -302,11 +354,17 @@
     html += '<td class="ta-r amount-cell ' + tienHien.lop + '">' + tienHien.chu + '</td>';
 
     html += '<td><div class="actions">' +
-      '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">✎</button>' +
-      '<button class="icon-btn icon-btn--sm" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">🗑</button>' +
+      '<button class="icon-btn icon-btn--sm ledger-expand-btn" type="button" data-mo-chi-tiet="' + esc(r.id) + '" ' +
+      'title="' + (mo ? 'Thu gọn chi tiết' : 'Hiển thị chi tiết') + '">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + (mo ? 'i-chevron-up' : 'i-chevron-down') + '"></use></svg></button>' +
+      '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
+      '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
       '</div></td>';
 
     html += '</tr>';
+    if (mo) html += '<tr class="edit-row expense-detail-row"><td colspan="7">' + chiTietHTML(r) + '</td></tr>';
     return html;
   }
 
@@ -364,13 +422,19 @@
   function dienLuaChonForm() {
     var danhMuc = state.meta.danh_muc || [];
     var nhomMacDinh = state.meta.nhom_mac_dinh || {};
-    $('#ef-category').innerHTML = danhMuc.map(function (c) {
+    $('#ef-category').innerHTML = danhMuc.filter(function (c) {
+      return c.record_type === 'expense' && DANH_MUC_AN.indexOf(c.name) === -1;
+    }).map(function (c) {
       return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
     }).join('');
-    $('#ef-group').innerHTML = (state.meta.nhom || []).map(function (g) {
+    $('#ef-group').innerHTML = (state.meta.nhom || []).filter(function (g) {
+      return NHOM_AN.indexOf(g) === -1;
+    }).map(function (g) {
       return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
     }).join('');
-    $('#ef-source').innerHTML = (state.meta.nguon_tien || []).map(function (n) {
+    $('#ef-source').innerHTML = (state.meta.nguon_tien || []).filter(function (n) {
+      return NGUON_AN.indexOf(n) === -1;
+    }).map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
 
@@ -400,6 +464,18 @@
   }
 
   /* -------------------------------- Drawer -------------------------------- */
+  // Giữ nguyên giá trị của bản ghi cũ khi sửa, dù lựa chọn đó đã bị ẩn khỏi form.
+  function themOptionNeuThieu(sel, value) {
+    if (!value) return;
+    var co = false;
+    $$('option', sel).forEach(function (o) { if (o.value === value) co = true; });
+    if (co) return;
+    var op = document.createElement('option');
+    op.value = value;
+    op.textContent = value + ' (cũ)';
+    sel.appendChild(op);
+  }
+
   function moDrawer(mode, r) {
     state.editingId = r ? r.id : null;
     state.editingLinkedCash = r ? (r.linked_cash_flow_id || null) : null;
@@ -436,8 +512,15 @@
       tx_group: r.tx_group
     }) : Object.assign({}, macDinh, { tx_group: nhomMacDinh[macDinh.category] || '' });
 
+    if (r) {
+      themOptionNeuThieu($('#ef-category'), r.category);
+      themOptionNeuThieu($('#ef-group'), r.tx_group);
+      themOptionNeuThieu($('#ef-source'), r.payment_source);
+    }
+
     $('#ef-id').value = r ? r.id : '';
     $('#ef-date').value = ngayHien(d.tx_date);
+    if (fpNgay) fpNgay.setDate(d.tx_date ? ngayHien(d.tx_date) : null, false);
     $('#ef-category').value = d.category;
     $('#ef-group').value = d.tx_group || nhomMacDinh[d.category] || '';
     $('#ef-source').value = d.payment_source;
@@ -589,6 +672,7 @@
     var tu = $('#exp-ledger-date-from');
     var den = $('#exp-ledger-date-to');
     if (typeof flatpickr === 'function') {
+      fpNgay = flatpickr($('#ef-date'), { dateFormat: 'Y/m/d', allowInput: true, disableMobile: true });
       flatpickr(tu, { dateFormat: 'Y/m/d', allowInput: true, disableMobile: true });
       flatpickr(den, { dateFormat: 'Y/m/d', allowInput: true, disableMobile: true });
     }
@@ -601,6 +685,13 @@
 
     // Bảng
     $('#expense-tbody').addEventListener('click', function (e) {
+      var moChiTiet = e.target.closest('[data-mo-chi-tiet]');
+      if (moChiTiet) {
+        var idMo = moChiTiet.dataset.moChiTiet;
+        state.expandedId = state.expandedId === idMo ? null : idMo;
+        renderTable();
+        return;
+      }
       var sua = e.target.closest('[data-sua]');
       if (sua) {
         var r = state.records.filter(function (x) { return x.id === sua.dataset.sua; })[0];
