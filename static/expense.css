@@ -85,6 +85,18 @@
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
 .kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+/* 6 thẻ KPI Chi tiêu nằm trên một hàng ở màn hình rộng. */
+@media (min-width: 1181px) {
+  .kpi-grid--6 .kpi { padding: 10px 8px; }
+  .kpi-grid--6 .kpi__label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 12px;
+    min-height: 24px;
+  }
+}
+
 @media (max-width: 1023px) {
   .kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
