@@ -30,6 +30,8 @@ BANG_DAU_TU = "investment_transactions"
 BANG_BO_QUA = "cross_ledger_sync_dismissals"
 
 NGAN_SACH_MAC_DINH = 25_000_000
+DANH_MUC_RUT_NGUON = "Rút tiền về Nguồn tiền"
+NGUON_VI_TIEN_MAT = "Ví tiền mặt"
 
 # --------------------------------------------------------------------------
 # Chuẩn hoá dữ liệu
@@ -98,6 +100,78 @@ def doc_cau_hinh() -> dict:
         ],
         "nhom_mac_dinh": {r["name"]: r["default_group"] for r in danh_muc},
     }
+
+
+def tinh_tien_mat_con_lai(loai_tru_ma: str | None = None) -> float:
+    """Tiền mặt hiện có ở Chi tiêu = tổng Nạp tiền − chi tiêu tiền mặt − các khoản Rút tiền về Nguồn tiền."""
+    res = (
+        supabase.table(BANG)
+        .select("id,record_type,category,payment_source,amount")
+        .execute()
+    )
+    thu = 0.0
+    chi = 0.0
+    for r in res.data or []:
+        if loai_tru_ma and str(r.get("id") or "") == str(loai_tru_ma):
+            continue
+        loai = (r.get("record_type") or "").strip()
+        if loai == "income":
+            thu += _so(r.get("amount"))
+        elif loai == "expense" and (
+            (r.get("payment_source") or "").strip() == NGUON_VI_TIEN_MAT
+            or (r.get("category") or "").strip() == DANH_MUC_RUT_NGUON
+        ):
+            chi += _so(r.get("amount"))
+    return max(0.0, thu - chi)
+
+
+def _so_du_nguon_tien(loai_tru_id: str | None = None) -> float:
+    """Số dư Nguồn tiền = tổng Nạp tiền − tổng Rút tiền kênh Tiền mặt, bỏ dòng đồng bộ của chi tiêu đang xét."""
+    res = (
+        supabase.table(BANG_DAU_TU)
+        .select("id,linked_expense_id,category,action,total_amount")
+        .eq("category", "Tiền mặt")
+        .execute()
+    )
+    nap = 0.0
+    rut = 0.0
+    for r in res.data or []:
+        if loai_tru_id and (
+            str(r.get("id") or "") == str(loai_tru_id)
+            or str(r.get("linked_expense_id") or "") == str(loai_tru_id)
+        ):
+            continue
+        act = (r.get("action") or "").strip()
+        amount = _so(r.get("total_amount"))
+        if act == "Nạp tiền":
+            nap += amount
+        elif act == "Rút tiền":
+            rut += amount
+    return nap - rut
+
+
+def kiem_tra_nguon_tien_khi_sua(cu: dict | None, moi: dict | None) -> None:
+    """Chặn giảm/xóa khoản Rút tiền về Nguồn tiền nếu làm số dư Nguồn tiền bị âm."""
+    ma = str((cu or {}).get("id") or (moi or {}).get("id") or "")
+    cu_rut = bool(cu) and (cu.get("category") or "").strip() == DANH_MUC_RUT_NGUON
+    moi_rut = bool(moi) and (moi.get("category") or "").strip() == DANH_MUC_RUT_NGUON
+    if not cu_rut and not moi_rut:
+        return
+    old_contrib = _so(cu.get("amount")) if cu_rut else 0.0
+    new_contrib = _so(moi.get("amount")) if moi_rut else 0.0
+    if new_contrib >= old_contrib:
+        return
+    try:
+        so_du_khong_tinh_dong_nay = _so_du_nguon_tien(ma or None)
+    except Exception as e:
+        raise RuntimeError("Không kiểm tra được số dư Nguồn tiền.") from e
+    hien_tai = so_du_khong_tinh_dong_nay + old_contrib
+    sau = so_du_khong_tinh_dong_nay + new_contrib
+    if sau < 0 and sau < hien_tai:
+        raise ValueError(
+            "Không thể giảm/xóa khoản Rút tiền về Nguồn tiền vì Nguồn tiền đã có khoản rút vượt quá số tiền nạp "
+            f"(số dư sau thay đổi: {sau:,.0f} ₫). Hãy giảm hoặc xóa khoản rút ở Nguồn tiền trước.".replace(",", ".")
+        )
 
 
 def tong_ngan_sach_chi_tieu(rut_dau_tu: list[dict]) -> float:
@@ -200,29 +274,31 @@ def _dong_bo_rut_dau_tu() -> None:
 
 
 def _dong_bo_chuyen_dau_tu() -> None:
-    """Chi tiêu -> Sổ đầu tư: khoản Chuyển đầu tư thành Tiền mặt/Nạp tiền."""
+    """Chi tiêu -> Sổ đầu tư / Nguồn tiền: Chuyển đầu tư và Rút tiền về Nguồn tiền."""
     try:
-        res = supabase.table(BANG).select("*").eq("record_type", "transfer_invest").execute()
-        ds = res.data or []
-        if not ds:
-            return
-        da_co = {
-            (r.get("linked_expense_id") or "")
-            for r in (
-                supabase.table(BANG_DAU_TU)
-                .select("linked_expense_id")
-                .eq("category", "Tiền mặt")
-                .execute()
-                .data
-                or []
-            )
-        }
+        res = supabase.table(BANG).select("*").execute()
+        tat_ca = res.data or []
+        ds = [
+            tr
+            for tr in tat_ca
+            if tr.get("record_type") == "transfer_invest"
+            or (tr.get("category") or "").strip() == DANH_MUC_RUT_NGUON
+        ]
+        da_tao = (
+            supabase.table(BANG_DAU_TU)
+            .select("id,linked_expense_id")
+            .eq("category", "Tiền mặt")
+            .execute()
+            .data
+            or []
+        )
         da_bo_qua = _ma_bo_qua("expense")
         now = dt.datetime.now().isoformat(timespec="seconds")
         dong = []
         for tr in ds:
-            if tr["id"] in da_co or tr["id"] in da_bo_qua:
+            if tr["id"] in da_bo_qua:
                 continue
+            la_rut_nguon = (tr.get("category") or "").strip() == DANH_MUC_RUT_NGUON
             dong.append(
                 {
                     "id": str(tr["id"]),
@@ -243,7 +319,11 @@ def _dong_bo_chuyen_dau_tu() -> None:
                     "liquidity_type": None,
                     "cash_source": tr.get("payment_source") or "Quỹ chi tiêu",
                     "cash_purpose": "Nạp thêm vốn",
-                    "detail_summary": "Chuyển từ Quản lý chi tiêu",
+                    "detail_summary": (
+                        "Rút tiền từ Quản lý chi tiêu"
+                        if la_rut_nguon
+                        else "Chuyển từ Quản lý chi tiêu"
+                    ),
                     "total_amount": _so(tr.get("amount")),
                     "yield_text": None,
                     "note": tr.get("note"),
@@ -253,6 +333,17 @@ def _dong_bo_chuyen_dau_tu() -> None:
             )
         if dong:
             supabase.table(BANG_DAU_TU).upsert(dong, on_conflict="id").execute()
+
+        # Gỡ dòng đã đồng bộ nếu bản ghi Chi tiêu bị xóa hoặc đổi danh mục.
+        active_ids = {str(tr["id"]) for tr in ds}
+        can_xoa = [
+            r["id"]
+            for r in da_tao
+            if r.get("linked_expense_id")
+            and str(r.get("linked_expense_id")) not in active_ids
+        ]
+        if can_xoa:
+            supabase.table(BANG_DAU_TU).delete().in_("id", can_xoa).execute()
     except Exception as e:
         print("Lỗi đồng bộ chuyển đầu tư -> sổ đầu tư:", e)
 
@@ -279,6 +370,17 @@ def chuan_bi_ghi(d: dict, cau_hinh: dict) -> dict:
     amount = _so(d.get("amount"))
     if amount <= 0:
         raise ValueError("Số tiền phải lớn hơn 0.")
+
+    if cat == DANH_MUC_RUT_NGUON:
+        try:
+            so_con_lai = tinh_tien_mat_con_lai((d.get("id") or "").strip() or None)
+        except Exception as e:
+            raise RuntimeError("Không kiểm tra được số tiền mặt còn lại.") from e
+        if amount > so_con_lai:
+            raise ValueError(
+                "Số tiền rút vượt quá số tiền mặt hiện có. Số tiền còn lại là "
+                + f"{so_con_lai:,.0f} ₫.".replace(",", ".")
+            )
 
     source = (d.get("payment_source") or "").strip()
     if source not in cau_hinh["nguon_tien"]:
@@ -332,6 +434,7 @@ def api_data():
                 "records": doc_chi_tieu(),
                 "budgets": doc_ngan_sach(),
                 "ngan_sach_chi_tieu": tong_ngan_sach_chi_tieu(rut_dau_tu),
+                "tien_mat_con_lai": tinh_tien_mat_con_lai(),
                 "withdrawn_invest": rut_dau_tu,
                 "meta": dict(cau_hinh, ngan_sach_mac_dinh=NGAN_SACH_MAC_DINH),
             }
@@ -359,6 +462,8 @@ def api_sua(ma: str):
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
         row = chuan_bi_ghi(payload, doc_cau_hinh())
+        cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
+        kiem_tra_nguon_tien_khi_sua(cu[0] if cu else None, row)
         row.pop("id", None)
         res = supabase.table(BANG).update(row).eq("id", ma).execute()
         if not res.data:
@@ -375,13 +480,17 @@ def api_sua(ma: str):
 def api_xoa(ma: str):
     try:
         cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
+        if cu and (cu[0].get("category") or "").strip() == DANH_MUC_RUT_NGUON:
+            kiem_tra_nguon_tien_khi_sua(cu[0], None)
         res = supabase.table(BANG).delete().eq("id", ma).execute()
         if not res.data:
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
 
         if cu:
             r = cu[0]
-            if r.get("record_type") == "transfer_invest":
+            if r.get("record_type") == "transfer_invest" or (
+                r.get("category") or ""
+            ).strip() == DANH_MUC_RUT_NGUON:
                 supabase.table(BANG_DAU_TU).delete().eq("id", ma).execute()
             if r.get("linked_cash_flow_id"):
                 supabase.table(BANG_BO_QUA).upsert(
@@ -395,6 +504,8 @@ def api_xoa(ma: str):
                 ).execute()
 
         return jsonify({"ok": True})
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": f"Không xóa được: {e}"}), 500
 

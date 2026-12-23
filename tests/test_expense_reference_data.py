@@ -163,6 +163,33 @@ class FundSourceTests(unittest.TestCase):
                 self.assertFalse(du["sync_to_expense"])
                 self.assertFalse(hasattr(cash, "dong_bo_giao_dich_dau_tu"))
 
+    def test_edit_deposit_cannot_make_source_money_negative(self):
+        query = Mock()
+        query.select.return_value = query
+        query.eq.return_value = query
+        query.execute.return_value = SimpleNamespace(data=[
+            {"id": "nap-1", "category": "Tiền mặt", "action": "Nạp tiền", "total_amount": 1000000},
+            {"id": "rut-1", "category": "Tiền mặt", "action": "Rút tiền", "total_amount": 1000000},
+        ])
+        with patch.object(cash, "doc_cau_hinh_nguon_tien", return_value=self.config), \
+             patch.object(cash.supabase, "table", return_value=query):
+            row = cash.chuan_bi_ghi({
+                "id": "nap-1",
+                "action": "Nạp tiền",
+                "source_origin": "Từ Tiền lương",
+                "amount": 1000000,
+                "tx_date": "2026-12-19",
+            })
+            self.assertEqual(row["amount"], 1000000)
+            with self.assertRaisesRegex(ValueError, "sẽ bị âm"):
+                cash.chuan_bi_ghi({
+                    "id": "nap-1",
+                    "action": "Nạp tiền",
+                    "source_origin": "Từ Tiền lương",
+                    "amount": 500000,
+                    "tx_date": "2026-12-19",
+                })
+
     def test_withdraw_balance_calculation(self):
         rows = [
             {"id": "1", "category": "Tiền mặt", "action": "Nạp tiền", "total_amount": 5000000},
@@ -214,6 +241,161 @@ class FundSourceTests(unittest.TestCase):
             deleted = sodautu.loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
 
         self.assertEqual(deleted, 1)
+
+
+class RutTienVeNguonTienTests(unittest.TestCase):
+    def setUp(self):
+        self.config = {
+            "danh_muc": [
+                {
+                    "name": "Rút tiền về Nguồn tiền",
+                    "default_group": "Linh hoạt",
+                    "record_type": "expense",
+                }
+            ],
+            "nhom": ["Linh hoạt"],
+            "nguon_tien": ["Tài khoản ngân hàng", "Ví tiền mặt"],
+        }
+        self.rows = [
+            {"id": "income-1", "record_type": "income", "category": "Nạp tiền",
+             "payment_source": "Ví tiền mặt", "amount": 1000000},
+            {"id": "cash-exp", "record_type": "expense", "category": "Ăn uống",
+             "payment_source": "Ví tiền mặt", "amount": 150000},
+            {"id": "bank-exp", "record_type": "expense", "category": "Mua sắm",
+             "payment_source": "Tài khoản ngân hàng", "amount": 500000},
+            {"id": "w-old", "record_type": "expense", "category": "Rút tiền về Nguồn tiền",
+             "payment_source": "Tài khoản ngân hàng", "amount": 200000},
+        ]
+
+    def _query(self, data):
+        q = Mock()
+        for method in ("select", "order", "eq", "in_", "insert", "update", "delete", "upsert"):
+            getattr(q, method).return_value = q
+        q.execute.return_value = SimpleNamespace(data=data)
+        return q
+
+    def test_available_cash_subtracts_cash_expenses_and_withdrawals(self):
+        q = self._query(self.rows)
+        with patch.object(chitieu.supabase, "table", return_value=q):
+            self.assertEqual(chitieu.tinh_tien_mat_con_lai(), 650000)
+            self.assertEqual(chitieu.tinh_tien_mat_con_lai("w-old"), 850000)
+
+    def test_create_withdrawal_blocked_when_exceeding_available_cash(self):
+        q = self._query(self.rows)
+        payload = {
+            "category": "Rút tiền về Nguồn tiền",
+            "payment_source": "Tài khoản ngân hàng",
+            "title": "Rút tiền",
+            "amount": 700000,
+            "tx_date": "2026-12-23",
+        }
+        with patch.object(chitieu.supabase, "table", return_value=q):
+            with self.assertRaisesRegex(ValueError, "vượt quá số tiền mặt hiện có"):
+                chitieu.chuan_bi_ghi(payload, self.config)
+            row = chitieu.chuan_bi_ghi(dict(payload, amount=600000), self.config)
+        self.assertEqual(row["record_type"], "expense")
+        self.assertEqual(row["amount"], 600000)
+
+    def test_edit_excludes_own_withdrawal_from_available_cash(self):
+        q = self._query(self.rows)
+        payload = {
+            "id": "w-old",
+            "category": "Rút tiền về Nguồn tiền",
+            "payment_source": "Tài khoản ngân hàng",
+            "title": "Rút tiền",
+            "amount": 800000,
+            "tx_date": "2026-12-23",
+        }
+        with patch.object(chitieu.supabase, "table", return_value=q):
+            row = chitieu.chuan_bi_ghi(payload, self.config)
+        self.assertEqual(row["amount"], 800000)
+
+    def test_expense_reduction_blocked_when_source_money_would_go_negative(self):
+        cu = {
+            "id": "e-1",
+            "category": "Rút tiền về Nguồn tiền",
+            "amount": 100000,
+        }
+        with patch.object(chitieu, "_so_du_nguon_tien", return_value=-100000):
+            chitieu.kiem_tra_nguon_tien_khi_sua(
+                cu, {"id": "e-1", "category": "Rút tiền về Nguồn tiền", "amount": 100000}
+            )
+            with self.assertRaisesRegex(ValueError, "-50.000"):
+                chitieu.kiem_tra_nguon_tien_khi_sua(
+                    cu, {"id": "e-1", "category": "Rút tiền về Nguồn tiền", "amount": 50000}
+                )
+            with self.assertRaisesRegex(ValueError, "Không thể giảm/xóa"):
+                chitieu.kiem_tra_nguon_tien_khi_sua(cu, None)
+            with self.assertRaisesRegex(ValueError, "Không thể giảm/xóa"):
+                chitieu.kiem_tra_nguon_tien_khi_sua(
+                    cu, {"id": "e-1", "category": "Ăn uống", "amount": 100000}
+                )
+        with patch.object(chitieu, "_so_du_nguon_tien", return_value=500000):
+            chitieu.kiem_tra_nguon_tien_khi_sua(
+                cu, {"id": "e-1", "category": "Rút tiền về Nguồn tiền", "amount": 50000}
+            )
+
+    def test_source_money_balance_excludes_synced_expense_row(self):
+        q = self._query([
+            {"id": "nap-1", "linked_expense_id": None, "category": "Tiền mặt",
+             "action": "Nạp tiền", "total_amount": 1000000},
+            {"id": "e-1", "linked_expense_id": "e-1", "category": "Tiền mặt",
+             "action": "Nạp tiền", "total_amount": 100000},
+            {"id": "rut-1", "linked_expense_id": None, "category": "Tiền mặt",
+             "action": "Rút tiền", "total_amount": 1050000},
+        ])
+        with patch.object(chitieu.supabase, "table", return_value=q):
+            self.assertEqual(chitieu._so_du_nguon_tien(), 50000)
+            self.assertEqual(chitieu._so_du_nguon_tien("e-1"), -50000)
+        q2 = self._query([
+            {"id": "nap-1", "linked_expense_id": None, "category": "Tiền mặt",
+             "action": "Nạp tiền", "total_amount": 1000000},
+            {"id": "e-1", "linked_expense_id": "e-1", "category": "Tiền mặt",
+             "action": "Nạp tiền", "total_amount": 100000},
+            {"id": "rut-1", "linked_expense_id": None, "category": "Tiền mặt",
+             "action": "Rút tiền", "total_amount": 1000000},
+        ])
+        with patch.object(chitieu.supabase, "table", return_value=q2):
+            self.assertEqual(chitieu._so_du_nguon_tien("e-1"), 0)
+            self.assertEqual(chitieu._so_du_nguon_tien(), 100000)
+
+    def test_withdrawal_syncs_to_cash_ledger(self):
+        q_exp = self._query([
+            {
+                "id": "w-1",
+                "tx_date": "2026-12-23",
+                "record_type": "expense",
+                "category": "Rút tiền về Nguồn tiền",
+                "payment_source": "Tài khoản ngân hàng",
+                "amount": 600000,
+                "note": "hoàn quỹ",
+            }
+        ])
+        q_inv = self._query([])
+        q_bo = self._query([])
+
+        def chon_bang(name):
+            if name == chitieu.BANG:
+                return q_exp
+            if name == chitieu.BANG_DAU_TU:
+                return q_inv
+            if name == chitieu.BANG_BO_QUA:
+                return q_bo
+            return self._query([])
+
+        with patch.object(chitieu.supabase, "table", side_effect=chon_bang):
+            chitieu._dong_bo_chuyen_dau_tu()
+
+        q_inv.upsert.assert_called_once()
+        dong = q_inv.upsert.call_args.args[0][0]
+        self.assertEqual(dong["id"], "w-1")
+        self.assertEqual(dong["category"], "Tiền mặt")
+        self.assertEqual(dong["action"], "Nạp tiền")
+        self.assertEqual(dong["asset"], "Tài khoản ngân hàng")
+        self.assertEqual(dong["cash_source"], "Tài khoản ngân hàng")
+        self.assertEqual(dong["total_amount"], 600000)
+        self.assertEqual(dong["linked_expense_id"], "w-1")
+        self.assertEqual(dong["detail_summary"], "Rút tiền từ Quản lý chi tiêu")
 
 
 if __name__ == "__main__":
