@@ -227,6 +227,28 @@ def doc_giao_dich() -> list[dict]:
     return ket_qua
 
 
+def doc_so_du_nguon_tien(loai_tru_ma: str | None = None) -> float:
+    """Số tiền còn lại của Nguồn tiền = tổng Nạp tiền − tổng Rút tiền kênh Tiền mặt."""
+    res = (
+        supabase.table(BANG)
+        .select("id,category,action,total_amount")
+        .eq("category", "Tiền mặt")
+        .execute()
+    )
+    nap = 0.0
+    rut = 0.0
+    for row in res.data or []:
+        if loai_tru_ma and str(row.get("id") or "") == str(loai_tru_ma):
+            continue
+        act = (row.get("action") or "").strip()
+        amount = _so(row.get("total_amount")) or 0.0
+        if act == "Nạp tiền":
+            nap += amount
+        elif act == "Rút tiền":
+            rut += amount
+    return nap - rut
+
+
 def doc_so_du_tien_mat_theo_kenh(loai_tru_ma: str | None = None) -> dict[str, float]:
     """Tính số tiền mặt riêng của từng kênh đầu tư từ chính Sổ đầu tư.
 
@@ -536,10 +558,38 @@ def chuan_bi_ghi(d: dict, ma_loai_tru: str = "") -> dict:
 
     # --- Nhóm Tiền mặt ---
     else:
+        tong = _so(d.get("total_amount")) or 0
+        if act == "Rút tiền":
+            if tong <= 0:
+                raise ValueError("Số tiền rút phải lớn hơn 0.")
+            try:
+                so_du_nguon_tien = doc_so_du_nguon_tien(ma_loai_tru)
+            except Exception as e:
+                raise RuntimeError(
+                    "Không kiểm tra được số tiền còn lại của Nguồn tiền."
+                ) from e
+            if tong > so_du_nguon_tien:
+                raise ValueError(
+                    "Số tiền rút vượt số tiền đã nạp. Số tiền còn lại là "
+                    f"{_tien(so_du_nguon_tien)} ₫."
+                )
+        elif act == "Nạp tiền" and ma_loai_tru:
+            try:
+                so_du_nguon_tien = doc_so_du_nguon_tien(ma_loai_tru)
+            except Exception as e:
+                raise RuntimeError(
+                    "Không kiểm tra được số tiền còn lại của Nguồn tiền."
+                ) from e
+            if so_du_nguon_tien + tong < 0:
+                raise ValueError(
+                    "Không thể giảm số tiền nạp vì Nguồn tiền sẽ bị âm "
+                    f"(số dư sau thay đổi: {_tien(so_du_nguon_tien + tong)} ₫). "
+                    "Hãy giảm hoặc xóa khoản rút trước."
+                )
         row.update(
             cash_source=(d.get("cash_source") or "").strip() or None,
             cash_purpose=(d.get("cash_purpose") or "").strip() or None,
-            total_amount=_so(d.get("total_amount")) or 0,
+            total_amount=tong,
         )
 
     if not row["yield_text"]:
@@ -840,6 +890,11 @@ def api_sua(ma: str):
         if not cu:
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
         cu_row = cu[0]
+        if cu_row.get("linked_expense_id"):
+            return jsonify({
+                "ok": False,
+                "error": "Giao dịch này đồng bộ từ Quản lý chi tiêu, chỉ sửa được tại menu Chi tiêu.",
+            }), 400
         if _la_dong_tien_mat_sinh_tu_rut_co_phieu(ma):
             return jsonify({
                 "ok": False,
@@ -886,14 +941,19 @@ def api_sua(ma: str):
 @bp.route("/api/records/<ma>", methods=["DELETE"])
 def api_xoa(ma: str):
     try:
+        cu = supabase.table(BANG).select(
+            "id,category,action,linked_cash_flow_id,linked_expense_id"
+        ).eq("id", ma).execute().data or []
+        if cu and cu[0].get("linked_expense_id"):
+            return jsonify({
+                "ok": False,
+                "error": "Giao dịch này đồng bộ từ Quản lý chi tiêu, chỉ xóa được tại menu Chi tiêu.",
+            }), 400
         if _la_dong_tien_mat_sinh_tu_rut_co_phieu(ma):
             return jsonify({
                 "ok": False,
                 "error": "Giao dịch này sinh từ Rút tiền Cổ phiếu, chỉ xóa được tại menu Cổ phiếu.",
             }), 400
-        cu = supabase.table(BANG).select(
-            "id,category,action,linked_cash_flow_id"
-        ).eq("id", ma).execute().data or []
         res = supabase.table(BANG).delete().eq("id", ma).execute()
         if not res.data:
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404

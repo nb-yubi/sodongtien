@@ -271,6 +271,26 @@ table.ledger.expense-table { min-width: 900px; }
 
 .expense-table tfoot .total-row td { background: var(--surface-low); }
 
+/* Chi tiết giao dịch: 7 trường trên một hàng, giống Chi tiết sổ tiết kiệm */
+.form-grid.la-chi-tieu {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+.form-grid.la-chi-tieu .field input {
+  padding-left: 8px;
+  padding-right: 8px;
+  color: var(--on-surface);
+  background: var(--surface-lowest);
+  cursor: default;
+  opacity: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.form-grid.la-chi-tieu .field input.mono-input {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 /* --- Ngăn kéo biểu mẫu --- */
 .drawer { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }
 

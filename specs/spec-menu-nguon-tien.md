@@ -116,7 +116,7 @@ Người dùng bấm icon mũi tên ở cột Thao tác.
 - **FR-001:** Nguồn gốc tiền phải lấy từ `expense_reference_data` với `option_type = fund_source`.
 - **FR-002:** Mục đích rút phải lấy từ `expense_reference_data` với `option_type = withdraw_purpose`.
 - **FR-003:** Nạp tiền bắt buộc có nguồn gốc; Rút tiền bắt buộc có mục đích rút.
-- **FR-004:** Số tiền bắt buộc nhập, lớn hơn 0, tối thiểu 1.000 ₫ và tổng Rút tiền không được lớn hơn tổng Nạp tiền trừ các rút trước đó.
+- **FR-004:** Số tiền bắt buộc nhập, lớn hơn 0, tối thiểu 1.000 ₫ và tổng Rút tiền không được lớn hơn tổng Nạp tiền trừ các rút trước đó. Kiểm tra này áp dụng cả khi thêm/sửa dòng `Tiền mặt` / `Rút tiền` từ Sổ đầu tư.
 - **FR-005:** Giao dịch được lưu vào `investment_transactions` và metadata được lưu trong `cash_flow_transactions`.
 
 - **FR-006:** Rút tiền Chi tiêu được đồng bộ sang Quản lý chi tiêu, không đồng bộ qua menu khác.
@@ -132,7 +132,7 @@ Người dùng bấm icon mũi tên ở cột Thao tác.
 ## Dữ liệu chính
 
 - **Giao dịch Nguồn tiền:** ngày, hành động, số tiền, nguồn gốc tiền hoặc mục đích rút, ghi chú.
-- **Nguồn gốc tiền:** `Từ Tiền lương`, `Từ Cổ Phiếu`, `Từ Tiết Kiệm`, `Từ Nguồn khác`.
+- **Nguồn gốc tiền:** `Từ Tiền lương`, `Từ Cổ Phiếu`, `Từ Tiết Kiệm`, `Từ Nguồn khác`, `Từ Quản Lý Chi Tiêu`.
 - **Mục đích rút:** `Đầu Tư Cổ Phiếu`, `Gửi Tiết Kiệm`, `Chứng Chỉ Quỹ`, `Tự Động Sinh Lời`, `Chi tiêu`.
 
 ## Tiêu chí thành công

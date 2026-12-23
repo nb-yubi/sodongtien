@@ -108,6 +108,7 @@ values
     ('fund_source', 'Từ Cổ Phiếu', null, null, 2),
     ('fund_source', 'Từ Tiết Kiệm', null, null, 3),
     ('fund_source', 'Từ Nguồn khác', null, null, 4),
+    ('fund_source', 'Từ Quản Lý Chi Tiêu', null, null, 5),
     ('withdraw_purpose', 'Đầu Tư Cổ Phiếu', null, null, 1),
     ('withdraw_purpose', 'Gửi Tiết Kiệm', null, null, 2),
     ('withdraw_purpose', 'Chứng Chỉ Quỹ', null, null, 3),
@@ -122,7 +123,8 @@ where option_type = 'fund_source'
       'Từ Tiền lương',
       'Từ Cổ Phiếu',
       'Từ Tiết Kiệm',
-      'Từ Nguồn khác'
+      'Từ Nguồn khác',
+      'Từ Quản Lý Chi Tiêu'
   );
 delete from public.expense_reference_data
 where option_type = 'withdraw_purpose'

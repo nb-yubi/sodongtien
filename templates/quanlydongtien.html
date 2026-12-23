@@ -97,7 +97,7 @@
         <span>Tái đầu tư</span><span class="rail__count" data-count="reinvest">0</span>
       </button>
       <button class="rail__item" type="button" data-flow-filter="withdraw">
-        <span>Rút ra ngoài</span><span class="rail__count" data-count="withdraw">0</span>
+        <span>Rút tiền</span><span class="rail__count" data-count="withdraw">0</span>
       </button>
     </nav>
 
@@ -193,6 +193,9 @@
             <option value="inflow">Nạp tiền</option>
             <option value="withdraw">Rút tiền</option>
           </select>
+          <select id="source-select" aria-label="Lọc theo Nguồn gốc tiền">
+            <option value="all">Mọi nguồn gốc</option>
+          </select>
           <select id="sort-select" aria-label="Sắp xếp">
             <option value="date-desc">Ngày mới nhất</option>
             <option value="date-asc">Ngày cũ nhất</option>
@@ -224,8 +227,8 @@
             <div class="field">
               <label for="cf-action">Hành động</label>
               <select id="cf-action">
-                <option value="Nạp tiền">Nạp vốn mới (+)</option>
-                <option value="Rút tiền">Rút ra (−)</option>
+                <option value="Nạp tiền">Nạp tiền (+)</option>
+                <option value="Rút tiền">Rút tiền (−)</option>
               </select>
             </div>
             <div class="field">
@@ -263,9 +266,8 @@
           <table class="ledger cash-table" id="cash-table">
             <colgroup>
               <col style="width:92px">
-              <col style="width:108px">
+              <col style="width:140px">
               <col>
-              <col style="width:168px">
               <col style="width:128px">
               <col style="width:190px">
               <col style="width:88px">
@@ -273,9 +275,8 @@
             <thead>
               <tr>
                 <th>Ngày</th>
-                <th>Phân loại</th>
-                <th>Nguồn / Tài sản</th>
                 <th>Hành động</th>
+                <th>NGUỒN GỐC TIỀN</th>
                 <th class="ta-r">Số tiền (VNĐ)</th>
                 <th>Ghi chú</th>
                 <th class="ta-c">Thao tác</th>
@@ -284,7 +285,7 @@
             <tbody id="cash-tbody"></tbody>
             <tfoot id="cash-tfoot">
               <tr class="total-row">
-                <td colspan="4">Tổng theo bộ lọc</td>
+                <td colspan="3">Tổng theo bộ lọc</td>
                 <td class="ta-r mono" id="tfoot-net">0 ₫</td>
                 <td colspan="2" id="tfoot-detail" class="tfoot-detail"></td>
               </tr>
@@ -321,7 +322,7 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='cashflow.js') }}?v=202612211028"></script>
+<script src="{{ url_for('static', filename='cashflow.js') }}?v=202612231107"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>

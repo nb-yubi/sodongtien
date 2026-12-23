@@ -111,6 +111,64 @@ class RutTienCoPhieuTests(unittest.TestCase):
                     "total_amount": 0,
                 })
 
+    def test_cash_withdraw_checks_source_money_balance(self):
+        db = FakeTableDb({
+            "investment_transactions": [
+                {
+                    "id": "nap-1", "category": "Tiền mặt", "action": "Nạp tiền",
+                    "total_amount": 300000,
+                },
+                {
+                    "id": "rut-1", "category": "Tiền mặt", "action": "Rút tiền",
+                    "total_amount": 100000,
+                },
+            ]
+        })
+        with patch.object(sodautu, "supabase", db), \
+             patch.object(sodautu, "co_use_cash", return_value=False), \
+             patch.object(sodautu, "co_actual_interest", return_value=False), \
+             patch.object(sodautu, "co_due_date", return_value=False), \
+             patch.object(sodautu, "co_settlement_status", return_value=False), \
+             patch.object(sodautu, "co_settlement_date", return_value=False):
+            self.assertEqual(sodautu.doc_so_du_nguon_tien(), 200000)
+            self.assertEqual(sodautu.doc_so_du_nguon_tien("nap-1"), -100000)
+            row = sodautu.chuan_bi_ghi({
+                "category": "Tiền mặt",
+                "action": "Rút tiền",
+                "total_amount": 200000,
+                "asset": "Đầu Tư Cổ Phiếu",
+                "cash_purpose": "Đầu Tư Cổ Phiếu",
+                "tx_date": "2026-12-23",
+            })
+            self.assertEqual(row["total_amount"], 200000)
+            self.assertEqual(row["cash_purpose"], "Đầu Tư Cổ Phiếu")
+            with self.assertRaisesRegex(ValueError, "Số tiền còn lại là 200.000"):
+                sodautu.chuan_bi_ghi({
+                    "category": "Tiền mặt",
+                    "action": "Rút tiền",
+                    "total_amount": 200001,
+                    "asset": "Đầu Tư Cổ Phiếu",
+                    "cash_purpose": "Đầu Tư Cổ Phiếu",
+                    "tx_date": "2026-12-23",
+                })
+            with self.assertRaisesRegex(ValueError, "lớn hơn 0"):
+                sodautu.chuan_bi_ghi({
+                    "category": "Tiền mặt",
+                    "action": "Rút tiền",
+                    "total_amount": 0,
+                    "asset": "Đầu Tư Cổ Phiếu",
+                    "cash_purpose": "Đầu Tư Cổ Phiếu",
+                })
+            with self.assertRaisesRegex(ValueError, "sẽ bị âm"):
+                sodautu.chuan_bi_ghi({
+                    "id": "nap-1",
+                    "category": "Tiền mặt",
+                    "action": "Nạp tiền",
+                    "total_amount": 50000,
+                    "asset": "Từ Tiền lương",
+                    "tx_date": "2026-12-19",
+                }, ma_loai_tru="nap-1")
+
     def test_channel_balance_subtracts_stock_withdraw_and_excludes_edit_row(self):
         db = FakeTableDb({
             "investment_transactions": [

@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612221125">
+<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612231010">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -138,8 +138,8 @@
 
       <div class="page-head">
         <div>
-          <h1>Quản lý chi tiêu</h1>
-          <p class="page-sub">Sổ thu chi gia đình, theo dõi ngân sách chi tiêu từ Nguồn tiền và đồng bộ với sổ đầu tư.</p>
+          <h1>QUẢN LÝ CHI TIÊU</h1>
+          <p class="page-sub" id="expense-sub">Sổ thu chi gia đình của tháng</p>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -243,8 +243,14 @@
             <select id="month-select" aria-label="Chọn tháng">
               <option value="all">Tất cả các tháng</option>
             </select>
+            <select id="group-select" aria-label="Lọc theo nhóm chi">
+              <option value="all">Mọi nhóm chi</option>
+            </select>
             <select id="category-select" aria-label="Lọc theo danh mục">
               <option value="all">Mọi danh mục</option>
+            </select>
+            <select id="source-select" aria-label="Lọc theo nguồn tiền">
+              <option value="all">Mọi nguồn tiền</option>
             </select>
             <select id="sort-select" aria-label="Sắp xếp">
               <option value="date-desc">Ngày mới nhất</option>
@@ -266,20 +272,20 @@
           <table class="ledger expense-table" id="expense-table">
             <colgroup>
               <col style="width:92px">
-              <col style="width:120px">
-              <col>
               <col style="width:92px">
+              <col style="width:120px">
               <col style="width:132px">
+              <col>
               <col style="width:126px">
               <col style="width:76px">
             </colgroup>
             <thead>
               <tr>
                 <th>Ngày</th>
-                <th>Danh mục</th>
-                <th>Nội dung &amp; ghi chú</th>
                 <th>Nhóm chi</th>
+                <th>Danh mục</th>
                 <th>Nguồn tiền</th>
+                <th>Nội dung &amp; ghi chú</th>
                 <th class="ta-r">Số tiền (VNĐ)</th>
                 <th class="ta-c">Thao tác</th>
               </tr>
@@ -320,7 +326,7 @@
           <input id="ef-date" type="text" placeholder="YYYY/MM/DD">
         </div>
         <div class="field">
-          <label for="ef-group">Phân nhóm</label>
+          <label for="ef-group">Nhóm chi</label>
           <select id="ef-group"></select>
         </div>
         <div class="field">
@@ -372,7 +378,7 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='expense.js') }}?v=202612221215"></script>
+<script src="{{ url_for('static', filename='expense.js') }}?v=202612231114"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
 <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>

@@ -1412,10 +1412,10 @@
               : '<path d="m6 9 6 6 6-6"/>') +
             '</svg></button>'
           : '') +
-        (r.tu_rut_co_phieu ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+        (r.tu_rut_co_phieu || r.linked_expense_id ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
           '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>') +
-        '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
-          '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+        (r.linked_expense_id ? '' : '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+          '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>') +
         '</div></td>';
     }
     html += '</tr>';
@@ -2272,6 +2272,7 @@
     window.addEventListener('message', function (event) {
       if (!event.data || event.data.type !== 'source-money-changed') return;
       nap();
+      baoNguonTienNapLai();
     });
     if (location.hash === '#nguon-tien') moNguonTien();
     else if (location.hash === '#chi-tieu') moChiTieu();
