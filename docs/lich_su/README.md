@@ -224,12 +224,39 @@ Select-String -Path docs\lich_su\*.md -Pattern "Loại:\*\* Điều chỉnh UI|U
 | 138 | 2026-12-21 10:51 | **Điều chỉnh UI:** Bỏ hạn mức ngân sách tháng ở Chi tiêu; Ngân sách còn lại lấy từ Nguồn tiền (mục đích Chi tiêu) trừ tổng chi tiêu | [14](2026-12-21_14_bo-han-muc-ngan-sach-thang-ngan-sach-con-lai-tu-nguon-tien.md) |
 | 139 | 2026-12-21 10:59 | **Điều chỉnh UI:** Chi tiêu — gộp số tiền và tỷ lệ trên một dòng, bỏ dòng "Tiền rút từ đầu tư" ở Nguồn tiền chi trả | [15](2026-12-21_15_gop-so-tien-ty-le-mot-dong-va-bo-nguon-rut-dau-tu.md) |
 | 140 | 2026-12-21 11:29 | **Điều chỉnh UI:** Chi tiêu — bỏ nút Nạp tiền/Chuyển đầu tư và thẻ KPI Rút từ đầu tư sang, cân lại 3 thẻ KPI | [16](2026-12-21_16_bo-nut-nap-chuyen-dau-tu-va-kpi-rut-dau-tu.md) |
-| 141 | 2026-12-21 20:24 | **Điều chỉnh UI:** Chi tiêu — sắp xếp lại 3 thẻ KPI theo thứ tự 1–2–3 (Đã nạp → Chi tiêu → Ngân sách còn lại), xác nhận đã bỏ 2 nút và thẻ Rút từ đầu tư sang | [17](2026-12-21_17_sap-xep-3-the-kpi-chi-tieu.md) |
-| 142 | 2026-12-21 20:38 | **Điều chỉnh UI:** Chi tiêu — đưa thanh tỷ trọng lên cùng dòng với tên nội dung ở Cơ cấu chi tiêu theo danh mục và Nguồn tiền chi trả | [18](2026-12-21_18_dua-thanh-ty-trong-len-cung-dong-ten-noi-dung.md) |
-| 143 | 2026-12-21 20:45 | **Sửa lỗi:** Nguồn tiền → Chi tiêu — tự nạp lại iframe Chi tiêu khi Nguồn tiền thay đổi và khi mở lại menu Chi tiêu | [19](2026-12-21_19_dong-bo-nguon-tien-qua-chi-tieu-tu-dong-nap-lai.md) |
-| 144 | 2026-12-21 21:08 | **Sửa lỗi:** Chi tiêu → Nguồn tiền — xóa khoản chi tiêu đồng bộ thì xóa luôn dòng Nguồn tiền tương ứng, tự dọn dòng sót và refresh iframe Nguồn tiền | [20](2026-12-21_20_xoa-chi-tieu-dong-thoi-xoa-dong-nguon-tien.md) |
-| 145 | 2026-12-21 22:02 | **Điều chỉnh UI:** Chi tiêu — tiêu đề `QUẢN LÝ CHI TIÊU`, 6 thẻ KPI (Đã nạp tiền mặt, Chi tiêu tiền mặt, Ngân sách tiền mặt còn lại, Chi tiêu từ TK ngân hàng, Chi tiêu từ thẻ tín dụng, Tổng chi tiêu), cột `Nhóm`, thu nhập đồng bộ hiển thị `Ví tiền mặt` | [21](2026-12-21_21_sua-tieu-de-6-the-kpi-va-nguon-vi-tien-mat.md) |
-| 146 | 2026-12-21 22:13 | **Điều chỉnh UI:** Chi tiêu — làm lại từng mục theo ảnh: tiêu đề, phụ đề `Số thu chi theo tháng …` theo tháng chọn, 6 thẻ KPI, nguồn đồng bộ `Ví tiền mặt`, cột `Nhóm` (giữ nguyên số liệu/ cách tính cũ ở thẻ Chi tiêu & Ngân sách) | [22](2026-12-21_22_lam-lai-tung-muc-6-the-kpi-va-nguon-vi-tien-mat.md) |
+| 141 | 2026-12-22 11:05 | **Điều chỉnh UI:** Chi tiêu — đổi nhãn 3 thẻ KPI thành `TIỀN MẶT …` và sắp xếp Nạp → Chi → Còn lại | [01](2026-12-22_01_doi-nhan-va-sap-xep-kpi-chi-tieu.md) |
+| 142 | 2026-12-22 11:10 | **Sửa lỗi:** giao diện vẫn cũ — bật `TEMPLATES_AUTO_RELOAD` và khởi động lại server | [02](2026-12-22_02_kiem-tra-giao-dien-chua-cap-nhat-cache-template.md) |
+| 143 | 2026-12-22 11:16 | **Điều chỉnh UI:** đổi nhãn `TIỀN MẶT ĐÃ CHI TIÊU` → `CHI TIÊU TIỀN MẶT` | [03](2026-12-22_03_doi-nhan-chi-tieu-tien-mat.md) |
+| 144 | 2026-12-22 11:19 | **Điều chỉnh UI:** thêm 3 thẻ TKNH / Thẻ TD / Tổng chi tiêu sau thẻ Chi tiêu tiền mặt | [04](2026-12-22_04_them-3-the-kpi-chi-tieu-theo-nguon.md) |
+| 145 | 2026-12-22 11:27 | **Điều chỉnh UI:** xếp 6 thẻ KPI trên một hàng | [05](2026-12-22_05_xep-6-the-kpi-mot-hang.md) |
+| 146 | 2026-12-22 11:34 | **Điều chỉnh UI:** sắp lại thứ tự 6 KPI theo ảnh, đổi 2 tên thẻ và chuyển màu nền | [06](2026-12-22_06_sap-xep-lai-thu-tu-ten-va-mau-6-kpi.md) |
+| 147 | 2026-12-22 11:39 | **Điều chỉnh UI:** đổi công thức `TIỀN MẶT CÒN LẠI`, bỏ meta thẻ này và sửa ghi chú thẻ TỔNG | [07](2026-12-22_07_doi-cong-thuc-tien-mat-con-lai-va-ghi-chu-tong-chi.md) |
+| 148 | 2026-12-22 11:45 | **Điều chỉnh UI:** bảng tầng thao tác mặc định sắp dòng thêm trước lên trên cùng | [08](2026-12-22_08_sap-xep-bang-theo-thu-tu-them.md) |
+| 149 | 2026-12-22 11:51 | **Dữ liệu:** thêm 2 danh mục chi `Gửi Q Như`, `39 đường số 3` | [09](2026-12-22_09_them-2-danh-muc-chi-tieu.md) |
+| 150 | 2026-12-22 11:58 | **Sửa lỗi:** bảng tầng thao tác sắp theo ngày mới nhất, cùng ngày giữ dòng thêm trước | [10](2026-12-22_10_sua-sap-xep-bang-theo-ngay.md) |
+| 151 | 2026-12-22 13:17 | **Điều chỉnh UI:** form Thêm khoản chi — lịch ngày, lọc danh mục/nhóm/nguồn tiền | [11](2026-12-22_11_dieu-chinh-form-them-khoan-chi.md) |
+| 152 | 2026-12-22 13:21 | **Điều chỉnh UI:** đổi chỗ `Danh mục` và `Phân nhóm` trong form Thêm khoản chi | [12](2026-12-22_12_doi-cho-phan-nhom-va-danh-muc.md) |
+| 153 | 2026-12-23 08:07 | **Điều chỉnh UI:** Chi tiêu — sắp lại 7 trường chi tiết giao dịch theo số thứ tự trong ảnh, bỏ cột `Mã giao dịch`, tất cả trên một hàng | [01](2026-12-23_01_chi-tiet-chi-tieu-mot-hang.md) |
+| 154 | 2026-12-23 08:23 | **Điều chỉnh UI:** Chi tiêu — đổi cách hiển thị chi tiết giao dịch giống `Chi tiết sổ tiết kiệm` (nhãn trên, ô giá trị bo viền, nút đóng ×) | [02](2026-12-23_02_chi-tiet-chi-tieu-giong-so-tiet-kiem.md) |
+| 155 | 2026-12-23 09:04 | **Điều chỉnh UI:** Chi tiêu — thêm lọc `Nhóm chi`, `Nguồn tiền` trước `Danh mục`; sắp xếp lại thứ tự cột theo ảnh | [03](2026-12-23_03_them-loc-nhom-va-nguon-tien-sap-xep-cot.md) |
+| 156 | 2026-12-23 09:12 | **Điều chỉnh UI:** Chi tiêu — đưa lọc `Danh mục` trước `Nguồn tiền`; bỏ `Chuyển đầu tư` khỏi dropdown danh mục lọc | [04](2026-12-23_04_doi-thu-tu-loc-va-bo-chuyen-dau-tu.md) |
+| 157 | 2026-12-23 09:22 | **Điều chỉnh UI:** Chi tiêu — bỏ `Đầu tư`, `Thu nhập` khỏi lọc nhóm chi; đổi `Phân nhóm` → `Nhóm chi` ở form thêm mới; tiêu đề in hoa; phụ đề theo tháng đang tra tìm | [05](2026-12-23_05_loc-nhom-nhan-nhom-va-phu-de-theo-thang.md) |
+| 158 | 2026-12-23 09:29 | **Điều chỉnh UI:** Chi tiêu — bỏ mục `Tiền rút từ đầu tư` khỏi dropdown lọc Nguồn tiền | [06](2026-12-23_06_bo-tien-rut-tu-dau-tu-khoi-loc-nguon-tien.md) |
+| 159 | 2026-12-23 09:44 | Kiểm tra Chi tiêu có khống chế số tiền rút vượt tiền mặt hiện có khi thêm mới hay không (kết quả: không khống chế) | [07](2026-12-23_07_kiem-tra-khong-che-rut-tien.md) |
+| 160 | 2026-12-23 09:56 | Chặn lưu `Rút tiền về Nguồn tiền` vượt tiền mặt hiện có và đồng bộ sang Nguồn tiền | [08](2026-12-23_08_chan-rut-vuot-tien-mat-va-dong-bo-nguon-tien.md) |
+| 161 | 2026-12-23 10:04 | Khởi động lại server để nạp mã đồng bộ `Rút tiền về Nguồn tiền` sang Nguồn tiền | [09](2026-12-23_09_kiem-tra-dong-bo-rut-tien-sang-nguon-tien.md) |
+| 162 | 2026-12-23 10:27 | **Điều chỉnh UI:** Nguồn tiền — đổi `Nạp vốn mới` thành `Nạp tiền`, thêm nguồn gốc `Từ chi tiêu`, đổi tiêu đề cột thành `NGUỒN GỐC TIỀN` | [10](2026-12-23_10_dieu-chinh-nhan-va-nguon-goc-tien.md) |
+| 163 | 2026-12-23 10:44 | **Điều chỉnh UI:** Nguồn tiền — bỏ cột Phân loại, chuyển Hành động vào vị trí Phân loại và tô màu theo loại dòng tiền | [11](2026-12-23_11_bo-cot-phan-loai-chuyen-hanh-dong.md) |
+| 164 | 2026-12-23 10:47 | **Điều chỉnh UI:** Nguồn tiền — đổi nhãn `Rút ra` thành `Rút tiền` | [12](2026-12-23_12_doi-rut-ra-thanh-rut-tien.md) |
+| 165 | 2026-12-23 10:53 | **Điều chỉnh UI:** Nguồn tiền — đổi nguồn gốc `Từ chi tiêu` thành `Từ Quản Lý Chi Tiêu`, bỏ phụ đề "Từ Quản lý chi tiêu", hiển thị nguồn gốc dòng đồng bộ là `Quản Lý Chi Tiêu` | [13](2026-12-23_13_doi-nguon-goc-tu-quan-ly-chi-tieu.md) |
+| 166 | 2026-12-23 10:57 | **Điều chỉnh UI:** Nguồn tiền — thêm ghi chú `Đồng bộ từ chi tiêu` dưới Hành động và bộ lọc Nguồn gốc tiền sau Hành động | [14](2026-12-23_14_ghi-chu-dong-bo-va-loc-nguon-goc.md) |
+| 167 | 2026-12-23 11:01 | **Điều chỉnh UI:** Nguồn tiền — bỏ lựa chọn trùng `Quản Lý Chi Tiêu`, đổi hiển thị thành `Từ Quản Lý Chi Tiêu` | [15](2026-12-23_15_bo-lua-chon-trung-nguon-goc.md) |
+| 168 | 2026-12-23 11:03 | **Điều chỉnh UI:** Nguồn tiền — bỏ 2 icon Sửa/Xóa với các dòng dữ liệu đồng bộ từ nơi khác | [16](2026-12-23_16_bo-sua-xoa-dong-dong-bo.md) |
+| 169 | 2026-12-23 11:07 | **Điều chỉnh UI:** Nguồn tiền — giữ vị trí icon mũi tên xổ xuống thẳng hàng với các dòng khác | [17](2026-12-23_17_can-vi-tri-icon-mui-ten-dong-dong-bo.md) |
+| 170 | 2026-12-23 11:15 | **Điều chỉnh UI:** Chi tiêu — cùng ngày sắp dòng thêm sau lên trên theo `created_at` giảm dần | [18](2026-12-23_18_sap-xep-dong-cung-ngay-them-sau-len-tren.md) |
+| 171 | 2026-12-23 11:27 | **Sửa lỗi:** Kiểm tra nguyên nhân số dư Nguồn tiền bị âm; chặn rút vượt số đã nạp khi thêm/sửa từ Sổ đầu tư | [19](2026-12-23_19_kiem-tra-so-du-nguon-tien-am.md) |
+| 172 | 2026-12-23 11:29 | **Sửa dữ liệu:** Xóa dòng Rút tiền 500.000 ₫ vượt số đã nạp — Nguồn tiền còn lại 100.000 ₫ | [20](2026-12-23_20_xu-ly-du-lieu-so-du-nguon-tien-am.md) |
+| 173 | 2026-12-23 11:43 | **Sửa lỗi:** Chặn mọi đường làm Nguồn tiền âm (giảm/xóa khoản Rút tiền về Nguồn tiền ở Chi tiêu, giảm Nạp tiền, sửa/xóa dòng đồng bộ); khôi phục dữ liệu về số dư 0 ₫ | [21](2026-12-23_21_chan-moi-duong-lam-am-nguon-tien.md) |
 
 > Các mục 1–7 được ghi bổ sung vào ngày 2026-12-10; giờ là thời điểm ước lượng theo
 > thời gian tạo/sửa tệp và log máy chủ, vì lúc đó chưa bật ghi nhận.

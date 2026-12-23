@@ -41,7 +41,7 @@ LOAI_DONG = {
 NHAN_DONG = {
     "inflow": "Tiền vào",
     "reinvest": "Tái đầu tư",
-    "withdraw": "Rút ra",
+    "withdraw": "Rút tiền",
 }
 
 MUC_DICH = {
@@ -256,7 +256,7 @@ def _phan_loai(row: dict, meta: dict | None) -> dict | None:
             sync = bool(meta.get("sync_to_expense", True))
         return {
             "flow_type": flow,
-            "flow_label": "Nạp vốn mới" if flow == "inflow" else NHAN_DONG[flow],
+            "flow_label": "Nạp tiền" if flow == "inflow" else NHAN_DONG[flow],
             "origin": "expense" if row.get("linked_expense_id") else "cash",
             "sync_to_expense": sync if flow == "withdraw" else False,
         }
@@ -405,7 +405,7 @@ def chuan_bi_ghi(d: dict) -> dict:
     if amount <= 0:
         raise ValueError("Số tiền phải lớn hơn 0.")
 
-    if action == "Rút tiền":
+    if action == "Rút tiền" or (d.get("id") or "").strip():
         try:
             res = (
                 supabase.table(BANG_DAU_TU)
@@ -413,12 +413,20 @@ def chuan_bi_ghi(d: dict) -> dict:
                 .eq("category", TIEN_MAT)
                 .execute()
             )
-            so_con_lai = tinh_so_du_nguon_tien(res.data or [], d.get("id"))
+            so_con_lai = _so_du_nguon_tien_sau(
+                res.data or [], (d.get("id") or "").strip() or None
+            )
         except Exception as e:
             raise RuntimeError("Không kiểm tra được số tiền còn lại.") from e
-        if amount > so_con_lai:
+        if action == "Rút tiền" and amount > so_con_lai:
             raise ValueError(
                 f"Số tiền rút vượt số tiền đã nạp. Số tiền còn lại là {_so(so_con_lai):,.0f} ₫.".replace(",", ".")
+            )
+        if action == "Nạp tiền" and so_con_lai + amount < 0:
+            so_sau = f"{so_con_lai + amount:,.0f}".replace(",", ".")
+            raise ValueError(
+                "Không thể giảm số tiền nạp vì Nguồn tiền sẽ bị âm "
+                f"(số dư sau thay đổi: {so_sau} ₫). Hãy giảm hoặc xóa khoản rút trước."
             )
 
     ngay = (d.get("tx_date") or "").strip() or dt.date.today().isoformat()
@@ -516,7 +524,7 @@ def ghi_giao_dich(du: dict) -> dict:
         "id": du["id"],
         "tx_date": du["tx_date"],
         "flow_type": du["flow_type"],
-        "flow_label": "Nạp vốn mới" if du["flow_type"] == "inflow" else NHAN_DONG[du["flow_type"]],
+        "flow_label": "Nạp tiền" if du["flow_type"] == "inflow" else NHAN_DONG[du["flow_type"]],
         "origin": "cash",
         "sync_to_expense": du["sync_to_expense"],
         "category": TIEN_MAT,
@@ -533,6 +541,10 @@ def xoa_giao_dich(ma: str) -> None:
     if not cu:
         raise LookupError("Không tìm thấy giao dịch.")
     row = cu[0]
+    if row.get("linked_expense_id"):
+        raise PermissionError(
+            "Giao dịch này đồng bộ từ Quản lý chi tiêu, chỉ xóa được tại menu Chi tiêu."
+        )
     if (row.get("category") or "") != TIEN_MAT:
         raise PermissionError("Giao dịch này sinh từ Sổ đầu tư, chỉ xóa được tại Sổ giao dịch.")
     dong_sync = _la_dong_tu_so_dau_tu(ma)
@@ -600,6 +612,10 @@ def sua_giao_dich(ma: str, du: dict) -> dict:
         raise LookupError("Không tìm thấy giao dịch.")
     if (cu[0].get("category") or "") != TIEN_MAT:
         raise PermissionError("Giao dịch này sinh từ Sổ đầu tư, chỉ sửa được tại Sổ giao dịch.")
+    if cu[0].get("linked_expense_id"):
+        raise PermissionError(
+            "Giao dịch này đồng bộ từ Quản lý chi tiêu, chỉ sửa được tại menu Chi tiêu."
+        )
     if _la_dong_tu_so_dau_tu(ma):
         raise PermissionError(
             "Giao dịch này sinh từ Sổ đầu tư, chỉ sửa được tại menu Cổ phiếu."
@@ -649,7 +665,7 @@ def sua_giao_dich(ma: str, du: dict) -> dict:
         "id": ma,
         "tx_date": du["tx_date"],
         "flow_type": du["flow_type"],
-        "flow_label": "Nạp vốn mới" if du["flow_type"] == "inflow" else NHAN_DONG[du["flow_type"]],
+        "flow_label": "Nạp tiền" if du["flow_type"] == "inflow" else NHAN_DONG[du["flow_type"]],
         "origin": "cash",
         "sync_to_expense": du["sync_to_expense"],
         "category": TIEN_MAT,

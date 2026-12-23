@@ -9,7 +9,7 @@
   var GOC = (window.CASH_GOC || '/sodautu/dong-tien').replace(/\/+$/, '');
   var API = { data: GOC + '/api/data', records: GOC + '/api/records' };
 
-  var NHAN_LOAI = { inflow: 'Tiền vào', reinvest: 'Tái đầu tư', withdraw: 'Rút ra' };
+  var NHAN_LOAI = { inflow: 'Tiền vào', reinvest: 'Tái đầu tư', withdraw: 'Rút tiền' };
   var MAU_LOAI = { inflow: 'var(--success)', reinvest: 'var(--cat-cp)', withdraw: 'var(--warning)' };
   var MAU_NGUON = {
     'Cổ phiếu': 'var(--cat-cp)',
@@ -25,6 +25,7 @@
     summary: { inflow: 0, reinvest: 0, withdraw: 0, balance: 0, invested: 0, ratio: 0 },
     meta: { hanh_dong: ['Nạp tiền', 'Tái đầu tư', 'Rút tiền'] },
     flow: 'all',
+    nguonGoc: 'all',
     search: '',
     sort: 'date-desc',
     from: '',
@@ -131,6 +132,12 @@
       ds = ds.filter(function (r) { return r.flow_type === state.flow; });
     }
 
+    if (state.nguonGoc !== 'all') {
+      ds = ds.filter(function (r) {
+        return r.flow_type === 'inflow' && nguonGocHienThi(r) === state.nguonGoc;
+      });
+    }
+
     if (tu || den) {
       ds = ds.filter(function (r) {
         var d = String(r.tx_date || '').slice(0, 10);
@@ -143,7 +150,7 @@
     var q = state.search.trim().toLowerCase();
     if (q) {
       ds = ds.filter(function (r) {
-        var kho = [r.source, r.category, r.action, r.flow_label, r.note, ngayHien(r.tx_date)].join(' ').toLowerCase();
+        var kho = [nguonGocHienThi(r), r.category, r.action, r.flow_label, r.note, ngayHien(r.tx_date)].join(' ').toLowerCase();
         return kho.indexOf(q) !== -1;
       });
     }
@@ -237,7 +244,7 @@
     veBreakdown($('#flow-breakdown-list'), [
       { ten: 'Tiền vào quỹ', tien: s.inflow, mau: MAU_LOAI.inflow },
       { ten: 'Tái đầu tư', tien: s.reinvest, mau: MAU_LOAI.reinvest },
-      { ten: 'Rút ra ngoài', tien: s.withdraw, mau: MAU_LOAI.withdraw }
+      { ten: 'Rút tiền', tien: s.withdraw, mau: MAU_LOAI.withdraw }
     ]);
 
     var vao = state.events.filter(function (r) { return r.flow_type === 'inflow'; });
@@ -262,6 +269,11 @@
     return { lop: 'amount-cell--withdraw', chu: '−' + soGon(a) + ' ₫' };
   }
 
+  function nguonGocHienThi(r) {
+    if (r && r.origin === 'expense') return 'Từ Quản Lý Chi Tiêu';
+    return (r && r.source) || '—';
+  }
+
   function chiTietNguonTienHTML(r) {
     var truong = function (label, value, lop) {
       return '<div class="field' + (lop ? ' ' + lop : '') + '">' +
@@ -276,7 +288,7 @@
       truong('Ngày', ngayHien(r.tx_date)) +
       truong('Hành động', r.flow_label || r.action || '—') +
       truong('Số tiền', tien(r.amount), 'mono-field') +
-      truong('Nguồn gốc tiền', r.flow_type === 'inflow' ? (r.source || '—') : '—') +
+      truong('Nguồn gốc tiền', r.flow_type === 'inflow' ? nguonGocHienThi(r) : '—') +
       truong('Mục đích rút', r.flow_type === 'withdraw' ? (r.source || '—') : '—') +
       truong('Ghi chú', r.note || '—') +
       '</div></div>';
@@ -287,40 +299,45 @@
     var html = '<tr data-id="' + esc(r.id) + '">';
 
     html += '<td class="cell-date">' + esc(ngayHien(r.tx_date)) + '</td>';
-    html += '<td><span class="flow-badge" data-flow="' + esc(r.flow_type) + '"><i></i>' + esc(NHAN_LOAI[r.flow_type] || r.flow_type) + '</span></td>';
 
-    html += '<td class="cell-source"><b>' + esc(r.source || '—') + '</b>' +
-      '<div class="ghi-chu">' + esc(r.category) + '</div></td>';
-
-    html += '<td><span class="action-tag">' + esc(r.flow_label) + '</span>' +
+    html += '<td><span class="flow-badge" data-flow="' + esc(r.flow_type) + '"><i></i>' + esc(r.flow_label || NHAN_LOAI[r.flow_type] || r.flow_type) + '</span>' +
       (r.origin === 'expense'
-        ? '<div class="action-sub">Từ Quản lý chi tiêu</div>'
+        ? '<div class="action-sub">Đồng bộ từ chi tiêu</div>'
         : (r.origin === 'investment'
           ? '<div class="action-sub">Từ Cổ phiếu</div>'
           : (r.sync_to_expense ? '<div class="action-sub">Đã đồng bộ chi tiêu</div>' : ''))) +
       '</td>';
+
+    html += '<td class="cell-source"><b>' + esc(nguonGocHienThi(r)) + '</b>' +
+      '<div class="ghi-chu">' + esc(r.category) + '</div></td>';
+
     html += '<td class="ta-r amount-cell ' + tienHien.lop + '">' + tienHien.chu + '</td>';
     html += '<td class="cell-note">' + esc(r.note || '—') + '</td>';
 
     var laDongTuSoDauTu = r.origin === 'investment';
+    var laDongDongBo = laDongTuSoDauTu || r.origin === 'expense';
     var khongXemChiTiet = laDongTuSoDauTu && r.flow_type === 'inflow';
     html += '<td class="ta-c"><div class="actions">' +
       (khongXemChiTiet ? '' : '<button class="icon-btn icon-btn--sm cash-expand-btn" type="button" data-xem="' + esc(r.id) + '" title="' + (state.expandedId === r.id ? 'Thu gọn chi tiết' : 'Hiển thị chi tiết') + '">' +
         '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
         (state.expandedId === r.id ? '<path d="m18 15-6-6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>') +
         '</svg></button>') +
-      (laDongTuSoDauTu ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>') +
-      '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
-      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+      (laDongDongBo ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
+        '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>') +
+      (laDongDongBo && !khongXemChiTiet
+        ? '<span class="icon-btn icon-btn--sm" aria-hidden="true" style="visibility:hidden"></span>' +
+          '<span class="icon-btn icon-btn--sm" aria-hidden="true" style="visibility:hidden"></span>'
+        : '') +
       '</div></td>';
 
     html += '</tr>';
     if (state.expandedId === r.id && !khongXemChiTiet) {
-      html += '<tr class="edit-row detail-row"><td colspan="7">' + chiTietNguonTienHTML(r) + '</td></tr>';
+      html += '<tr class="edit-row detail-row"><td colspan="6">' + chiTietNguonTienHTML(r) + '</td></tr>';
     }
     if (state.suaId === r.id) {
-      html += '<tr class="edit-row"><td colspan="7"><div class="edit-card">' +
+      html += '<tr class="edit-row"><td colspan="6"><div class="edit-card">' +
         '<div class="edit-card__head"><span>Sửa giao dịch</span>' +
         '<button class="icon-btn icon-btn--sm" type="button" data-huy-sua title="Đóng">×</button></div>' +
         '<form id="cash-edit-form" class="cash-form" data-form="edit" autocomplete="off"></form>' +
@@ -340,7 +357,7 @@
 
     tbody.innerHTML = ds.length
       ? ds.map(dongHTML).join('')
-      : '<tr><td colspan="7" class="empty"><b>Chưa có nguồn tiền nào</b>Ghi nhận khoản nạp hoặc rút tiền ở phía trên.</td></tr>';
+      : '<tr><td colspan="6" class="empty"><b>Chưa có nguồn tiền nào</b>Ghi nhận khoản nạp hoặc rút tiền ở phía trên.</td></tr>';
 
     var vao = 0, ra = 0;
     ds.forEach(function (r) {
@@ -374,9 +391,17 @@
   function dienGoiYNguon() {
     var nguon = $('#cf-source-origin');
     var mucDich = $('#cf-withdraw-purpose');
+    var locNguon = $('#source-select');
+    var dsNguonGoc = state.meta.nguon_goc || [];
     nguon.innerHTML = '<option value="">Chọn nguồn gốc</option>' + (state.meta.nguon_goc || []).map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
+    if (locNguon) {
+      locNguon.innerHTML = '<option value="all">Mọi nguồn gốc</option>' + dsNguonGoc.map(function (n) {
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+      }).join('');
+      locNguon.value = state.nguonGoc;
+    }
     mucDich.innerHTML = '<option value="">Chọn mục đích</option>' + (state.meta.muc_dich_rut || []).map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
     }).join('');
@@ -548,7 +573,7 @@
     if (!form) return;
     form.innerHTML =
       '<div class="field"><label>Ngày giao dịch</label><input data-edit="tx_date" type="text" value="' + esc(r.tx_date ? String(r.tx_date).slice(0, 10).replace(/-/g, '/') : '') + '"></div>' +
-      '<div class="field"><label>Nạp/Rút tiền</label><select data-edit="action"><option value="Nạp tiền"' + (r.action === 'Nạp tiền' ? ' selected' : '') + '>Nạp vốn mới (+)</option><option value="Rút tiền"' + (r.action === 'Rút tiền' ? ' selected' : '') + '>Rút ra (−)</option></select></div>' +
+      '<div class="field"><label>Nạp/Rút tiền</label><select data-edit="action"><option value="Nạp tiền"' + (r.action === 'Nạp tiền' ? ' selected' : '') + '>Nạp tiền (+)</option><option value="Rút tiền"' + (r.action === 'Rút tiền' ? ' selected' : '') + '>Rút tiền (−)</option></select></div>' +
       '<div class="field"><label>Số tiền (VNĐ)</label><input data-edit="amount" type="text" data-so="1" data-thap-phan="0" value="' + esc(soGon(r.amount)) + '"></div>' +
       '<div class="field"><label>Nguồn gốc tiền</label><select data-edit="source_origin"><option value="">Chọn nguồn gốc</option>' +
       (state.meta.nguon_goc || []).map(function (n) { return '<option value="' + esc(n) + '"' + (r.action === 'Nạp tiền' && r.source === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
@@ -654,6 +679,11 @@
     $('#flow-select').addEventListener('change', function (e) {
       state.flow = e.target.value;
       dongBoLocLoai();
+      renderTable();
+    });
+
+    $('#source-select').addEventListener('change', function (e) {
+      state.nguonGoc = e.target.value;
       renderTable();
     });
 

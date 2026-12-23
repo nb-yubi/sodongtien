@@ -86,6 +86,27 @@
 .kpi__meta { white-space: normal; overflow: visible; text-overflow: clip; }
 .kpi__meta .pill { margin-top: 2px; }
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
+.kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* 6 thẻ KPI Chi tiêu nằm trên một hàng ở màn hình rộng. */
+@media (min-width: 1181px) {
+  .kpi-grid--6 .kpi { padding: 10px 8px; }
+  .kpi-grid--6 .kpi__label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 12px;
+    min-height: 24px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .kpi-grid--3 { grid-template-columns: 1fr; }
+}
 
 /* --- Hàng phân tích --- */
 .expense-analysis {
@@ -256,6 +277,26 @@ table.ledger.expense-table { min-width: 900px; }
 .amount-cell--expense { color: var(--on-surface); }
 
 .expense-table tfoot .total-row td { background: var(--surface-low); }
+
+/* Chi tiết giao dịch: 7 trường trên một hàng, giống Chi tiết sổ tiết kiệm */
+.form-grid.la-chi-tieu {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+.form-grid.la-chi-tieu .field input {
+  padding-left: 8px;
+  padding-right: 8px;
+  color: var(--on-surface);
+  background: var(--surface-lowest);
+  cursor: default;
+  opacity: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.form-grid.la-chi-tieu .field input.mono-input {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
 
 /* --- Ngăn kéo biểu mẫu --- */
 .drawer { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }

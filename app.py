@@ -57,6 +57,8 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=False,  # đổi thành True khi chạy HTTPS
+    # Template HTML đổi xong là có hiệu lực ngay, không cần khởi động lại server.
+    TEMPLATES_AUTO_RELOAD=True,
 )
 app.json.ensure_ascii = False
 app.register_blueprint(sodautu_bp, url_prefix="/sodautu")
