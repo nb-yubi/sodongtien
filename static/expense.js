@@ -143,6 +143,14 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Phản hồi không hợp lệ.' }; }); });
   }
 
+  function baoThayDoiDuLieu() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'expense-changed' }, '*');
+      }
+    } catch (e) { /* bỏ qua */ }
+  }
+
   /* ------------------------------ Bộ lọc ------------------------------ */
   function banGhiThang() {
     if (state.month === 'all') return state.records.slice();
@@ -288,7 +296,7 @@
 
     $('#kpi-total-topup').textContent = tien(topup);
     var fund = topup - spent - transfer;
-    $('#kpi-topup-sub').textContent = 'Số dư quỹ: ' + tien(fund);
+    $('#kpi-topup-sub').textContent = 'Số thu chi theo tháng: ' + tien(fund);
   }
 
   function veBreakdown(hop, ds, loai) {
@@ -427,6 +435,19 @@
       (state.from || state.to ? ' · đang lọc theo khoảng ngày' : '');
   }
 
+  function renderPhuDe() {
+    var el = $('#page-sub');
+    if (!el) return;
+    if (state.month === 'all') {
+      el.textContent = 'Số thu chi theo tất cả các tháng';
+      return;
+    }
+    var phan = String(state.month).split('/');
+    el.textContent = phan.length === 2
+      ? 'Số thu chi theo tháng ' + phan[1] + '/' + phan[0]
+      : 'Số thu chi theo tháng ' + state.month;
+  }
+
   function renderAll() {
     var sub = $('#expense-sub');
     if (sub) {
@@ -435,6 +456,7 @@
         : 'Sổ thu chi gia đình của tháng ' + state.month;
     }
     var dsThang = banGhiThang();
+    renderPhuDe();
     renderRail(dsThang);
     renderKPI(dsThang);
     renderBreakdowns(dsThang);
@@ -654,6 +676,7 @@
       dongDrawer();
       baoNguonTienNapLai();
       nap();
+      baoThayDoiDuLieu();
     }).catch(function (err) {
       hienLoi(err.message);
     }).then(function () { $('#ef-save').disabled = false; });
@@ -698,6 +721,7 @@
       toast('Đã xóa giao dịch.', 'ok');
       baoNguonTienNapLai();
       nap();
+      baoThayDoiDuLieu();
     });
   }
 
@@ -838,5 +862,9 @@
   document.addEventListener('DOMContentLoaded', function () {
     ganSuKien();
     nap();
+    window.addEventListener('message', function (event) {
+      if (!event.data || event.data.type !== 'refresh-expense') return;
+      nap();
+    });
   });
 })();

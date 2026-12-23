@@ -25,6 +25,10 @@ class FakeQuery:
         self.log.append(("in", self.name, args))
         return self
 
+    def upsert(self, payload, **kwargs):
+        self.log.append(("upsert", self.name, payload))
+        return self
+
     def limit(self, *args, **kwargs):
         return self
 
@@ -426,6 +430,48 @@ class RutTienCoPhieuTests(unittest.TestCase):
              patch.object(cash, "_dong_co_phieu_lien_ket", return_value=cp_row):
             with self.assertRaisesRegex(ValueError, "Nguồn tiền không đủ"):
                 cash.xoa_giao_dich("nap-1")
+
+    def test_expense_delete_also_deletes_linked_source_money_row(self):
+        db = FakeTableDb({
+            "expense_transactions": [
+                {
+                    "id": "exp-1",
+                    "record_type": "income",
+                    "category": "Nạp tiền",
+                    "linked_cash_flow_id": "cf-1",
+                }
+            ],
+            "investment_transactions": [
+                {"id": "cf-1", "category": "Tiền mặt", "action": "Rút tiền"},
+            ],
+            "cash_flow_transactions": [{"id": "cf-1"}],
+            "cross_ledger_sync_dismissals": [],
+        })
+        with patch.object(chitieu, "supabase", db):
+            chitieu.xoa_chi_tieu("exp-1")
+
+        tables_deleted = [x[1] for x in db.log if x[0] == "delete"]
+        self.assertIn("expense_transactions", tables_deleted)
+        self.assertIn("cash_flow_transactions", tables_deleted)
+        self.assertIn("investment_transactions", tables_deleted)
+        self.assertTrue(any(x[0] == "upsert" for x in db.log))
+
+    def test_cleanup_removes_source_money_rows_already_dismissed_from_expense(self):
+        db = FakeTableDb({
+            "cross_ledger_sync_dismissals": [
+                {"source_ledger": "cash_flow", "source_record_id": "cf-1"},
+            ],
+            "investment_transactions": [
+                {"id": "cf-1", "category": "Tiền mặt", "action": "Rút tiền"},
+            ],
+            "cash_flow_transactions": [{"id": "cf-1"}],
+        })
+        with patch.object(chitieu, "supabase", db):
+            chitieu._don_dong_nguon_tien_da_xoa_o_chi_tieu()
+
+        tables_deleted = [x[1] for x in db.log if x[0] == "delete"]
+        self.assertIn("investment_transactions", tables_deleted)
+        self.assertIn("cash_flow_transactions", tables_deleted)
 
 
 if __name__ == "__main__":
