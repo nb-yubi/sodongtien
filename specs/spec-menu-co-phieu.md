@@ -37,11 +37,11 @@ Khi chọn menu Cổ phiếu, tầng thống kê chỉ áp dụng dữ liệu th
 1. `Tổng vốn đầu tư` là số tiền thực tế đã bỏ ra cho cổ phiếu đang nắm giữ. Giá trị được tính theo giá vốn bình quân gia quyền đã gồm phí mua, nhân số lượng còn giữ.
 2. `Giá trị thị trường` là tổng giá hiện tại nhân số lượng đang nắm giữ theo từng mã.
 3. `Lãi/Lỗ chưa chốt` bằng giá trị thị trường trừ tổng vốn đầu tư.
-4. `Lãi/Lỗ đã chốt` là tổng lãi/lỗ thực tế từ các lệnh bán đã trừ phí: `(Giá bán - Giá vốn bình quân) × Số lượng - Tiền phí`.
+4. `Lãi/Lỗ đã chốt` là tổng lãi/lỗ thực tế từ các lệnh bán đã trừ phí: `(Giá bán - Giá vốn bình quân) × Số lượng - Tiền phí`; khi lệnh bán thiếu giá vốn (`ref_price`), tính theo dòng tiền thực: `tiền bán thực nhận - vốn gốc còn lại (gồm phí mua)`, cộng tiền cổ tức/nhận lãi.
 5. `Tổng lãi/lỗ` bằng lãi/lỗ chưa chốt cộng lãi/lỗ đã chốt.
 6. `Tiền mặt` hiển thị số tiền mặt riêng của kênh Cổ phiếu, không được cộng vào tổng vốn đầu tư.
 7. Khi thiếu giá hiện tại của mã đang nắm giữ, `Giá trị thị trường`, `Lãi/Lỗ chưa chốt` và `Tổng lãi/lỗ` hiển thị `—` thay vì suy đoán giá trị.
-8. Khi thiếu giá vốn của lệnh bán, `Lãi/Lỗ đã chốt` và `Tổng lãi/lỗ` hiển thị `—`.
+8. Khi thiếu giá vốn của lệnh bán, `Lãi/Lỗ đã chốt` và `Tổng lãi/lỗ` dùng phương án dự phòng theo dòng tiền thực; chỉ hiển thị `—` khi thiếu giá hiện tại của mã đang giữ.
 9. Lãi/lỗ dương hiển thị dấu `+` và màu dương; lãi/lỗ âm hiển thị dấu `−` và màu âm.
 10. Mô tả dưới `Lãi/Lỗ chưa chốt` hiển thị phần trăm thay đổi so với tổng vốn đầu tư khi dữ liệu đủ điều kiện.
 
@@ -138,16 +138,20 @@ Người dùng bấm `+ Thêm giao dịch`, hệ thống mở form thêm inline.
 **Chấp nhận:**
 
 1. Mỗi dòng tương ứng với một giao dịch thuộc kênh Cổ phiếu.
-2. Cột cố định gồm `Ngày`, `Tài sản & chi tiết`, `Giá hôm qua`, `Giá hiện tại`, `Chênh lệch`, `Tổng tiền`, `Tổng chênh lệch`, `Lãi / Kỳ vọng` và `Thao tác`.
+2. Cột cố định theo đúng thứ tự: `Ngày`, `Mã CP`, `Hành động`, `Khối lượng`, `Phí`, `Giá`, `Giá hôm qua`, `Giá hiện tại`, `Chênh lệch`, `Tổng tiền`, `Tổng chênh lệch`, `Thao tác`; không hiển thị cột `Lãi / Kỳ vọng` và cột `Trạng thái`.
 3. Không hiển thị cột `Loại đầu tư` trong menu Cổ phiếu.
 4. `Giá hôm qua` lấy giá đóng cửa phiên trước, không lưu vào cơ sở dữ liệu giao dịch.
-5. `Giá hiện tại` hiển thị giá lấy tự động hoặc giá thủ công; nếu chưa có hiển thị `—` hoặc trạng thái chưa có giá.
-6. `Chênh lệch` hiển thị chênh lệch và phần trăm so với giá hôm qua khi đủ dữ liệu.
+5. `Giá hiện tại` chỉ hiển thị giá lấy tự động hoặc giá thủ công; nếu chưa có hiển thị `—`, không hiển thị dòng nguồn giá dưới ô.
+6. `Chênh lệch` hiển thị chênh lệch ròng mỗi cổ phiếu (đã trừ phí giao dịch) và phần trăm khi đủ dữ liệu.
 7. `Tổng tiền` hiển thị dòng tiền của giao dịch: mua âm, bán dương, cổ tức tiền mặt dương nếu có số tiền.
 8. `Cổ tức bằng cổ phiếu` không hiển thị dòng tiền.
-9. `Tổng chênh lệch` chỉ hiển thị cho cổ phiếu đang nắm giữ và có dữ liệu tính toán; các dòng không đủ dữ liệu hiển thị `—`.
-10. Chân bảng tổng hợp tổng tiền và tổng chênh lệch của các dòng đang hiển thị sau tìm kiếm/lọc.
-11. Danh sách rỗng hiển thị trạng thái rỗng và gợi ý thêm giao dịch hoặc đổi bộ lọc.
+9. `Tổng chênh lệch` và `Lãi / Kỳ vọng` (dạng số tiền) chỉ hiển thị cho cổ phiếu đang nắm giữ và có dữ liệu tính toán, đã trừ phí giao dịch (`Phí & thuế`); các dòng không đủ dữ liệu hiển thị `—`.
+10. `Hành động` hiển thị `Mua`, `Bán`, `Cổ tức`, `Rút tiền` dưới dạng nhãn có màu nền; ô `Mã CP` chỉ hiển thị mã cổ phiếu.
+11. `Khối lượng`, `Phí`, `Giá` hiển thị số lượng, tiền phí giao dịch và giá mua/bán tương ứng của từng lệnh; không hiển thị dòng `%` phí dưới tiền phí trong bảng.
+12. Bảng Cổ phiếu chia đều bề rộng các cột để canh chỉnh đều nhau và không phải cuộn ngang.
+13. Chân bảng tổng hợp tổng tiền và tổng chênh lệch đã trừ phí của các dòng đang hiển thị sau tìm kiếm/lọc.
+14. Dòng gợi ý dưới bảng hiển thị hai dòng: dòng đầu là nguồn giá và tỷ lệ phí theo loại lệnh của giao dịch Cổ phiếu đang hiển thị: `Phí mua <tỷ lệ %>` và `Phí & thuế bán <tỷ lệ %>`, mỗi nhóm có thể có nhiều mức nối bằng ` / `; dòng dưới tóm tắt công thức `Chênh lệch`, `% chênh lệch`, `Tổng chênh lệch` (kèm giải thích `Giá gốc`), các phần cách nhau bằng ` · `.
+15. Danh sách rỗng hiển thị trạng thái rỗng và gợi ý thêm giao dịch hoặc đổi bộ lọc.
 
 ### P1 — Làm mới giá
 

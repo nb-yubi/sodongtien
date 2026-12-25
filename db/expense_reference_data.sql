@@ -91,9 +91,9 @@ insert into public.expense_reference_data
 values
     ('group', 'Thiết yếu', null, null, 1),
     ('group', 'Linh hoạt', null, null, 2),
-    ('group', 'Thu nhập', null, null, 3),
+    ('group', 'Nạp tiền', null, null, 3),
     ('group', 'Đầu tư', null, null, 4),
-    ('category', 'Nạp tiền', 'Thu nhập', 'income', 1),
+    ('category', 'Nạp tiền', 'Nạp tiền', 'income', 1),
     ('category', 'Chuyển đầu tư', 'Đầu tư', 'transfer_invest', 2),
     ('category', 'Ăn uống', 'Thiết yếu', 'expense', 3),
     ('category', 'Nhà cửa', 'Thiết yếu', 'expense', 4),
@@ -141,5 +141,19 @@ where option_type = 'withdraw_purpose'
 alter table public.expense_transactions
     drop constraint if exists expense_transactions_category_check,
     drop constraint if exists expense_transactions_tx_group_check;
+
+-- Đổi phân nhóm "Thu nhập" của khoản Nạp tiền thành "Nạp tiền".
+update public.expense_reference_data
+   set option_value = 'Nạp tiền', updated_at = now()
+ where option_type = 'group'
+   and option_value = 'Thu nhập';
+update public.expense_reference_data
+   set default_group = 'Nạp tiền', updated_at = now()
+ where option_type = 'category'
+   and option_value = 'Nạp tiền'
+   and default_group = 'Thu nhập';
+update public.expense_transactions
+   set tx_group = 'Nạp tiền', updated_at = now()
+ where tx_group = 'Thu nhập';
 
 notify pgrst, 'reload schema';

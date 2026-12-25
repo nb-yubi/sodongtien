@@ -21,7 +21,7 @@
     status: '',
     search: '',
     action: '',
-    sort: 'pnl-desc',
+    sort: 'recent-desc',
     from: '',
     to: '',
     expanded: {}
@@ -53,6 +53,10 @@
 
   function soGon(n) {
     return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(so(n)));
+  }
+
+  function soPhan(n) {
+    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(so(n));
   }
 
   /* Định dạng số cho ô nhập: dùng helper chung nếu đã tải number-input.js. */
@@ -117,22 +121,29 @@
   }
 
   /* --------------------------- Gom nhóm theo mã --------------------------- */
-  function tinhMa(ma, list) {
-    var buyQty = 0, sellQty = 0, buyCost = 0, fees = 0;
-    var realized = 0, target = 0;
+  function tinhMa(ma, list, dotIndex, dotTotal) {
+    var buyQty = 0, sellQty = 0, buyCost = 0, sellCost = 0, fees = 0, buyFees = 0, sellFees = 0;
+    var realizedRef = 0, target = 0;
     var buyVal = 0, sellVal = 0, sellRef = 0;
     var lastTarget = 0, lastTargetDate = '';
     var txMua = 0, txBan = 0;
+    var capNhat = '';
+    var ngayMoiNhat = '';
 
     list.forEach(function (r) {
       var qty = so(r.quantity), price = so(r.unit_price), phi = so(r.fee_amount), ref = so(r.ref_price);
       fees += phi;
+      var ngay = String(r.tx_date || '').slice(0, 10);
+      if (ngay > ngayMoiNhat) ngayMoiNhat = ngay;
+      var thoiDiem = String(r.updated_at || r.created_at || ngay);
+      if (thoiDiem > capNhat) capNhat = thoiDiem;
 
       if (r.action === 'Mua') {
         txMua++;
         buyQty += qty;
         buyVal += qty * price;
         buyCost += so(r.total_amount);
+        buyFees += phi;
         if (ref > 0 && String(r.tx_date || '') >= lastTargetDate) {
           lastTarget = ref;
           lastTargetDate = String(r.tx_date || '');
@@ -141,8 +152,10 @@
         txBan++;
         sellQty += qty;
         sellVal += qty * price;
+        sellCost += so(r.total_amount);
+        sellFees += phi;
         if (ref > 0) {
-          realized += (price - ref) * qty - phi;
+          realizedRef += (price - ref) * qty - phi;
           if (!sellRef) sellRef = ref;
         }
       } else if (r.action === 'Nhận lãi' || r.action === 'Cổ tức') {
@@ -150,7 +163,7 @@
         if (r.action === 'Cổ tức' && qty > 0 && so(r.total_amount) === 0) {
           buyQty += qty;
         } else {
-          realized += so(r.total_amount);
+          realizedRef += so(r.total_amount);
         }
       }
     });
@@ -162,17 +175,65 @@
       }
     });
 
+    /* Mô phỏng tuần tự: vốn còn giữ (gồm phí mua) và lãi đã chốt theo dòng tiền thực
+       khi thiếu ref_price (giá bán mục tiêu của lệnh Mua / giá vốn của lệnh Bán). */
+    var holdingQty = 0, holdingCost = 0, realizedFallback = 0;
+    var coTarget = false, coLenhBan = false, thieuRefBan = false;
+    list.map(function (r, thuTu) { return { r: r, thuTu: thuTu }; })
+      .sort(function (a, b) {
+        return String(a.r.tx_date || '').localeCompare(String(b.r.tx_date || '')) || a.thuTu - b.thuTu;
+      })
+      .forEach(function (x) {
+        var r = x.r;
+        var qty = so(r.quantity);
+        if (r.action === 'Mua') {
+          holdingQty += qty;
+          holdingCost += so(r.total_amount);
+          if (so(r.ref_price) > 0) coTarget = true;
+        } else if ((r.action === 'Cổ tức' || r.action === 'Nhận lãi') &&
+          qty > 0 && !so(r.total_amount)) {
+          holdingQty += qty;
+        } else if (r.action === 'Bán') {
+          coLenhBan = true;
+          if (qty > 0) {
+            if (!(so(r.ref_price) > 0)) thieuRefBan = true;
+            var tru = Math.min(qty, holdingQty);
+            var vonBan = holdingQty > 0 ? (holdingCost / holdingQty) * tru : 0;
+            holdingCost -= vonBan;
+            holdingQty -= tru;
+            realizedFallback += so(r.total_amount) - vonBan;
+          }
+        } else if (r.action === 'Cổ tức' || r.action === 'Nhận lãi') {
+          realizedFallback += so(r.total_amount);
+        }
+      });
+
     var closed = sellQty > 0 && buyQty <= sellQty;
     var avgBuyPrice = buyQty > 0 ? Math.round(buyVal / buyQty) : sellRef;
-    var refOrSellPrice = closed
-      ? (sellQty > 0 ? Math.round(sellVal / sellQty) : sellRef)
-      : lastTarget;
+    var avgSellPrice = sellQty > 0 ? Math.round(sellVal / sellQty) : 0;
+    var refOrSellPrice = avgSellPrice > 0 ? avgSellPrice : (closed ? sellRef : lastTarget);
 
-    var netPnl = closed ? realized : realized + target;
-    var holdingQty = Math.max(0, buyQty - sellQty);
+    var realized = (coLenhBan && thieuRefBan) ? realizedFallback : realizedRef;
+    var theoKyVong = holdingQty > 0 && coTarget;
+    var chuaChot = 0;
+    if (holdingQty > 0) {
+      if (coTarget) {
+        chuaChot = target;
+      } else {
+        var gia = curPrice({ ticker: ma });
+        if (gia === null) gia = avgBuyPrice;
+        chuaChot = gia * holdingQty - holdingCost;
+      }
+    }
+    var netPnl = realized + chuaChot;
 
     return {
+      key: ma + '#' + dotIndex,
       ticker: ma,
+      dot: dotIndex + 1,
+      dotCount: dotTotal,
+      capNhat: capNhat || ngayMoiNhat,
+      ngayMoiNhat: ngayMoiNhat,
       list: list,
       txCount: txMua + txBan,
       txMua: txMua,
@@ -180,16 +241,53 @@
       buyQty: buyQty,
       sellQty: sellQty,
       holdingQty: holdingQty,
+      holdingCost: holdingCost,
       buyCost: buyCost,
+      buyFees: buyFees,
+      sellCost: sellCost,
       fees: fees,
+      sellFees: sellFees,
       realized: realized,
       target: target,
       avgBuyPrice: avgBuyPrice,
+      avgSellPrice: avgSellPrice,
       refOrSellPrice: refOrSellPrice,
       netPnl: netPnl,
       status: closed ? 'closed' : 'open',
-      roiPct: buyCost > 0 ? (netPnl / buyCost) * 100 : 0
+      roiPct: buyCost > 0 ? (netPnl / buyCost) * 100 : 0,
+      theoKyVong: theoKyVong
     };
+  }
+
+  /* Tách giao dịch của một mã thành từng đợt: sắp theo ngày, khi khối lượng
+     đang giữ về 0 thì lần Mua kế tiếp mở đợt mới (tính lại giá vốn TB từ đầu). */
+  function tachDot(list) {
+    var sx = list.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) {
+        return String(a.r.tx_date || '').localeCompare(String(b.r.tx_date || '')) || a.i - b.i;
+      })
+      .map(function (x) { return x.r; });
+
+    var dots = [];
+    var cur = [];
+    var giu = 0;
+
+    sx.forEach(function (r) {
+      var qty = so(r.quantity);
+      var laMua = r.action === 'Mua';
+      var laBan = r.action === 'Bán';
+      var laCoTucCp = r.action === 'Cổ tức' && qty > 0 && so(r.total_amount) === 0;
+
+      if (giu <= 0 && laMua && cur.length) {
+        var coGiaoDich = cur.some(function (x) { return x.action === 'Mua' || x.action === 'Bán'; });
+        if (coGiaoDich) { dots.push(cur); cur = []; }
+      }
+      cur.push(r);
+      if (laMua || laCoTucCp) giu += qty;
+      else if (laBan) giu = Math.max(0, giu - qty);
+    });
+    if (cur.length) dots.push(cur);
+    return dots;
   }
 
   function gop() {
@@ -209,7 +307,18 @@
       map[ma].push(r);
     });
 
-    return Object.keys(map).map(function (ma) { return tinhMa(ma, map[ma]); });
+    var ds = [];
+    Object.keys(map).forEach(function (ma) {
+      var dots = tachDot(map[ma]);
+      dots.forEach(function (dotList, i) {
+        ds.push(tinhMa(ma, dotList, i, dots.length));
+      });
+    });
+    return ds;
+  }
+
+  function nhanDot(p) {
+    return p.ticker + (p.dotCount > 1 ? ' (đợt ' + p.dot + ')' : '');
   }
 
   function curPrice(p) {
@@ -221,10 +330,14 @@
   function sapXep(ds) {
     var s = state.sort;
     ds.sort(function (a, b) {
-      if (s === 'pnl-asc') return a.netPnl - b.netPnl;
-      if (s === 'cost-desc') return b.buyCost - a.buyCost;
-      if (s === 'ticker-asc') return a.ticker.localeCompare(b.ticker);
-      return b.netPnl - a.netPnl;
+      if (s === 'ticker-asc') return a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+      if (s === 'cost-desc') return (b.buyCost - a.buyCost) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+      if (s === 'pnl-asc') return (a.netPnl - b.netPnl) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+      if (s === 'pnl-desc') return (b.netPnl - a.netPnl) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+      /* recent-desc (mặc định): dữ liệu cập nhật mới nhất lên trên, cùng mã thì đợt mới hơn lên trên */
+      return String(b.capNhat || '').localeCompare(String(a.capNhat || '')) ||
+        String(b.ngayMoiNhat || '').localeCompare(String(a.ngayMoiNhat || '')) ||
+        a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
     });
     return ds;
   }
@@ -252,32 +365,85 @@
     $('#rail-loss-bar').style.width = (100 - pctThang) + '%';
   }
 
-  function renderKPI(ds) {
-    var buy = 0, realized = 0, target = 0, fees = 0, thang = 0, mo = 0, dong = 0;
+  function tienLaiLo(n) {
+    if (n === null) return '—';
+    return (n > 0 ? '+' : n < 0 ? '−' : '') + tien(Math.abs(n));
+  }
+
+  /* Thống kê giống kênh Cổ phiếu (ledger.js — thongKeCoPhieu), dùng kết quả
+     đã tính ở tinhMa: vốn còn giữ gồm phí mua, lãi đã chốt theo dòng tiền
+     thực khi thiếu ref_price, phần chưa chốt theo giá hiện tại (hoặc target). */
+  function thongKeCoPhieu(ds) {
+    var laiLoDaChot = 0;
+    var tongVonDauTu = 0;
+    var tongGiaTriThiTruong = 0;
+    var thieuGiaThiTruong = false;
 
     ds.forEach(function (p) {
-      buy += p.buyCost;
-      realized += p.realized;
-      fees += p.fees;
-      if (p.status === 'open') { target += p.target; mo++; } else { dong++; }
-      if (p.netPnl > 0) thang++;
+      laiLoDaChot += p.realized || 0;
+      if (!(p.holdingQty > 0)) return;
+
+      tongVonDauTu += p.holdingCost || 0;
+
+      var gia = curPrice(p);
+      if (gia === null || gia <= 0) {
+        thieuGiaThiTruong = true;
+      } else {
+        tongGiaTriThiTruong += gia * p.holdingQty;
+      }
     });
 
-    $('#kpi-buy-cost').textContent = tien(buy);
-    $('#kpi-buy-cost-meta').textContent = ds.length ? ds.length + ' mã · ' + mo + ' đang giữ' : 'Chưa có lệnh mua';
+    var vonDauTu = Math.round(tongVonDauTu);
+    var giaTriThiTruong = thieuGiaThiTruong ? null : Math.round(tongGiaTriThiTruong);
+    var laiLoChuaChot = giaTriThiTruong === null ? null : giaTriThiTruong - vonDauTu;
+    var laiLoDaChotValue = Math.round(laiLoDaChot);
 
-    var realEl = $('#kpi-realized');
-    realEl.textContent = tien(realized);
-    realEl.className = 'kpi__value ' + (realized > 0 ? 'kpi__value--pos' : realized < 0 ? 'neg' : '');
-    $('#kpi-realized-meta').textContent = dong ? dong + ' mã đã chốt' : 'Cổ tức & lệnh bán';
+    return {
+      vonDauTu: vonDauTu,
+      giaTriThiTruong: giaTriThiTruong,
+      laiLoChuaChot: laiLoChuaChot,
+      phanTramChuaChot: laiLoChuaChot === null || vonDauTu <= 0
+        ? null : (laiLoChuaChot / vonDauTu) * 100,
+      laiLoDaChot: laiLoDaChotValue,
+      tongLaiLo: laiLoChuaChot === null ? null : laiLoChuaChot + laiLoDaChotValue
+    };
+  }
 
-    var targetEl = $('#kpi-target');
-    targetEl.textContent = tien(target);
-    targetEl.className = 'kpi__value ' + (target > 0 ? 'kpi__value--pos' : target < 0 ? 'neg' : '');
-    $('#kpi-target-meta').textContent = mo ? 'Trên ' + mo + ' mã đang nắm giữ' : 'Chưa có giá bán mục tiêu';
+  function datMauKPI(thongKe) {
+    var cacThe = [
+      ['kpi-unrealized', thongKe.laiLoChuaChot],
+      ['kpi-realized', thongKe.laiLoDaChot],
+      ['kpi-total-pnl', thongKe.tongLaiLo]
+    ];
+    cacThe.forEach(function (x) {
+      var el = $('#' + x[0]);
+      if (!el) return;
+      el.className = 'kpi__value ' + (x[1] > 0 ? 'pos' : x[1] < 0 ? 'neg' : '');
+    });
+  }
 
-    $('#kpi-fees').textContent = tien(fees);
-    $('#kpi-fees-meta').textContent = ds.length ? 'Trung bình ' + tien(fees / ds.length) + '/mã' : 'Chưa có giao dịch';
+  function renderKPI(ds) {
+    var cp = thongKeCoPhieu(ds);
+
+    $('#kpi-invested-capital').textContent = tien(cp.vonDauTu);
+    $('#kpi-market-value').textContent = cp.giaTriThiTruong === null ? '—' : tien(cp.giaTriThiTruong);
+    $('#kpi-unrealized').textContent = tienLaiLo(cp.laiLoChuaChot);
+    $('#kpi-realized').textContent = tienLaiLo(cp.laiLoDaChot);
+    $('#kpi-total-pnl').textContent = tienLaiLo(cp.tongLaiLo);
+
+    var tienMat = state.meta && state.meta.channel_cash_balances
+      ? so(state.meta.channel_cash_balances['Cổ phiếu'] || 0) : 0;
+    $('#kpi-cash').textContent = tien(tienMat);
+
+    $('#kpi-market-value-meta').textContent = cp.giaTriThiTruong === null
+      ? 'Thiếu giá hiện tại của mã đang giữ' : 'Giá hiện tại × SL đang giữ';
+    $('#kpi-unrealized-meta').textContent = cp.phanTramChuaChot === null
+      ? 'Chưa đủ dữ liệu để tính tỷ lệ' : phanTram(cp.phanTramChuaChot);
+    $('#kpi-realized-meta').textContent = 'Σ (tiền bán − giá vốn − phí)';
+    $('#kpi-total-pnl-meta').textContent = cp.tongLaiLo === null
+      ? 'Chưa đủ dữ liệu để tính tổng lãi/lỗ' : 'Chưa chốt + Đã chốt';
+
+    datMauKPI(cp);
   }
 
   function renderChart(ds) {
@@ -294,13 +460,13 @@
       var w = p.netPnl === 0 ? 0 : Math.max(2, Math.round((Math.abs(p.netPnl) / maxAbs) * 100));
       var loai = p.netPnl > 0 ? 'pos' : p.netPnl < 0 ? 'neg' : 'zero';
       return '<div class="chart__row">' +
-        '<span class="chart__ticker" title="' + esc(p.ticker) + '">' + esc(p.ticker) + '</span>' +
+        '<span class="chart__ticker" title="' + esc(nhanDot(p)) + '">' + esc(nhanDot(p)) + '</span>' +
         '<span class="chart__track"><span class="chart__bar chart__bar--' + loai + '" style="width:' + w + '%"></span></span>' +
         '<span class="chart__val ' + (loai === 'zero' ? 'muted' : loai) + '">' + dauTien(p.netPnl) + ' ₫</span>' +
         '</div>';
     }).join('');
 
-    $('#chart-hint').textContent = ds.length + ' mã · sắp xếp giảm dần theo lời / lỗ ròng';
+    $('#chart-hint').textContent = ds.length + ' mã/đợt · sắp xếp giảm dần theo lời / lỗ ròng';
   }
 
   function renderHighlights(ds) {
@@ -314,13 +480,15 @@
       return;
     }
 
-    var best = ds.reduce(function (a, b) { return b.netPnl > a.netPnl ? b : a; });
-    var worst = ds.reduce(function (a, b) { return b.netPnl < a.netPnl ? b : a; });
+    var best = ds.filter(function (p) { return p.netPnl > 0; })
+      .reduce(function (a, b) { return (a === null || b.netPnl > a.netPnl) ? b : a; }, null);
+    var worst = ds.filter(function (p) { return p.netPnl < 0; })
+      .reduce(function (a, b) { return (a === null || b.netPnl < a.netPnl) ? b : a; }, null);
 
-    $('#highlight-best-ticker').textContent = best.ticker;
-    $('#highlight-best-val').textContent = dauTien(best.netPnl) + ' ₫';
-    $('#highlight-worst-ticker').textContent = worst.ticker;
-    $('#highlight-worst-val').textContent = dauTien(worst.netPnl) + ' ₫';
+    $('#highlight-best-ticker').textContent = best ? nhanDot(best) : '—';
+    $('#highlight-best-val').textContent = best ? dauTien(best.netPnl) + ' ₫' : '—';
+    $('#highlight-worst-ticker').textContent = worst ? nhanDot(worst) : '—';
+    $('#highlight-worst-val').textContent = worst ? dauTien(worst.netPnl) + ' ₫' : '—';
 
     var txMua = 0, txBan = 0, thang = 0;
     ds.forEach(function (p) {
@@ -333,25 +501,40 @@
     $('#highlight-win-pct').textContent = Math.round((thang / ds.length) * 100) + '%';
   }
 
+  function chenhLechTicker(p, giaHien, qty) {
+    if (!qty) return 0;
+    return (giaHien - p.avgBuyPrice) * qty - (p.fees || 0);
+  }
+
+  function chenhLechBanTicker(p) {
+    if (!(p.sellQty > 0) || !(p.avgSellPrice > 0)) return 0;
+    return (p.avgSellPrice - p.avgBuyPrice) * p.sellQty - (p.sellFees || 0);
+  }
+
   function dongHTML(p) {
     var cur = curPrice(p);
     var giaHien = cur !== null ? cur : p.avgBuyPrice;
+    var lechPct = cur !== null && p.avgBuyPrice > 0
+      ? ((cur - p.avgBuyPrice) / p.avgBuyPrice) * 100
+      : null;
     var qtySpread = p.status === 'open' ? p.holdingQty : p.sellQty;
-    var chenh = (giaHien - p.avgBuyPrice) * qtySpread;
-    var moiCp = giaHien - p.avgBuyPrice;
-    var pct = p.avgBuyPrice > 0 ? (moiCp / p.avgBuyPrice) * 100 : 0;
+    var chenh = chenhLechTicker(p, giaHien, qtySpread);
+    var moiCp = qtySpread > 0 ? chenh / qtySpread : 0;
+    var coBan = p.sellQty > 0 && p.avgSellPrice > 0;
+    var chenhBan = coBan ? chenhLechBanTicker(p) : 0;
+    var moiCpBan = coBan ? chenhBan / p.sellQty : 0;
 
-    var moRong = !!state.expanded[p.ticker];
+    var moRong = !!state.expanded[p.key];
     var lai = p.netPnl;
 
-    var html = '<tr class="ticker-row' + (moRong ? ' is-open' : '') + '" data-ticker-row data-ticker="' + esc(p.ticker) + '">';
+    var html = '<tr class="ticker-row' + (moRong ? ' is-open' : '') + '" data-ticker-row data-ticker="' + esc(p.key) + '">';
 
     html += '<td><div class="cell-ticker">' +
-      '<button class="ticker-toggle' + (moRong ? ' is-open' : '') + '" type="button" data-toggle-ticker="' + esc(p.ticker) + '" ' +
-      'aria-expanded="' + (moRong ? 'true' : 'false') + '" aria-label="' + (moRong ? 'Thu gọn' : 'Mở rộng') + ' chi tiết ' + esc(p.ticker) + '">' +
+      '<button class="ticker-toggle' + (moRong ? ' is-open' : '') + '" type="button" data-toggle-ticker="' + esc(p.key) + '" ' +
+      'aria-expanded="' + (moRong ? 'true' : 'false') + '" aria-label="' + (moRong ? 'Thu gọn' : 'Mở rộng') + ' chi tiết ' + esc(nhanDot(p)) + '">' +
       '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></button>' +
       '<span class="cell-ticker__text"><b>' + esc(p.ticker) + '</b>' +
-      '<span class="sub">' + p.txCount + ' lệnh</span></span>' +
+      '<span class="sub">' + (p.dotCount > 1 ? 'Đợt ' + p.dot + ' · ' : '') + p.txCount + ' lệnh</span></span>' +
       '</div></td>';
 
     html += '<td><span class="status-pill status-pill--' + (p.status === 'open' ? 'open' : 'closed') + '">' +
@@ -363,21 +546,32 @@
     html += '<td class="ta-r cell-num">' + (p.avgBuyPrice ? soGon(p.avgBuyPrice) : '—') + '</td>';
 
     html += '<td class="ta-r cell-num"><span class="price-cell" data-gia="' + esc(p.ticker) + '" title="Bấm để nhập giá thủ công">' +
-      (giaHien ? soGon(giaHien) : '—') + '</span></td>';
+      (giaHien ? soGon(giaHien) : '—') + '</span>' +
+      (qtySpread
+        ? '<span class="sub ' + (chenh > 0 ? 'pos' : chenh < 0 ? 'neg' : '') + '">' + dauTien(moiCp) + '/CP</span>'
+        : '') +
+      (lechPct !== null
+        ? '<span class="sub ' + (lechPct > 0 ? 'pos' : lechPct < 0 ? 'neg' : '') + '">' + phanTram(lechPct) + '</span>'
+        : '') + '</td>';
 
-    html += '<td class="ta-r cell-num">' + (p.refOrSellPrice ? soGon(p.refOrSellPrice) : '—') +
-      '<span class="sub">' + (p.status === 'closed' ? 'Giá bán TB' : 'Giá mục tiêu') + '</span></td>';
+    html += '<td class="ta-r cell-num">' + (p.buyCost ? soGon(p.buyCost) : '—') + '</td>';
 
     html += '<td class="ta-r cell-num ' + (chenh > 0 ? 'pos' : chenh < 0 ? 'neg' : 'muted') + '">' +
       (qtySpread ? dauTien(chenh) : '—') +
-      '<span class="sub">' + (qtySpread
-        ? phanTram(pct) + ' · ' + dauTien(moiCp) + '/CP'
-        : 'không còn vị thế') + '</span></td>';
+      (qtySpread ? '' : '<span class="sub">không còn vị thế</span>') + '</td>';
 
-    html += '<td class="ta-r cell-num">' + (p.fees ? soGon(p.fees) : '—') + '</td>';
+    html += '<td class="ta-r cell-num">' + (p.refOrSellPrice ? soGon(p.refOrSellPrice) : '—') + '</td>';
+
+    html += '<td class="ta-r cell-num">' + (p.sellCost ? soGon(p.sellCost) : '—') + '</td>';
+
+    html += '<td class="ta-r cell-num ' + (coBan ? (chenhBan > 0 ? 'pos' : chenhBan < 0 ? 'neg' : 'muted') : 'muted') + '">' +
+      (coBan
+        ? dauTien(chenhBan) + '<span class="sub">' + dauTien(moiCpBan) + '/CP</span>'
+        : '—') + '</td>';
 
     html += '<td class="ta-r cell-num ' + (lai > 0 ? 'pos' : lai < 0 ? 'neg' : 'muted') + '"><b>' +
-      dauTien(lai) + ' ₫</b><span class="sub">' + (p.status === 'open' ? 'gồm kỳ vọng' : 'đã chốt') + '</span></td>';
+      dauTien(lai) + ' ₫</b><span class="sub">' +
+      (p.status === 'open' ? (p.theoKyVong ? 'gồm kỳ vọng' : 'theo giá hiện tại') : 'đã chốt') + '</span></td>';
 
     html += '<td class="ta-r cell-num ' + (p.roiPct > 0 ? 'pos' : p.roiPct < 0 ? 'neg' : 'muted') + '">' +
       phanTram(p.roiPct) + '</td>';
@@ -385,7 +579,7 @@
     html += '</tr>';
 
     if (moRong) {
-      html += '<tr class="detail-row"><td colspan="10">' + chiTietHTML(p) + '</td></tr>';
+      html += '<tr class="detail-row"><td colspan="12">' + chiTietHTML(p) + '</td></tr>';
     }
     return html;
   }
@@ -400,7 +594,10 @@
       var donVi = (r.action === 'Mua' || r.action === 'Bán') ? soGon(qty) + ' CP'
         : (r.action === 'Cổ tức' && qty > 0) ? soGon(qty) + ' CP' : '—';
       var gia = so(r.unit_price) ? soGon(r.unit_price) + ' ₫' : '—';
-      var phi = so(r.fee_amount) ? soGon(r.fee_amount) + ' ₫' : '—';
+      var phiSo = so(r.fee_amount);
+      var phi = phiSo
+        ? soGon(phiSo) + ' ₫' + (qty > 0 ? ' (' + soPhan(phiSo / qty) + ' ₫/CP)' : '')
+        : '—';
       var thanh = so(r.total_amount) ? soGon(r.total_amount) + ' ₫' : '—';
       return '<li>' +
         '<span class="tx-date">' + esc(ngayHien(r.tx_date)) + '</span>' +
@@ -416,19 +613,23 @@
   function renderTable(ds) {
     var tbody = $('#report-tbody');
     if (!ds.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="empty"><b>Chưa có mã cổ phiếu nào</b>Thử đổi bộ lọc hoặc khoảng ngày.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12" class="empty"><b>Chưa có mã cổ phiếu nào</b>Thử đổi bộ lọc hoặc khoảng ngày.</td></tr>';
       $('#report-total-spread').textContent = '0 ₫';
       $('#report-total-spread').className = 'ta-r mono';
+      $('#report-total-spread-sell').textContent = '0 ₫';
+      $('#report-total-spread-sell').className = 'ta-r mono';
       $('#report-count').textContent = '0 mã';
       return;
     }
 
     var tongChenh = 0;
+    var tongChenhBan = 0;
     ds.forEach(function (p) {
       var cur = curPrice(p);
       var giaHien = cur !== null ? cur : p.avgBuyPrice;
       var qty = p.status === 'open' ? p.holdingQty : p.sellQty;
-      tongChenh += (giaHien - p.avgBuyPrice) * qty;
+      tongChenh += chenhLechTicker(p, giaHien, qty);
+      tongChenhBan += chenhLechBanTicker(p);
     });
 
     tbody.innerHTML = ds.map(dongHTML).join('');
@@ -437,7 +638,11 @@
     el.textContent = dauTien(tongChenh) + ' ₫';
     el.className = 'ta-r mono ' + (tongChenh > 0 ? 'pos' : tongChenh < 0 ? 'neg' : '');
 
-    $('#report-count').textContent = ds.length + ' / ' + state.all.length + ' mã';
+    var elBan = $('#report-total-spread-sell');
+    elBan.textContent = dauTien(tongChenhBan) + ' ₫';
+    elBan.className = 'ta-r mono ' + (tongChenhBan > 0 ? 'pos' : tongChenhBan < 0 ? 'neg' : '');
+
+    $('#report-count').textContent = ds.length + ' / ' + state.all.length + ' mã/đợt';
   }
 
   function renderNote() {
@@ -599,8 +804,8 @@
     $('#report-tbody').addEventListener('click', function (e) {
       var nut = e.target.closest('[data-toggle-ticker]');
       if (nut) {
-        var ma = nut.dataset.toggleTicker;
-        state.expanded[ma] = !state.expanded[ma];
+        var khoa = nut.dataset.toggleTicker;
+        state.expanded[khoa] = !state.expanded[khoa];
         renderTatCa();
         return;
       }

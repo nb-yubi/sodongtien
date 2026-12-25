@@ -223,7 +223,7 @@ def dong_bo_chi_tieu(du: dict) -> None:
             "tx_date": du["tx_date"],
             "record_type": "income",
             "category": "Nạp tiền",
-            "tx_group": "Thu nhập",
+            "tx_group": "Nạp tiền",
             "title": "Rút tiền cho Chi tiêu",
             "payment_source": "Ví tiền mặt",
             "amount": du["amount"],

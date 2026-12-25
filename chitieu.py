@@ -258,7 +258,7 @@ def _dong_bo_rut_dau_tu() -> None:
                     "tx_date": w.get("tx_date") or dt.date.today().isoformat(),
                     "record_type": "income",
                     "category": "Nạp tiền",
-                    "tx_group": "Thu nhập",
+                    "tx_group": "Nạp tiền",
                     "title": "Rút tiền từ đầu tư · " + str(w.get("source") or ""),
                     "payment_source": "Ví tiền mặt",
                     "amount": w.get("amount") or 0,

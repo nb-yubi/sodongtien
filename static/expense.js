@@ -32,7 +32,10 @@
 
   // Các lựa chọn cũ vẫn lưu trong CSDL nhưng không còn trong biểu mẫu "Thêm khoản chi".
   var DANH_MUC_AN = ['Nạp tiền', 'Chuyển đầu tư'];
-  var NHOM_AN = ['Thu nhập', 'Đầu tư'];
+  var NHOM_NAP = 'Nạp tiền';
+  var NHOM_NAP_CU = 'Thu nhập';
+  var NHOM_AN_FORM = [NHOM_NAP, NHOM_NAP_CU, 'Đầu tư'];
+  var NHOM_AN_LOC = ['Đầu tư'];
   var NGUON_AN = ['Tiền rút từ đầu tư'];
   var DANH_MUC_RUT_NGUON = 'Rút tiền về Nguồn tiền';
   var NGUON_VI_TIEN_MAT = 'Ví tiền mặt';
@@ -123,6 +126,12 @@
     return String(r.tx_date || '').slice(0, 7).replace('-', '/');
   }
 
+  // Phân nhóm "Thu nhập" cũ được hiển thị và tra tìm theo tên nhóm mới "Nạp tiền".
+  function tenNhom(g) {
+    g = String(g || '').trim();
+    return g === NHOM_NAP_CU ? NHOM_NAP : g;
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -195,7 +204,7 @@
     }
 
     if (state.group !== 'all') {
-      ds = ds.filter(function (r) { return r.tx_group === state.group; });
+      ds = ds.filter(function (r) { return tenNhom(r.tx_group) === state.group; });
     }
 
     if (state.source !== 'all') {
@@ -258,7 +267,7 @@
 
     // 3 thẻ chi tiêu theo nguồn thanh toán + thẻ tổng của 3 nguồn đó.
     var nguonChi = [
-      { value: '#kpi-total-spent', meta: '#kpi-spent-meta', ten: 'Ví tiền mặt' },
+      { value: '#kpi-cash-spent', meta: '#kpi-cash-spent-meta', ten: 'Ví tiền mặt' },
       { value: '#kpi-bank-spent', meta: '#kpi-bank-spent-meta', ten: 'Tài khoản ngân hàng' },
       { value: '#kpi-card-spent', meta: '#kpi-card-spent-meta', ten: 'Thẻ tín dụng' }
     ];
@@ -372,7 +381,7 @@
       '<button class="icon-btn icon-btn--sm" type="button" data-huy-chi-tiet title="Đóng">×</button></div>' +
       '<div class="form-grid la-chi-tieu">' +
       o('Ngày giao dịch', ngayHien(r.tx_date), 'mono-input') +
-      o('Phân nhóm', r.tx_group) +
+      o('Phân nhóm', tenNhom(r.tx_group)) +
       o('Danh mục', r.category) +
       o('Nguồn tiền', r.payment_source) +
       o('Nội dung', r.title) +
@@ -388,7 +397,7 @@
 
     html += '<td class="cell-date">' + esc(ngayHien(r.tx_date)) + '</td>';
 
-    html += '<td><span class="group-pill" data-group="' + esc(r.tx_group) + '">' + esc(r.tx_group) + '</span></td>';
+    html += '<td><span class="group-pill" data-group="' + esc(tenNhom(r.tx_group)) + '">' + esc(tenNhom(r.tx_group)) + '</span></td>';
     html += '<td>' + badge(r) + '</td>';
     html += '<td class="cell-source">' + esc(r.payment_source) + '</td>';
 
@@ -496,8 +505,13 @@
       });
       return ds;
     };
-    var mangNhom = thuThap('tx_group', state.meta.nhom || []).filter(function (g) {
-      return NHOM_AN.indexOf(g) === -1;
+    var mangNhom = [];
+    thuThap('tx_group', state.meta.nhom || []).forEach(function (g) {
+      var ten = tenNhom(g);
+      if (ten && mangNhom.indexOf(ten) === -1) mangNhom.push(ten);
+    });
+    mangNhom = mangNhom.filter(function (g) {
+      return NHOM_AN_LOC.indexOf(g) === -1;
     });
     var mangNguon = thuThap('payment_source', state.meta.nguon_tien || []).filter(function (n) {
       return NGUON_AN.indexOf(n) === -1;
@@ -520,8 +534,8 @@
     }).map(function (c) {
       return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
     }).join('');
-    $('#ef-group').innerHTML = (state.meta.nhom || []).filter(function (g) {
-      return NHOM_AN.indexOf(g) === -1;
+    $('#ef-group').innerHTML = (state.meta.nhom || []).map(tenNhom).filter(function (g, i, ds) {
+      return g && NHOM_AN_FORM.indexOf(g) === -1 && ds.indexOf(g) === i;
     }).map(function (g) {
       return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
     }).join('');
@@ -604,12 +618,12 @@
       title: r.title,
       amount: r.amount,
       note: r.note || '',
-      tx_group: r.tx_group
-    }) : Object.assign({}, macDinh, { tx_group: nhomMacDinh[macDinh.category] || '' });
+      tx_group: tenNhom(r.tx_group)
+    }) : Object.assign({}, macDinh, { tx_group: tenNhom(nhomMacDinh[macDinh.category] || '') });
 
     if (r) {
       themOptionNeuThieu($('#ef-category'), r.category);
-      themOptionNeuThieu($('#ef-group'), r.tx_group);
+      themOptionNeuThieu($('#ef-group'), tenNhom(r.tx_group));
       themOptionNeuThieu($('#ef-source'), r.payment_source);
     }
 
@@ -617,7 +631,7 @@
     $('#ef-date').value = ngayHien(d.tx_date);
     if (fpNgay) fpNgay.setDate(d.tx_date ? ngayHien(d.tx_date) : null, false);
     $('#ef-category').value = d.category;
-    $('#ef-group').value = d.tx_group || nhomMacDinh[d.category] || '';
+    $('#ef-group').value = d.tx_group || tenNhom(nhomMacDinh[d.category] || '');
     $('#ef-source').value = d.payment_source;
     $('#ef-title').value = d.title;
     $('#ef-amount').value = d.amount === '' ? '' : dinhDangSo(Math.round(so(d.amount)), 0);
@@ -749,9 +763,11 @@
     }
 
     $('#ef-category').addEventListener('change', function () {
+      // Thêm mới: chọn danh mục không tự động chọn nhóm chi; chỉ đổi nhóm khi sửa giao dịch.
+      if (!state.editingId) return;
       var cat = this.value;
       var nhomMacDinh = state.meta.nhom_mac_dinh || {};
-      if (nhomMacDinh[cat]) $('#ef-group').value = nhomMacDinh[cat];
+      if (nhomMacDinh[cat]) $('#ef-group').value = tenNhom(nhomMacDinh[cat]);
     });
 
     // Tháng

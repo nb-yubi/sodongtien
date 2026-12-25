@@ -83,6 +83,7 @@
 /* --- KPI --- */
 /* 6 thẻ KPI (bố cục 6→3→2→1 cột dùng .kpi-grid.kpi-grid--6 của ledger.css) */
 .kpi__label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.kpi__label.kpi__label--error { color: var(--error); }
 .kpi__meta { white-space: normal; overflow: visible; text-overflow: clip; }
 .kpi__meta .pill { margin-top: 2px; }
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
@@ -259,7 +260,7 @@ table.ledger.expense-table { min-width: 900px; }
   color: var(--on-surface-variant);
   white-space: nowrap;
 }
-.group-pill[data-group="Thu nhập"] { background: var(--success-container); color: var(--on-success-container); }
+.group-pill[data-group="Nạp tiền"] { background: var(--success-container); color: var(--on-success-container); }
 .group-pill[data-group="Đầu tư"] { background: #eaf1f6; color: var(--primary); }
 
 .cell-source { font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; }
@@ -363,7 +364,6 @@ table.ledger.expense-table { min-width: 900px; }
 .page-embed .rail,
 .page-embed .rail-overlay,
 .page-embed .topbar,
-.page-embed .theme-pick,
 .page-embed #btn-back-so { display: none !important; }
 
 .page-embed .app { display: block; min-height: 0; }
