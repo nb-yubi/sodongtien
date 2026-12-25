@@ -151,7 +151,7 @@
   color: var(--cat-tm);
 }
 
-:root[data-theme="dark"] .group-pill[data-group="Thu nhập"] {
+:root[data-theme="dark"] .group-pill[data-group="Nạp tiền"] {
   background: var(--success-container);
   color: var(--on-success-container);
 }

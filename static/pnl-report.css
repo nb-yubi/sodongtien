@@ -217,16 +217,16 @@
 }
 
 /* --- Bảng báo cáo --- */
-.pnl-table {
-  min-width: 1130px;
+table.ledger.pnl-table {
+  min-width: 1020px;
   table-layout: fixed;
 }
-.pnl-table thead th,
-.pnl-table tbody td,
-.pnl-table tfoot td {
+table.ledger.pnl-table thead th,
+table.ledger.pnl-table tbody td,
+table.ledger.pnl-table tfoot td {
   box-sizing: border-box;
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .pnl-table thead th {
   height: 38px;
@@ -244,6 +244,12 @@
 }
 .pnl-table tbody td.ta-r {
   text-align: right;
+}
+
+.pnl-money-note {
+  margin-left: auto;
+  text-align: right;
+  color: var(--on-surface-variant);
 }
 
 .cell-ticker {
@@ -316,6 +322,8 @@
 .price-cell:hover { text-decoration: underline dotted; }
 
 .cell-num .sub { display: block; font-size: 10px; color: var(--on-surface-variant); }
+.cell-num .sub.pos { color: var(--success); }
+.cell-num .sub.neg { color: var(--error); }
 
 /* --- Dòng chi tiết mở rộng --- */
 .detail-row td { padding: 0 !important; background: var(--surface-low); border-bottom: 1px solid var(--outline-variant); }

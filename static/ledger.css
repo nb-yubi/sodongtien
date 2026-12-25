@@ -869,6 +869,13 @@ table.ledger.la-tiet-kiem #ledger-estimated-interest-col { width: 100px !importa
 table.ledger.la-tiet-kiem #ledger-actual-interest-col { width: 108px !important; }
 table.ledger.la-tiet-kiem #ledger-actions-col { width: 100px !important; }
 
+/* Bảng Cổ phiếu có 12 cột: chia đều bề rộng, căn chỉnh đều nhau, không cuộn ngang. */
+table.ledger.la-co-phieu { min-width: 1180px; table-layout: fixed; }
+table.ledger.la-co-phieu thead th,
+table.ledger.la-co-phieu tbody td { padding-left: 8px; padding-right: 8px; }
+table.ledger.la-co-phieu colgroup col { width: 8.3333% !important; }
+table.ledger.la-co-phieu tbody td.cell-action { text-align: center; vertical-align: middle; }
+
 table.ledger thead th {
   position: sticky;
   top: 0;
@@ -888,6 +895,7 @@ table.ledger thead th {
 
 /* Tiêu đề các cột số căn phải trùng với dữ liệu bên dưới (đè rule text-align: left ở trên). */
 table.ledger thead th.ta-r { text-align: right; }
+table.ledger thead th.ta-c { text-align: center; }
 
 table.ledger tbody td {
   padding: 8px 10px;
@@ -1044,6 +1052,13 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
   font-size: 12px;
   color: var(--on-surface-variant);
   flex-wrap: wrap;
+}
+
+#goi-y-gia {
+  margin-left: auto;
+  text-align: right;
+  white-space: pre-line;
+  line-height: 1.55;
 }
 
 .empty {

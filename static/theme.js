@@ -23,6 +23,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('.theme-select'), function (o) {
       o.addEventListener('change', function () { apDung(o.value); });
     });
+    window.addEventListener('storage', function (e) {
+      if (e.key !== KHOA) return;
+      apDung(e.newValue === 'toi' ? 'toi' : 'sang');
+    });
     apDung(GOC.getAttribute('data-theme') === 'dark' ? 'toi' : 'sang');
   }
 

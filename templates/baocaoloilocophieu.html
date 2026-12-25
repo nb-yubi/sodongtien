@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}?v=202612251145">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -39,6 +39,17 @@
     <path d="M18.09 10.37A6 6 0 1 1 10.34 18"/>
     <path d="M7 6h1v4"/>
     <path d="m16.71 13.88.7.71-2.82 2.82"/>
+  </symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24">
+    <line x1="3" x2="21" y1="22" y2="22"/>
+    <line x1="6" x2="6" y1="18" y2="11"/>
+    <line x1="10" x2="10" y1="18" y2="11"/>
+    <line x1="14" x2="14" y1="18" y2="11"/>
+    <line x1="18" x2="18" y1="18" y2="11"/>
+    <polygon points="12 2 20 7 4 7 12 2"/>
+  </symbol>
+  <symbol id="i-in" viewBox="0 0 24 24">
+    <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
   </symbol>
   <symbol id="i-back" viewBox="0 0 24 24">
     <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
@@ -78,6 +89,7 @@
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
           <a class="rail__item is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
           <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
         </div>
       </div>
@@ -130,39 +142,61 @@
         </div>
       </div>
 
-      <!-- 4 thẻ KPI -->
-      <section class="kpi-grid">
-        <article class="kpi kpi--primary">
+      <!-- 6 thẻ KPI (giống kênh Cổ phiếu) -->
+      <section class="kpi-grid kpi-grid--6" id="pnl-kpi-grid">
+        <article class="kpi kpi--primary" data-pnl-kpi="1"
+          title="Số tiền thực tế đã bỏ ra cho cổ phiếu đang giữ. Tính theo giá vốn bình quân gia quyền đã gồm phí mua, nhân số lượng còn giữ.">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng vốn đã mua</div>
+            <div class="kpi__label">Tổng vốn đầu tư</div>
+            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-bank"></use></svg></span>
+          </div>
+          <div class="kpi__value" id="kpi-invested-capital">0 ₫</div>
+          <div class="kpi__meta" id="kpi-invested-capital-meta">Giá vốn BQ (gồm phí mua) × SL đang giữ</div>
+        </article>
+        <article class="kpi" data-pnl-kpi="2"
+          title="Tổng giá trị thị trường hiện tại của các cổ phiếu đang nắm giữ.">
+          <div class="kpi__head">
+            <div class="kpi__label">Giá trị thị trường</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-buy-cost">0 ₫</div>
-          <div class="kpi__meta" id="kpi-buy-cost-meta">Chưa có lệnh mua</div>
+          <div class="kpi__value" id="kpi-market-value">0 ₫</div>
+          <div class="kpi__meta" id="kpi-market-value-meta">Giá hiện tại × SL đang giữ</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-pnl-kpi="3"
+          title="Lãi hoặc lỗ chưa chốt trên các cổ phiếu đang giữ: Giá trị thị trường trừ Tổng vốn đầu tư.">
           <div class="kpi__head">
-            <div class="kpi__label">Lãi / Lỗ đã chốt</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
+            <div class="kpi__label">Lãi/Lỗ chưa chốt</div>
+            <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-realized">0 ₫</div>
-          <div class="kpi__meta" id="kpi-realized-meta">Cổ tức &amp; lệnh bán</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-unrealized">0 ₫</div>
+          <div class="kpi__meta" id="kpi-unrealized-meta">Giá trị thị trường − Tổng vốn đầu tư</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-pnl-kpi="4"
+          title="Lãi hoặc lỗ thực tế từ các lệnh bán, sau khi trừ giá vốn và phí giao dịch.">
           <div class="kpi__head">
-            <div class="kpi__label">Kỳ vọng đang nắm giữ</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-target"></use></svg></span>
+            <div class="kpi__label">Lãi/Lỗ đã chốt</div>
+            <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-in"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-target">0 ₫</div>
-          <div class="kpi__meta" id="kpi-target-meta">Theo giá bán mục tiêu</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-realized">0 ₫</div>
+          <div class="kpi__meta" id="kpi-realized-meta">Σ (tiền bán − giá vốn − phí)</div>
         </article>
-        <article class="kpi">
+        <article class="kpi" data-pnl-kpi="5"
+          title="Tổng lãi/lỗ toàn danh mục: Lãi/Lỗ chưa chốt cộng Lãi/Lỗ đã chốt.">
           <div class="kpi__head">
-            <div class="kpi__label">Tổng phí &amp; thuế</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
+            <div class="kpi__label">Tổng lãi/lỗ</div>
+            <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
           </div>
-          <div class="kpi__value" id="kpi-fees">0 ₫</div>
-          <div class="kpi__meta" id="kpi-fees-meta">Toàn bộ lệnh cổ phiếu</div>
+          <div class="kpi__value kpi__value--pos" id="kpi-total-pnl">0 ₫</div>
+          <div class="kpi__meta" id="kpi-total-pnl-meta">Chưa chốt + Đã chốt</div>
+        </article>
+        <article class="kpi" data-pnl-kpi="6"
+          title="Số tiền mặt riêng của kênh Cổ phiếu chưa đầu tư.">
+          <div class="kpi__head">
+            <div class="kpi__label">Tiền mặt</div>
+            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
+          </div>
+          <div class="kpi__value" id="kpi-cash">0 ₫</div>
+          <div class="kpi__meta" id="kpi-cash-meta">Số tiền chưa đầu tư</div>
         </article>
       </section>
 
@@ -219,6 +253,7 @@
               <option value="">Mọi hành động</option>
             </select>
             <select id="report-sort" aria-label="Sắp xếp báo cáo">
+              <option value="recent-desc">Mới cập nhật nhất</option>
               <option value="pnl-desc">Lời cao nhất trước</option>
               <option value="pnl-asc">Lỗ / Thấp nhất trước</option>
               <option value="cost-desc">Vốn đầu tư lớn nhất</option>
@@ -240,16 +275,18 @@
         <div class="table-wrap">
           <table class="ledger pnl-table" id="report-table">
             <colgroup>
-              <col style="width:124px">
-              <col style="width:96px">
-              <col style="width:104px">
-              <col style="width:108px">
-              <col style="width:132px">
-              <col style="width:108px">
-              <col style="width:142px">
-              <col style="width:100px">
-              <col style="width:128px">
-              <col style="width:88px">
+              <col style="width:7.7%">
+              <col style="width:8%">
+              <col style="width:9.7%">
+              <col style="width:7.5%">
+              <col style="width:8%">
+              <col style="width:8.5%">
+              <col style="width:8.5%">
+              <col style="width:7.9%">
+              <col style="width:8.7%">
+              <col style="width:8.7%">
+              <col style="width:9.2%">
+              <col style="width:7.6%">
             </colgroup>
             <thead>
               <tr>
@@ -258,9 +295,11 @@
                 <th class="ta-r">SL mua / bán</th>
                 <th class="ta-r">Giá vốn TB</th>
                 <th class="ta-r">Giá hiện tại</th>
-                <th class="ta-r">Giá bán / MT</th>
-                <th class="ta-r">Tổng chênh lệch</th>
-                <th class="ta-r">Phí &amp; Thuế</th>
+                <th class="ta-r">TỔNG TIỀN MUA</th>
+                <th class="ta-r">TỔNG C.LỆCH<br>(MUA)</th>
+                <th class="ta-r">Giá bán TB</th>
+                <th class="ta-r">TỔNG TIỀN BÁN</th>
+                <th class="ta-r">TỔNG C.LỆCH<br>(BÁN)</th>
                 <th class="ta-r">Lời / Lỗ ròng</th>
                 <th class="ta-r">Hiệu suất</th>
               </tr>
@@ -270,7 +309,10 @@
               <tr class="total-row">
                 <td colspan="6">Tổng chênh lệch các mã đang lọc</td>
                 <td class="ta-r mono" id="report-total-spread">0 ₫</td>
-                <td colspan="3"></td>
+                <td></td>
+                <td></td>
+                <td class="ta-r mono" id="report-total-spread-sell">0 ₫</td>
+                <td colspan="2"></td>
               </tr>
             </tfoot>
           </table>
@@ -278,6 +320,7 @@
         <div class="table-foot">
           <span id="report-count">0 mã</span>
           <span class="muted" id="report-price-note" hidden></span>
+          <span class="pnl-money-note" id="report-money-note">TỔNG TIỀN MUA: đã GỒM PHÍ · TỔNG TIỀN BÁN: đã TRỪ PHÍ VÀ THUẾ</span>
         </div>
       </section>
 
@@ -292,8 +335,8 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='pnl-report.js') }}"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
-<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612251230"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

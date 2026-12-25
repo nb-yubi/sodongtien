@@ -1,0 +1,186 @@
+/* ==========================================================================
+   File: static/bc_banggia.css
+   Màn hình Bảng Giá Cổ Phiếu — bc_banggia.py / templates/bc_banggia.html
+   Kế thừa token & component nền từ ledger.css + theme.css
+   ========================================================================== */
+
+/* --- Điều hướng đang chọn --- */
+.rail__link.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.rail__link.is-active:hover { background: var(--primary-container); color: var(--on-primary); }
+.rail__link.is-active span { opacity: 0.85; }
+
+/* --- Ghi chú nguồn giá ở rail --- */
+.bc-source-note {
+  margin-top: auto;
+  padding: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r);
+  background: var(--surface-low);
+}
+.bc-source-note p {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.bc-source-note p:last-child { margin-bottom: 0; }
+.bc-source-note b { color: var(--on-surface); font-weight: 600; }
+
+/* --- Tầng tìm kiếm --- */
+.bc-panel--search .toolbar {
+  border-bottom: 0;
+  padding: 10px 16px;
+}
+.bc-panel--search .search {
+  flex: 1 1 320px;
+  max-width: 560px;
+}
+.bc-search-hint {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* --- Tầng thao tác --- */
+.bc-add-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 220px;
+  flex-wrap: wrap;
+}
+
+.bc-add-input {
+  flex: 0 1 200px;
+  width: 200px;
+  height: 34px;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--on-surface);
+  background: var(--surface-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--r-sm);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.bc-add-input::placeholder {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--on-surface-variant);
+}
+
+.bc-add-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 50, 75, 0.12);
+}
+
+/* --- Bảng giá --- */
+table.ledger.bc-price-table {
+  min-width: 980px;
+  table-layout: fixed;
+}
+
+table.ledger.bc-price-table thead th,
+table.ledger.bc-price-table tbody td {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+table.ledger.bc-price-table thead th {
+  white-space: normal;
+  line-height: 15px;
+  vertical-align: bottom;
+}
+
+table.ledger.bc-price-table tbody td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  vertical-align: middle;
+}
+
+table.ledger.bc-price-table tbody td.bc-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+table.ledger.bc-price-table .bc-ticker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+table.ledger.bc-price-table .bc-current {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+table.ledger.bc-price-table .bc-price-date {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+table.ledger.bc-price-table .bc-row-note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+  white-space: normal;
+}
+
+table.ledger.bc-price-table .bc-row-note--loi { color: var(--error); }
+
+/* Giá mua TB so với giá hiện tại: cao hơn = đỏ, thấp hơn = xanh lá */
+table.ledger.bc-price-table td.bc-avg-buy--cao {
+  color: var(--error);
+  font-weight: 700;
+}
+
+table.ledger.bc-price-table td.bc-avg-buy--thap {
+  color: var(--success);
+  font-weight: 700;
+}
+
+table.ledger.bc-price-table td.bc-col-action {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.bc-price-note {
+  margin-left: auto;
+  text-align: right;
+  color: var(--on-surface-variant);
+}
+
+.bc-price-table .empty { text-align: center; padding: 28px 16px; }
+
+/* --- Responsive --- */
+@media (max-width: 720px) {
+  .bc-search-hint { display: none; }
+  .bc-add-form { flex: 1 1 100%; }
+  .bc-add-input { flex: 1 1 140px; width: auto; }
+  .bc-price-note { text-align: left; margin-left: 0; }
+}
