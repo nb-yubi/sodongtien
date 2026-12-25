@@ -45,6 +45,18 @@
     var body = app ? app.querySelector('.body') : null;
     if (!app || !body) return;
 
+    function datFocusBaoCao(nut) {
+      var rail = nut.closest('.rail') || document;
+      var dsDangChon = rail.querySelectorAll('.is-active, [aria-current="page"]');
+      Array.prototype.slice.call(dsDangChon).forEach(function (x) {
+        if (x === nut || x.hasAttribute('data-flow-filter')) return;
+        x.classList.remove('is-active');
+        x.removeAttribute('aria-current');
+      });
+      nut.classList.add('is-active');
+      nut.setAttribute('aria-current', 'page');
+    }
+
     function hienKhung() {
       var cu = app.querySelector('.report-inline-view');
       if (cu) cu.remove();
@@ -73,6 +85,7 @@
       frame.src = src;
       body.hidden = true;
       body.style.display = 'none';
+      datFocusBaoCao(nut);
 
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }
     }
@@ -90,6 +103,7 @@
             : !!document.querySelector('script[src*="cashflow.js"]');
           if (trenTrang) {
             hienKhung();
+            datFocusBaoCao(nut);
             return;
           }
         }

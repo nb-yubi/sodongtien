@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612231010">
-<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612232130">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v=202612232031">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
 </script>
@@ -100,6 +100,7 @@
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
           <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
 
         </div>
@@ -170,14 +171,6 @@
         </article>
         <article class="kpi">
           <div class="kpi__head">
-            <div class="kpi__label">CHI TIÊU TIỀN MẶT</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
-          </div>
-          <div class="kpi__value" id="kpi-cash-spent">0 ₫</div>
-          <div class="kpi__meta" id="kpi-cash-spent-meta">Chưa có khoản chi</div>
-        </article>
-        <article class="kpi kpi--primary">
-          <div class="kpi__head">
             <div class="kpi__label">TIỀN MẶT CÒN LẠI</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
@@ -185,7 +178,15 @@
         </article>
         <article class="kpi">
           <div class="kpi__head">
-            <div class="kpi__label">CHI TIÊU TK NGÂN HÀNG</div>
+            <div class="kpi__label kpi__label--error">CHI TIÊU TIỀN MẶT</div>
+            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
+          </div>
+          <div class="kpi__value" id="kpi-cash-spent">0 ₫</div>
+          <div class="kpi__meta" id="kpi-cash-spent-meta">Chưa có khoản chi</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi__head">
+            <div class="kpi__label kpi__label--error">CHI TIÊU TK NGÂN HÀNG</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-bank"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-bank-spent">0 ₫</div>
@@ -193,7 +194,7 @@
         </article>
         <article class="kpi">
           <div class="kpi__head">
-            <div class="kpi__label">CHI TIÊU THẺ TÍN DỤNG</div>
+            <div class="kpi__label kpi__label--error">CHI TIÊU THẺ TÍN DỤNG</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-card"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-card-spent">0 ₫</div>
@@ -378,8 +379,8 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='expense.js') }}?v=202612231114"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
-<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script src="{{ url_for('static', filename='expense.js') }}?v=202612232122"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

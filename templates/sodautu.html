@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612192204">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612241503">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -111,9 +111,6 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-thu-chi" data-rail-children>
-          <button class="rail__item" type="button" data-cat="Tiền mặt">
-            <span>Tiền mặt</span><span class="rail__count" data-count="Tiền mặt">0</span>
-          </button>
           <button class="rail__item" type="button" data-view="nguon-tien">
             <span>Nguồn tiền</span>
           </button>
@@ -133,6 +130,7 @@
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
           <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
 
         </div>
@@ -304,9 +302,13 @@
               <col style="width:92px">
               <col id="ledger-category-col" style="width:120px">
               <col>
+              <col id="ledger-action-type-col" style="width:96px; display:none">
               <col id="ledger-due-date-col" style="width:98px; display:none">
               <col id="ledger-settlement-date-col" style="width:98px; display:none">
               <col id="ledger-status-col" style="width:104px; display:none">
+              <col id="ledger-quantity-col" style="width:86px; display:none">
+              <col id="ledger-fee-col" style="width:88px; display:none">
+              <col id="ledger-price-col" style="width:76px; display:none">
               <col id="ledger-previous-price-col" style="width:110px; display:none">
               <col id="ledger-current-price-col" style="width:110px">
               <col id="ledger-difference-col" style="width:120px">
@@ -321,10 +323,14 @@
               <tr>
                 <th>Ngày</th>
                 <th id="ledger-category-header">Loại đầu tư</th>
-                <th>Tài sản &amp; chi tiết</th>
+                <th id="ledger-asset-header">Tài sản &amp; chi tiết</th>
+                <th class="ta-c" id="ledger-action-type-header" style="display:none">Hành động</th>
                 <th id="ledger-due-date-header" style="display:none">Ngày đáo hạn</th>
                 <th id="ledger-settlement-date-header" style="display:none">Ngày tất toán</th>
                 <th id="ledger-status-header" style="display:none">Trạng thái</th>
+                <th class="ta-r" id="ledger-quantity-header" style="display:none">Khối lượng</th>
+                <th class="ta-r" id="ledger-fee-header" style="display:none">Phí</th>
+                <th class="ta-r" id="ledger-price-header" style="display:none">Giá</th>
                 <th class="ta-r" id="ledger-previous-price-header" style="display:none">Giá hôm qua</th>
                 <th class="ta-r" id="ledger-current-price-header">Giá hiện tại</th>
                 <th class="ta-r" id="ledger-difference-header">Chênh lệch</th>
@@ -390,8 +396,8 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='ledger.js') }}?v=202612231144"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}"></script>
-<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script src="{{ url_for('static', filename='ledger.js') }}?v=202612242141"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bảng Giá Cổ Phiếu — Sổ Đầu Tư</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='bc_banggia.css') }}?v=202612251450">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<script>
+  try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
+</script>
+</head>
+<body{% if embed %} class="page-embed"{% endif %}>
+
+<!-- Bộ icon dùng chung -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-theme" viewBox="0 0 24 24">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+  </symbol>
+  <symbol id="i-back" viewBox="0 0 24 24">
+    <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24">
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4h8v2"/>
+  </symbol>
+  <symbol id="i-trending" viewBox="0 0 24 24">
+    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+    <polyline points="16 7 22 7 22 13"/>
+  </symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ============ THANH ĐIỀU HƯỚNG TRÁI ============ -->
+  <aside class="rail" id="category-rail" aria-label="Điều hướng bảng giá">
+    <div class="rail__head">
+      <span class="rail__mark" aria-hidden="true">SĐ</span>
+      <div>
+        <div class="rail__name">Sổ Đầu Tư</div>
+        <div class="rail__sub">Bảng giá cổ phiếu</div>
+      </div>
+      <button class="rail__close" id="rail-close" type="button" aria-label="Đóng thanh điều hướng">×</button>
+    </div>
+
+    <nav class="rail__group">
+      <div class="rail__label">Màn hình</div>
+      <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
+      <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP <span aria-hidden="true">→</span></a>
+      <a class="rail__link" href="{{ url_for('cash.trang_chu') }}">Quản lý dòng tiền <span aria-hidden="true">→</span></a>
+      <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
+    </nav>
+
+    <nav class="rail__group" aria-label="Báo cáo">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-bao-cao">
+          <span class="rail__label">Báo cáo</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
+          <a class="rail__item is-active" href="{{ url_for('bc_banggia.trang_chu') }}" aria-current="page"><span>Bảng giá</span></a>
+          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="bc-source-note">
+      <div class="rail__label">Nguồn giá</div>
+      <p><b>Lịch sử:</b> VNDirect (giá high / close theo phiên)</p>
+      <p><b>Hiện tại:</b> SSI iBoard, dự phòng VNDirect</p>
+    </div>
+  </aside>
+  <div class="rail-overlay" id="rail-overlay"></div>
+
+  <!-- ============ VÙNG LÀM VIỆC ============ -->
+  <div class="body">
+
+    <header class="topbar">
+      <button class="topbar__toggle" id="mobile-rail-toggle" type="button" aria-label="Mở thanh điều hướng">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar__brand">
+        <span class="topbar__mark" aria-hidden="true">SĐ</span>
+        <span>Bảng giá cổ phiếu</span>
+      </div>
+      <div class="topbar__spacer"></div>
+      <span class="topbar__date mono" id="hom-nay"></span>
+    </header>
+
+    <main class="main">
+
+      <div class="page-head">
+        <div>
+          <h1>Bảng giá cổ phiếu</h1>
+          <p class="page-sub">Giá cao nhất 1–6 tháng gần nhất, giá trung bình 6 tháng và giá hiện tại theo từng mã.</p>
+        </div>
+        <div class="page-head__actions">
+          <label class="theme-pick" title="Chọn màu giao diện">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-theme"></use></svg>
+            <select class="theme-select" aria-label="Màu giao diện">
+              <option value="sang">Sáng</option>
+              <option value="toi">Tối</option>
+            </select>
+          </label>
+          <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
+          </a>
+        </div>
+      </div>
+
+      <!-- Tầng tìm kiếm -->
+      <section class="panel bc-panel bc-panel--search" aria-label="Tìm kiếm mã cổ phiếu">
+        <div class="toolbar">
+          <div class="search">
+            <span class="search__icon" aria-hidden="true">⌕</span>
+            <input type="search" id="price-search" placeholder="Tìm theo mã cổ phiếu (TCB, HCM, FPT…)" autocomplete="off" aria-label="Tìm theo mã cổ phiếu">
+          </div>
+          <span class="bc-search-hint muted">Lọc nhanh các mã đang hiển thị trong bảng</span>
+        </div>
+      </section>
+
+      <!-- Tầng thao tác -->
+      <section class="panel bc-panel" aria-label="Bảng giá cổ phiếu">
+        <div class="toolbar">
+          <form class="bc-add-form" id="price-add-form" autocomplete="off">
+            <input type="text" id="price-add-input" class="bc-add-input" placeholder="Nhập mã CP (VD: FPT)" maxlength="12" aria-label="Nhập mã cổ phiếu cần thêm" spellcheck="false">
+            <button class="btn btn--primary btn--sm" type="submit" id="price-add-btn">Thêm mã</button>
+          </form>
+          <div class="filters">
+            <button class="btn btn--ghost btn--sm" type="button" id="price-refresh-btn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>Làm mới giá
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger bc-price-table" id="price-table">
+            <colgroup>
+              <col style="width:7%">
+              <col style="width:10%">
+              <col style="width:9.5%">
+              <col style="width:9.5%">
+              <col style="width:9.5%">
+              <col style="width:9.5%">
+              <col style="width:9.5%">
+              <col style="width:9.5%">
+              <col style="width:10.2%">
+              <col style="width:10.2%">
+              <col style="width:5.6%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Mã CP</th>
+                <th class="ta-r">Giá mua<br>trung bình</th>
+                <th class="ta-r">Cao nhất<br>6 tháng</th>
+                <th class="ta-r">Cao nhất<br>5 tháng</th>
+                <th class="ta-r">Cao nhất<br>4 tháng</th>
+                <th class="ta-r">Cao nhất<br>3 tháng</th>
+                <th class="ta-r">Cao nhất<br>2 tháng</th>
+                <th class="ta-r">Cao nhất<br>1 tháng</th>
+                <th class="ta-r">Giá TB<br>6 tháng</th>
+                <th class="ta-r">Giá<br>hiện tại</th>
+                <th class="ta-c">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="price-tbody">
+              <tr><td colspan="11" class="empty"><b>Đang tải dữ liệu…</b>Đang lấy danh sách mã và giá cổ phiếu.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="price-count">0 mã</span>
+          <span class="bc-price-note" id="price-note">Cao nhất = giá high cao nhất trong N tháng gần nhất · Giá TB 6 tháng = bình quân giá đóng cửa 6 tháng · Giá mua TB = bình quân giá mua phần cổ phiếu đang nắm giữ</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script>
+  window.BC_BANG_GIA_GOC = "{{ url_for('bc_banggia.trang_chu') }}";
+</script>
+<script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612251450"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
+</body>
+</html>
