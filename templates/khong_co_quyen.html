@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sổ Đầu Tư</title>
+<title>Không có quyền — Sổ Đầu Tư</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,6 @@
 </head>
 <body>
 <div class="shell">
-
   <header class="topbar">
     <div class="topbar__brand">
       <span class="topbar__mark" aria-hidden="true">SĐ</span>
@@ -32,39 +31,19 @@
       </select>
     </label>
     <div class="user-chip">
-      <span class="user-chip__name">{{ user }}</span>
+      <span class="user-chip__name">{{ nguoi_dung_ten }}</span>
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="btn btn--ghost" type="submit">Đăng xuất</button>
       </form>
     </div>
   </header>
-
   <main class="workspace">
-    <span class="badge">Đã đăng nhập</span>
-    <h1>Xin chào, {{ user }}</h1>
-    <p class="workspace__lead">Đây là màn hình tạm sau khi đăng nhập thành công bằng bảng login.</p>
-
-    <p>
-      <a class="btn btn--primary" href="{{ url_for('sodautu.trang_chu') }}">Mở Sổ đầu tư — Quản lý danh mục</a>
-    </p>
-
-    <div class="grid-3">
-      <section class="card">
-        <h2 class="card__title">Cổ phiếu</h2>
-        <p class="card__text">Sẽ hiển thị danh mục và lãi/lỗ theo mã.</p>
-      </section>
-      <section class="card">
-        <h2 class="card__title">Tiết kiệm</h2>
-        <p class="card__text">Sẽ hiển thị các khoản gửi và ngày đáo hạn.</p>
-      </section>
-      <section class="card">
-        <h2 class="card__title">Tự động sinh lời</h2>
-        <p class="card__text">Sẽ hiển thị số dư và lợi suất tích lũy.</p>
-      </section>
-    </div>
+    <span class="badge">Không đủ quyền</span>
+    <h1>Bạn chưa được cấp quyền truy cập màn hình này</h1>
+    <p class="workspace__lead">Tài khoản <b>{{ nguoi_dung_ten }}</b> chưa có quyền với chức năng này. Vui lòng liên hệ quản trị viên để được cấp quyền trong mục <b>Phân quyền người dùng</b>.</p>
+    <p><a class="btn btn--primary" href="{{ url_for('root') }}">Về trang chủ</a></p>
   </main>
-
 </div>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

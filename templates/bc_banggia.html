@@ -51,12 +51,28 @@
       <button class="rail__close" id="rail-close" type="button" aria-label="Đóng thanh điều hướng">×</button>
     </div>
 
+    <div class="rail__user" aria-label="Tài khoản đang đăng nhập">
+      <span class="rail__user-name" title="{{ nguoi_dung_ten }}">
+        <span class="rail__user-mark" aria-hidden="true">{{ (nguoi_dung_ten or '?')[:1]|upper }}</span>
+        <span class="rail__user-text">{{ nguoi_dung_ten }}</span>
+      </span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="rail__logout" type="submit" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
+      </form>
+    </div>
+
+    {% set q_so = quyen.get('investment-ledger', {}) %}
+    {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
+      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
+      {% endif %}
       <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP <span aria-hidden="true">→</span></a>
-      <a class="rail__link" href="{{ url_for('cash.trang_chu') }}">Quản lý dòng tiền <span aria-hidden="true">→</span></a>
+      {% if q_chi.get('can_see_menu') and q_chi.get('can_view') %}
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
+      {% endif %}
     </nav>
 
     <nav class="rail__group" aria-label="Báo cáo">
@@ -68,10 +84,24 @@
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
           <a class="rail__item is-active" href="{{ url_for('bc_banggia.trang_chu') }}" aria-current="page"><span>Bảng giá</span></a>
-          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
         </div>
       </div>
     </nav>
+
+    {% set q_phan_quyen = quyen.get('user-permissions', {}) %}
+    {% if q_phan_quyen.get('can_see_menu') and q_phan_quyen.get('can_view') %}
+    <nav class="rail__group" aria-label="Dữ liệu hệ thống">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-du-lieu-he-thong">
+          <span class="rail__label">DỮ LIỆU HỆ THỐNG</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>PHÂN QUYỀN HỆ THỐNG</span></a>
+        </div>
+      </div>
+    </nav>
+    {% endif %}
 
     <div class="bc-source-note">
       <div class="rail__label">Nguồn giá</div>
@@ -111,7 +141,7 @@
               <option value="toi">Tối</option>
             </select>
           </label>
-          <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
+          <a class="btn btn--ghost bc-back-btn" href="{{ url_for('sodautu.trang_chu') }}">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
           </a>
         </div>
@@ -191,9 +221,10 @@
 
 <script>
   window.BC_BANG_GIA_GOC = "{{ url_for('bc_banggia.trang_chu') }}";
+  window.BC_QUYEN = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612251450"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612260030"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612260220"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

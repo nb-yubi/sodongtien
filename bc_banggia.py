@@ -20,6 +20,7 @@ import time
 import requests
 from flask import Blueprint, jsonify, render_template, request
 
+import phanquyen
 from db_connection import supabase
 
 bp = Blueprint("bc_banggia", __name__)
@@ -74,12 +75,13 @@ def _lui_thang(d: dt.date, so_thang: int) -> dt.date:
 # --------------------------------------------------------------------------
 def _doc_giao_dich_co_phieu() -> list[dict]:
     """Toàn bộ giao dịch kênh Cổ phiếu trong sổ (để lấy mã + giá mua TB)."""
-    res = (
-        supabase.table(BANG_GIAO_DICH)
-        .select("asset,action,quantity,unit_price,total_amount,tx_date,created_at")
-        .eq("category", KENH)
-        .execute()
+    q = phanquyen.loc_chu(
+        supabase.table(BANG_GIAO_DICH).select(
+            "asset,action,quantity,unit_price,total_amount,tx_date,created_at"
+        ),
+        BANG_GIAO_DICH,
     )
+    res = q.eq("category", KENH).execute()
     return res.data or []
 
 
@@ -313,6 +315,7 @@ def _lay_nhieu_ma(ds: list[str], lam_moi: bool = False) -> list[dict]:
 # Routes
 # --------------------------------------------------------------------------
 @bp.route("/")
+@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
 def trang_chu():
     return render_template(
         "bc_banggia.html", embed=request.args.get("embed") == "1"
@@ -320,6 +323,7 @@ def trang_chu():
 
 
 @bp.route("/api/data")
+@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
 def api_data():
     try:
         mac, gia_mua_tb = _doc_du_lieu_mac_dinh()
@@ -337,6 +341,7 @@ def api_data():
 
 
 @bp.route("/api/tinh-gia", methods=["POST"])
+@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
 def api_tinh_gia():
     try:
         d = request.get_json(silent=True) or {}

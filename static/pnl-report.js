@@ -687,7 +687,11 @@
   }
 
   /* -------------------------------- Hành vi -------------------------------- */
+  var PNL_QUYEN = window.PNL_QUYEN || {};
+  function coQuyen(cot) { return !!PNL_QUYEN[cot]; }
+
   function lamMoiGia() {
+    if (!coQuyen('can_edit')) return;
     var nut = $('#refresh-prices-btn');
     nut.disabled = true;
     nut.textContent = 'Đang lấy giá…';
@@ -713,6 +717,7 @@
   }
 
   function suaGiaTaiCho(span) {
+    if (!coQuyen('can_edit')) return;
     var ma = span.dataset.gia;
     var p = state.prices[ma] || {};
     var cu = p.current_price ? dinhDangSo(Math.round(p.current_price), 0) : '';
@@ -799,7 +804,11 @@
       renderTatCa();
     });
 
-    $('#refresh-prices-btn').addEventListener('click', lamMoiGia);
+    var nutGia = $('#refresh-prices-btn');
+    if (nutGia) {
+      nutGia.hidden = !coQuyen('can_edit');
+      nutGia.addEventListener('click', lamMoiGia);
+    }
 
     $('#report-tbody').addEventListener('click', function (e) {
       var nut = e.target.closest('[data-toggle-ticker]');

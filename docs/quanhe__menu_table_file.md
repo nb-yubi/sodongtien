@@ -18,7 +18,7 @@
 | Tệp | Vai trò |
 |---|---|
 | `app.py` | Đăng ký blueprint: `/sodautu`, `/sodautu/chi-tieu`, `/sodautu/dong-tien`; chặn truy cập `/sodautu*` khi chưa đăng nhập; tắt cache cho template/static. |
-| `auth.py`, `templates/login.html`, `db/bao_mat_dang_nhap.sql` | Đăng nhập, phiên làm việc; dùng bảng `login` (ngoài phạm vi 4 menu). |
+| `auth.py`, `templates/login.html`, `db/bao_mat_dang_nhap.sql` | Đăng nhập, phiên làm việc; dùng bảng `users` (ngoài phạm vi 4 menu). |
 | `db_connection.py` | Tạo kết nối Supabase dùng chung cho các blueprint. |
 | `static/ledger.css` | CSS nền của Sổ đầu tư, Nguồn tiền và Chi tiêu. |
 | `static/theme.js`, `static/theme.css` | Chuyển giao diện Sáng/Tối, lưu `localStorage['giao-dien']`, đồng bộ giữa trang cha và iframe. |
@@ -195,7 +195,7 @@
 | `expense_reference_data` | Không | Không | Có (đọc `fund_source`, `withdraw_purpose`) | Có (đọc) | Danh mục dùng chung cho Nguồn tiền và Chi tiêu. |
 | `expense_monthly_budgets` | Không | Không | Không | Có (API cũ) | UI hiện không dùng để tính ngân sách. |
 | `cross_ledger_sync_dismissals` | Không | Không | Có tham chiếu dự phòng | Có (đọc/ghi) | Chống tạo lại bản ghi đồng bộ đã xóa. |
-| `login` | Gián tiếp | Gián tiếp | Gián tiếp | Gián tiếp | Đăng nhập/phiên (`app.py`, `auth.py`), ngoài phạm vi 4 menu. |
+| `users` | Gián tiếp | Gián tiếp | Gián tiếp | Gián tiếp | Đăng nhập/phiên (`app.py`, `auth.py`): cột `username`, `password_hash`, `status`, `last_login_at`; ngoài phạm vi 4 menu. |
 
 ### View định nghĩa trong SQL nhưng chưa được mã truy vấn trực tiếp
 
@@ -214,7 +214,7 @@
 | `db/them_cot_due_date.sql` | Thêm cột `investment_transactions.due_date`. |
 | `db/them_cot_settlement_status.sql` | Thêm cột `investment_transactions.settlement_status`. |
 | `db/them_cot_settlement_date.sql` | Thêm cột `investment_transactions.settlement_date`. |
-| `db/bao_mat_dang_nhap.sql` | Liên quan bảng `login` và bảo mật đăng nhập (không thuộc 4 menu). |
+| `db/bao_mat_dang_nhap.sql` | Liên quan bảng `users` và bảo mật đăng nhập (không thuộc 4 menu). |
 | `specs/spec-menu-chi-tieu.md` | Đặc tả chức năng menu Chi tiêu. |
 
 ## 5. Điểm cần lưu ý khi chỉnh sửa

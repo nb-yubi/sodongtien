@@ -17,6 +17,8 @@ import datetime as dt
 
 from flask import jsonify, request
 
+import phanquyen
+
 BANG = "investment_transactions"
 KENH = "Tiết kiệm"
 HANH_DONG = ["Gửi mới", "Rút gốc", "Nhận lãi"]
@@ -232,18 +234,13 @@ def cap_nhat_lai_thuc_lanh(supabase, ma: str, payload) -> dict | None:
     if gia_tri is not None and gia_tri < 0:
         raise ValueError("Lãi thực lãnh không thể là số âm.")
 
-    res = (
-        supabase.table(BANG)
-        .update(
-            {
-                "actual_interest": gia_tri,
-                "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
-            }
-        )
-        .eq("id", ma)
-        .eq("category", KENH)
-        .execute()
+    q = supabase.table(BANG).update(
+        {
+            "actual_interest": gia_tri,
+            "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
+        }
     )
+    res = phanquyen.loc_chu(q, BANG).eq("id", ma).eq("category", KENH).execute()
     return res.data[0] if res.data else None
 
 
@@ -259,6 +256,7 @@ def dang_ky_route(
 ) -> None:
     """Khai báo route cập nhật lãi thực lãnh, giữ nguyên URL /sodautu/..."""
 
+    @phanquyen.yeu_cau_quyen("investment-ledger", "edit")
     def api_sua_lai_thuc_lanh(ma: str):
         if not kiem_tra_co_actual_interest():
             return jsonify({

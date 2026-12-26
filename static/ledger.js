@@ -6,6 +6,10 @@
   'use strict';
 
   var GOC = (window.LEDGER_GOC || '/').replace(/\/+$/, '');
+  var QUYEN = window.LEDGER_QUYEN || {};
+  var QUYEN_BAO_CAO = window.LEDGER_QUYEN_BAO_CAO || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
+  function coQuyenBaoCao(cot) { return !!QUYEN_BAO_CAO[cot]; }
   var API = {
     data: GOC + '/api/data',
     records: GOC + '/api/records',
@@ -58,7 +62,7 @@
     prices: {},
     previousPrices: {},
     meta: null,
-    cat: '',
+    cat: 'Cổ phiếu',
     search: '',
     action: '',
     status: '',
@@ -1456,9 +1460,9 @@
               : '<path d="m6 9 6 6 6-6"/>') +
             '</svg></button>'
           : '') +
-        (r.tu_rut_co_phieu || r.linked_expense_id ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+        ((!coQuyen('can_edit') || r.tu_rut_co_phieu || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
           '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>') +
-        (r.linked_expense_id ? '' : '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+        ((!coQuyen('can_delete') || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
           '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>') +
         '</div></td>';
     }
@@ -1487,18 +1491,18 @@
   function capNhatNutGiaMoi() {
     var nut = $('#refresh-prices-btn');
     if (!nut) return;
-    nut.hidden = !(state.cat === '' || state.cat === 'Cổ phiếu');
+    nut.hidden = !(coQuyenBaoCao('can_edit') && (state.cat === '' || state.cat === 'Cổ phiếu'));
   }
 
-  /* Chỉ cho phép thêm giao dịch khi đã chọn một kênh cụ thể. */
+  /* Chỉ cho phép thêm giao dịch khi có quyền Thêm và đã chọn một kênh cụ thể. */
   function capNhatNutThem() {
     var nut = $('#toggle-add-btn');
     if (!nut) return;
-    var choPhep = !!state.cat;
+    var choPhep = !!state.cat && coQuyen('can_create');
     nut.hidden = !choPhep;
     if (!choPhep && !$('#inline-add-panel').hidden) dongFormThem();
     var nutRut = $('#withdraw-stock-btn');
-    if (nutRut) nutRut.hidden = state.cat !== 'Cổ phiếu';
+    if (nutRut) nutRut.hidden = !(coQuyen('can_create') && state.cat === 'Cổ phiếu');
   }
 
   function capNhatCotThaoTac() {
@@ -2375,9 +2379,9 @@
       else veSoDauTu();
     });
     nap().then(function () {
-      if (!$('#inline-add-panel').hidden) return;
-      // chỉ tự mở form khi đang ở một kênh cụ thể và chưa có dữ liệu
-      if (state.records.length === 0 && state.cat) moFormThem();
+      // Không tự mở form thêm giao dịch khi tài khoản chưa có dữ liệu:
+      // form chỉ mở khi người dùng bấm nút "Thêm giao dịch" / "Rút tiền".
+      // (Tự mở sẽ khoá điều hướng menu sang trang khác do cảnh báo đang thao tác.)
     });
   });
 })();

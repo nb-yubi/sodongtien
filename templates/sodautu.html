@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612241503">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612260150">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -73,24 +73,30 @@
     <div class="rail__head">
       <span class="rail__mark" aria-hidden="true">SĐ</span>
       <div>
-        <div class="rail__name">Sổ Đầu Tư</div>
-        <div class="rail__sub">Quản lý danh mục</div>
+        <div class="rail__name">Quản Lý Dòng Tiền</div>
       </div>
       <button class="rail__close" id="rail-close" type="button" aria-label="Đóng thanh điều hướng">×</button>
     </div>
 
-    <nav class="rail__group" id="rail-categories">
-      <button class="rail__item is-active" type="button" data-cat="">
-        <span>Tất cả tài sản</span><span class="rail__count" data-count="all">0</span>
-      </button>
+    <div class="rail__user" aria-label="Tài khoản đang đăng nhập">
+      <span class="rail__user-name" title="{{ nguoi_dung_ten }}">
+        <span class="rail__user-mark" aria-hidden="true">{{ (nguoi_dung_ten or '?')[:1]|upper }}</span>
+        <span class="rail__user-text">{{ nguoi_dung_ten }}</span>
+      </span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="rail__logout" type="submit" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
+      </form>
+    </div>
 
+    <nav class="rail__group" id="rail-categories">
       <div class="rail__nav" data-rail-nav>
         <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-kenh-dau-tu">
           <span class="rail__label">Kênh đầu tư</span>
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-kenh-dau-tu" data-rail-children>
-          <button class="rail__item" type="button" data-cat="Cổ phiếu">
+          <button class="rail__item is-active" type="button" data-cat="Cổ phiếu">
             <span>Cổ phiếu</span><span class="rail__count" data-count="Cổ phiếu">0</span>
           </button>
           <button class="rail__item" type="button" data-cat="Tiết kiệm">
@@ -105,22 +111,32 @@
         </div>
       </div>
 
+      {% set q_cash = quyen.get('cash-flow', {}) %}
+      {% set q_expense = quyen.get('expense-manager', {}) %}
+      {% if (q_cash.get('can_see_menu') and q_cash.get('can_view')) or (q_expense.get('can_see_menu') and q_expense.get('can_view')) %}
       <div class="rail__nav" data-rail-nav>
         <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-thu-chi">
           <span class="rail__label">Thu chi</span>
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-thu-chi" data-rail-children>
+          {% if q_cash.get('can_see_menu') and q_cash.get('can_view') %}
           <button class="rail__item" type="button" data-view="nguon-tien">
             <span>Nguồn tiền</span>
           </button>
+          {% endif %}
+          {% if q_expense.get('can_see_menu') and q_expense.get('can_view') %}
           <button class="rail__item" type="button" data-view="chi-tieu">
             <span>Chi tiêu</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
     </nav>
 
+    {% set q_bao_cao = quyen.get('stock-pnl-report', {}) %}
+    {% if q_bao_cao.get('can_see_menu') and q_bao_cao.get('can_view') %}
     <div class="rail__group" aria-label="Báo cáo">
       <div class="rail__nav" data-rail-nav>
         <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-bao-cao">
@@ -130,12 +146,27 @@
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
-          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
-          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng giá</span></a>
 
         </div>
       </div>
     </div>
+    {% endif %}
+
+    {% set q_phan_quyen = quyen.get('user-permissions', {}) %}
+    {% if q_phan_quyen.get('can_see_menu') and q_phan_quyen.get('can_view') %}
+    <div class="rail__group" aria-label="Dữ liệu hệ thống">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-du-lieu-he-thong">
+          <span class="rail__label">DỮ LIỆU HỆ THỐNG</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>PHÂN QUYỀN HỆ THỐNG</span></a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
 
     <div class="rail__alloc">
       <div class="rail__label">Phân bổ vốn</div>
@@ -164,7 +195,7 @@
 
       <div class="page-head">
         <div>
-          <h1 id="ledger-page-title">SỔ TIẾT KIỆM</h1>
+          <h1 id="ledger-page-title">CỔ PHIẾU</h1>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -393,11 +424,13 @@
 
 <script>
   window.LEDGER_GOC = "{{ url_for('sodautu.trang_chu') }}";
+  window.LEDGER_QUYEN = {{ (quyen.get('investment-ledger') or {}) | tojson }};
+  window.LEDGER_QUYEN_BAO_CAO = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='ledger.js') }}?v=202612242141"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='ledger.js') }}?v=202612260100"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612260220"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>
