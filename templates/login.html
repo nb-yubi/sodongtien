@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=202612260110">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -45,11 +45,15 @@
   <section class="auth__form">
     <div class="form__head">
       <h2>Đăng nhập</h2>
-      <p>Dùng tài khoản trong bảng <span class="mono">login</span> để tiếp tục.</p>
+      <p>Dùng tài khoản trong bảng <span class="mono">users</span> để tiếp tục.</p>
     </div>
 
     {% if error %}
       <div class="alert alert--error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if doi_mat_khau_thanh_cong %}
+      <div class="alert alert--ok" role="status">Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</div>
     {% endif %}
 
     <form class="form" method="post" action="{{ url_for('login') }}" novalidate>
@@ -59,7 +63,7 @@
         <label for="taikhoan">Tài khoản</label>
         <input
           id="taikhoan" name="taikhoan" type="text"
-          value="{{ taikhoan }}" placeholder="vd: pb.ngocbich"
+          value="{{ taikhoan }}" placeholder="Nhập tên tài khoản"
           autocomplete="username" autocapitalize="none" spellcheck="false"
           required autofocus>
       </div>
@@ -79,6 +83,49 @@
       <button class="btn btn--primary btn--block" type="submit">Đăng nhập</button>
     </form>
 
+    <div class="auth-alt">
+      <button class="btn btn--ghost btn--block" type="button" id="mo-doi-mat-khau"
+              aria-expanded="{{ 'true' if doi_mat_khau_mo else 'false' }}"
+              aria-controls="form-doi-mat-khau">Đổi mật khẩu</button>
+
+      <form class="form" id="form-doi-mat-khau" method="post"
+            action="{{ url_for('doi_mat_khau_cong_khai') }}" novalidate
+            {% if not doi_mat_khau_mo %}hidden{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if doi_mat_khau_error %}
+          <div class="alert alert--error" role="alert">{{ doi_mat_khau_error }}</div>
+        {% endif %}
+
+        <div class="field">
+          <label for="dmk-taikhoan">Tài khoản</label>
+          <input id="dmk-taikhoan" name="taikhoan" type="text"
+                 value="{{ doi_mat_khau_taikhoan or '' }}"
+                 placeholder="Nhập tên tài khoản"
+                 autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+
+        <div class="field">
+          <label for="dmk-cu">Mật khẩu hiện tại</label>
+          <input id="dmk-cu" name="mat_khau_cu" type="password"
+                 placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+
+        <div class="field">
+          <label for="dmk-moi">Mật khẩu mới</label>
+          <input id="dmk-moi" name="mat_khau_moi" type="password"
+                 placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required minlength="6">
+        </div>
+
+        <div class="field">
+          <label for="dmk-nhap-lai">Nhập lại mật khẩu mới</label>
+          <input id="dmk-nhap-lai" name="nhap_lai" type="password"
+                 placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" required minlength="6">
+        </div>
+
+        <button class="btn btn--primary btn--block" type="submit">Lưu mật khẩu mới</button>
+      </form>
+    </div>
+
     <p class="form__note">Phiên đăng nhập được giữ 12 giờ trên thiết bị này.</p>
   </section>
 
@@ -96,6 +143,26 @@
       input.focus();
     });
   });
+
+  // Mở/đóng khối đổi mật khẩu ngay trên trang đăng nhập
+  (function () {
+    var nut = document.getElementById("mo-doi-mat-khau");
+    var khung = document.getElementById("form-doi-mat-khau");
+    if (!nut || !khung) return;
+    nut.addEventListener("click", function () {
+      var mo = khung.hidden;
+      khung.hidden = !mo;
+      nut.setAttribute("aria-expanded", String(mo));
+      if (mo) {
+        var f = document.getElementById("dmk-taikhoan");
+        if (f) { if (!f.value) { try { f.value = document.getElementById("taikhoan").value; } catch (e) {} } f.focus(); }
+      }
+    });
+    if (!khung.hidden) {
+      var f0 = document.getElementById("dmk-taikhoan");
+      if (f0 && f0.value) { var f1 = document.getElementById("dmk-cu"); if (f1) f1.focus(); }
+    }
+  })();
 </script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

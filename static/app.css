@@ -345,6 +345,25 @@ body {
   border-color: rgba(92, 54, 0, 0.16);
 }
 
+.alert--ok {
+  background: var(--success-container);
+  color: var(--on-success-container);
+  border-color: rgba(0, 108, 66, 0.16);
+}
+
+/* Khối đổi mật khẩu ngay trên trang đăng nhập */
+.auth-alt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-alt .form {
+  padding-top: 2px;
+}
+
+.auth-alt .form[hidden] { display: none; }
+
 .form__note {
   margin: 0;
   font-size: 12px;

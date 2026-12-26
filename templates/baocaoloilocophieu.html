@@ -73,12 +73,28 @@
       <button class="rail__close" id="rail-close" type="button" aria-label="Đóng thanh điều hướng">×</button>
     </div>
 
+    <div class="rail__user" aria-label="Tài khoản đang đăng nhập">
+      <span class="rail__user-name" title="{{ nguoi_dung_ten }}">
+        <span class="rail__user-mark" aria-hidden="true">{{ (nguoi_dung_ten or '?')[:1]|upper }}</span>
+        <span class="rail__user-text">{{ nguoi_dung_ten }}</span>
+      </span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="rail__logout" type="submit" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
+      </form>
+    </div>
+
+    {% set q_so = quyen.get('investment-ledger', {}) %}
+    {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
+      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
+      {% endif %}
       <a class="rail__link is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page">Báo cáo lời lỗ CP</a>
-      <a class="rail__link" href="{{ url_for('cash.trang_chu') }}">Quản lý dòng tiền <span aria-hidden="true">→</span></a>
+      {% if q_chi.get('can_see_menu') and q_chi.get('can_view') %}
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
+      {% endif %}
     </nav>
 
     <nav class="rail__group" aria-label="Báo cáo">
@@ -89,11 +105,25 @@
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
           <a class="rail__item is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page" data-report-view="stock"><span>Cổ phiếu</span></a>
-          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
-          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng giá</span></a>
         </div>
       </div>
     </nav>
+
+    {% set q_phan_quyen = quyen.get('user-permissions', {}) %}
+    {% if q_phan_quyen.get('can_see_menu') and q_phan_quyen.get('can_view') %}
+    <nav class="rail__group" aria-label="Dữ liệu hệ thống">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-du-lieu-he-thong">
+          <span class="rail__label">DỮ LIỆU HỆ THỐNG</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>PHÂN QUYỀN HỆ THỐNG</span></a>
+        </div>
+      </div>
+    </nav>
+    {% endif %}
 
     <div class="winrate">
       <div class="rail__label">Tỷ lệ mã có lãi</div>
@@ -332,11 +362,12 @@
 
 <script>
   window.PNL_GOC = "{{ url_for('sodautu.trang_chu') }}";
+  window.PNL_QUYEN = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612251230"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612260030"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612260220"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

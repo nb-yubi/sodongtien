@@ -64,13 +64,21 @@
       body.style.display = '';
     }
 
+    var NHAN_BAO_CAO = {
+      stock: 'Báo cáo cổ phiếu',
+      cash: 'Quản lý dòng tiền',
+      price: 'Bảng giá cổ phiếu',
+      phanquyen: 'Phân quyền hệ thống'
+    };
+
     function moBaoCaoTaiCho(loai, nut) {
-      if (loai !== 'stock' && loai !== 'cash') return;
+      if (!NHAN_BAO_CAO[loai]) return;
+      var nhan = NHAN_BAO_CAO[loai];
       var khung = app.querySelector('.report-inline-view');
       if (!khung) {
         khung = document.createElement('section');
         khung.className = 'report-inline-view';
-        khung.setAttribute('aria-label', loai === 'stock' ? 'Báo cáo cổ phiếu' : 'Quản lý dòng tiền');
+        khung.setAttribute('aria-label', nhan);
         app.appendChild(khung);
       }
       var src = nut.getAttribute('href');
@@ -79,7 +87,7 @@
       var frame = khung.querySelector('iframe');
       if (!frame) {
         frame = document.createElement('iframe');
-        frame.title = loai === 'stock' ? 'Báo cáo cổ phiếu' : 'Quản lý dòng tiền';
+        frame.title = nhan;
         khung.appendChild(frame);
       }
       frame.src = src;
@@ -90,8 +98,22 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ }
     }
 
+    // Tự nhận diện liên kết Phân quyền trong thanh điều hướng (kể cả khi
+    // template đang dùng bản cũ) để luôn mở tại chỗ, giữ nguyên thanh menu.
+    document.querySelectorAll('.rail a[href]').forEach(function (nut) {
+      if (nut.hasAttribute('data-report-view')) return;
+      var href = nut.getAttribute('href') || '';
+      if (/\/phan-quyen\/?(\?|#|$)/.test(href)) nut.setAttribute('data-report-view', 'phanquyen');
+    });
+
     document.querySelectorAll('[data-report-view]').forEach(function (nut) {
       nut.addEventListener('click', function (e) {
+        // Đang là mục chọn: nếu đang mở tại chỗ bằng iframe thì giữ nguyên khung,
+        // không chuyển hẳn sang trang riêng làm mất thanh điều hướng.
+        if (nut.getAttribute('aria-current') === 'page') {
+          if (app.querySelector('.report-inline-view')) e.preventDefault();
+          return;
+        }
         e.preventDefault();
         var loai = nut.getAttribute('data-report-view');
 

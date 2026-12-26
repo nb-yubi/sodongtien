@@ -9,6 +9,8 @@
   'use strict';
 
   var GOC = (window.BC_BANG_GIA_GOC || '/sodautu/bang-gia').replace(/\/+$/, '');
+  var QUYEN = window.BC_QUYEN || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
   var API = {
     data: GOC + '/api/data',
     tinhGia: GOC + '/api/tinh-gia'
@@ -182,9 +184,11 @@
       }
 
       html += '<td class="bc-col-action">' +
-        '<button class="icon-btn icon-btn--danger icon-btn--sm" type="button" data-xoa-ma="' + esc(ma) + '" ' +
-        'title="Xóa mã ' + esc(ma) + '" aria-label="Xóa mã ' + esc(ma) + '">' +
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+        (coQuyen('can_edit')
+          ? '<button class="icon-btn icon-btn--danger icon-btn--sm" type="button" data-xoa-ma="' + esc(ma) + '" ' +
+            'title="Xóa mã ' + esc(ma) + '" aria-label="Xóa mã ' + esc(ma) + '">' +
+            '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>'
+          : '') +
         '</td></tr>';
       return html;
     }).join('');

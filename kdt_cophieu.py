@@ -19,6 +19,7 @@ import uuid
 
 from flask import jsonify, render_template, request
 
+import phanquyen
 import price_source
 
 BANG = "investment_transactions"
@@ -204,9 +205,13 @@ def kiem_tra_ton_co_phieu(supabase, row: dict, ma_loai_tru: str = "") -> None:
     ma_ngoai_le = ma_loai_tru
 
     try:
-        records = supabase.table(BANG).select(
-            "id,category,asset,action,quantity,total_amount"
-        ).execute().data or []
+        q = phanquyen.loc_chu(
+            supabase.table(BANG).select(
+                "id,category,asset,action,quantity,total_amount"
+            ),
+            BANG,
+        )
+        records = q.execute().data or []
     except Exception as e:
         raise ValueError("Không thể kiểm tra số lượng cổ phiếu đang nắm giữ.") from e
 
@@ -260,9 +265,13 @@ def danh_dau_dong_sinh_tu_rut_co_phieu(
 def loai_bo_giao_dich_dau_tu_dong_bo_hien_co(supabase) -> int:
     """Xóa dòng đầu tư giả được tạo trước đó từ Rút tiền Nguồn tiền."""
     try:
-        res = supabase.table(BANG).select(
-            "id,category,action,linked_cash_flow_id,detail_summary,note"
-        ).execute()
+        q = phanquyen.loc_chu(
+            supabase.table(BANG).select(
+                "id,category,action,linked_cash_flow_id,detail_summary,note"
+            ),
+            BANG,
+        )
+        res = q.execute()
         ids = [
             r.get("id")
             for r in (res.data or [])
@@ -279,7 +288,8 @@ def loai_bo_giao_dich_dau_tu_dong_bo_hien_co(supabase) -> int:
         ]
         if not ids:
             return 0
-        supabase.table(BANG).delete().in_("id", ids).execute()
+        q_xoa = phanquyen.loc_chu(supabase.table(BANG).delete(), BANG)
+        q_xoa.in_("id", ids).execute()
         return len(ids)
     except Exception as e:
         print("Không dọn được dòng đầu tư đồng bộ cũ:", e)
@@ -324,27 +334,33 @@ def tao_dong_nguon_tien_cho_rut_co_phieu(row_a: dict, supabase, co_use_cash_flag
     }
     if co_use_cash_flag:
         dong_tien_mat["use_cash"] = False
+    dong_tien_mat = phanquyen.gan_chu(dong_tien_mat, BANG)
 
     supabase.table(BANG).insert(dong_tien_mat).execute()
     try:
         supabase.table(BANG_DONG_TIEN).insert(
-            {
-                "id": ma,
-                "tx_date": row_a["tx_date"],
-                "flow_type": "inflow",
-                "source_category": "Tiền mặt",
-                "source_account": NGUON_GOC_TU_CO_PHIEU,
-                "action_label": "Nạp tiền",
-                "amount": round(so_tien, 2),
-                "note": ghi_chu,
-                "sync_to_expense": False,
-                "linked_investment_id": ma,
-                "linked_expense_id": None,
-                "updated_at": now,
-            }
+            phanquyen.gan_chu(
+                {
+                    "id": ma,
+                    "tx_date": row_a["tx_date"],
+                    "flow_type": "inflow",
+                    "source_category": "Tiền mặt",
+                    "source_account": NGUON_GOC_TU_CO_PHIEU,
+                    "action_label": "Nạp tiền",
+                    "amount": round(so_tien, 2),
+                    "note": ghi_chu,
+                    "sync_to_expense": False,
+                    "linked_investment_id": ma,
+                    "linked_expense_id": None,
+                    "updated_at": now,
+                },
+                BANG_DONG_TIEN,
+            )
         ).execute()
     except Exception:
-        supabase.table(BANG).delete().eq("id", ma).execute()
+        phanquyen.loc_chu(supabase.table(BANG).delete(), BANG).eq(
+            "id", ma
+        ).execute()
         raise
     return ma
 
@@ -353,26 +369,32 @@ def cap_nhat_dong_nguon_tien_cho_rut_co_phieu(ma: str, row_a: dict, supabase) ->
     now = dt.datetime.now().isoformat(timespec="seconds")
     ghi_chu = row_a.get("note")
     so_tien = round(float(row_a.get("total_amount") or 0), 2)
-    supabase.table(BANG).update(
-        {
-            "tx_date": row_a["tx_date"],
-            "asset": NGUON_GOC_TU_CO_PHIEU,
-            "cash_source": NGUON_GOC_TU_CO_PHIEU,
-            "cash_purpose": NGUON_GOC_TU_CO_PHIEU,
-            "detail_summary": _gop("Nạp tiền", NGUON_GOC_TU_CO_PHIEU, ghi_chu)[:255],
-            "total_amount": so_tien,
-            "note": ghi_chu,
-            "updated_at": now,
-        }
+    phanquyen.loc_chu(
+        supabase.table(BANG).update(
+            {
+                "tx_date": row_a["tx_date"],
+                "asset": NGUON_GOC_TU_CO_PHIEU,
+                "cash_source": NGUON_GOC_TU_CO_PHIEU,
+                "cash_purpose": NGUON_GOC_TU_CO_PHIEU,
+                "detail_summary": _gop("Nạp tiền", NGUON_GOC_TU_CO_PHIEU, ghi_chu)[:255],
+                "total_amount": so_tien,
+                "note": ghi_chu,
+                "updated_at": now,
+            }
+        ),
+        BANG,
     ).eq("id", ma).execute()
-    supabase.table(BANG_DONG_TIEN).update(
-        {
-            "tx_date": row_a["tx_date"],
-            "source_account": NGUON_GOC_TU_CO_PHIEU,
-            "amount": so_tien,
-            "note": ghi_chu,
-            "updated_at": now,
-        }
+    phanquyen.loc_chu(
+        supabase.table(BANG_DONG_TIEN).update(
+            {
+                "tx_date": row_a["tx_date"],
+                "source_account": NGUON_GOC_TU_CO_PHIEU,
+                "amount": so_tien,
+                "note": ghi_chu,
+                "updated_at": now,
+            }
+        ),
+        BANG_DONG_TIEN,
     ).eq("id", ma).execute()
 
 
@@ -380,11 +402,15 @@ def xoa_dong_nguon_tien_cho_rut_co_phieu(ma: str, supabase) -> None:
     if not ma:
         return
     try:
-        supabase.table(BANG_DONG_TIEN).delete().eq("id", ma).execute()
+        phanquyen.loc_chu(
+            supabase.table(BANG_DONG_TIEN).delete(), BANG_DONG_TIEN
+        ).eq("id", ma).execute()
     except Exception as e:
         print("Không xóa được metadata Nguồn tiền của Rút tiền Cổ phiếu:", e)
     try:
-        supabase.table(BANG).delete().eq("id", ma).eq("category", "Tiền mặt").execute()
+        phanquyen.loc_chu(supabase.table(BANG).delete(), BANG).eq(
+            "id", ma
+        ).eq("category", "Tiền mặt").execute()
     except Exception as e:
         print("Không xóa được dòng Nguồn tiền của Rút tiền Cổ phiếu:", e)
 
@@ -449,10 +475,11 @@ def don_dong_bo_khi_xoa(cu_row: dict, supabase) -> None:
 def la_dong_tien_mat_sinh_tu_rut_co_phieu(ma: str, supabase) -> bool:
     """Dòng Tiền mặt có phải bản đồng bộ của Rút tiền Cổ phiếu không."""
     try:
+        q = phanquyen.loc_chu(
+            supabase.table(BANG).select("id"), BANG
+        )
         res = (
-            supabase.table(BANG)
-            .select("id")
-            .eq("linked_cash_flow_id", ma)
+            q.eq("linked_cash_flow_id", ma)
             .eq("category", KENH)
             .eq("action", "Rút tiền")
             .limit(1)
@@ -539,12 +566,14 @@ def dang_ky_route(
 ) -> None:
     """Khai báo route báo cáo/bảng giá Cổ phiếu, giữ nguyên URL /sodautu/..."""
 
+    @phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
     def bao_cao_loi_lo():
         """Báo cáo lời lỗ cổ phiếu (docs/2.baocaoloilocophieu.md)."""
         return render_template(
             "baocaoloilocophieu.html", embed=request.args.get("embed") == "1"
         )
 
+    @phanquyen.yeu_cau_quyen("stock-pnl-report", "edit")
     def api_lam_moi_gia():
         try:
             ma_cp = danh_sach_ma_co_phieu(doc_giao_dich())
@@ -570,6 +599,7 @@ def dang_ky_route(
         except Exception as e:
             return jsonify({"ok": False, "error": f"Không cập nhật được giá: {e}"}), 500
 
+    @phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
     def api_gia_phien_truoc():
         try:
             ma_cp = danh_sach_ma_co_phieu(doc_giao_dich())
@@ -584,6 +614,7 @@ def dang_ky_route(
         except Exception as e:
             return jsonify({"ok": False, "error": f"Không lấy được giá phiên trước: {e}"}), 500
 
+    @phanquyen.yeu_cau_quyen("stock-pnl-report", "edit")
     def api_gia_thu_cong():
         """Nhập giá thủ công cho 1 mã (dùng khi chưa cấu hình được vnstock)."""
         try:

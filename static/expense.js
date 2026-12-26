@@ -7,6 +7,8 @@
   'use strict';
 
   var GOC = (window.EXPENSE_GOC || '/sodautu/chi-tieu').replace(/\/+$/, '');
+  var QUYEN = window.EXPENSE_QUYEN || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
   var API = {
     data: GOC + '/api/data',
     records: GOC + '/api/records'
@@ -411,10 +413,10 @@
       '<button class="icon-btn icon-btn--sm ledger-expand-btn" type="button" data-mo-chi-tiet="' + esc(r.id) + '" ' +
       'title="' + (mo ? 'Thu gọn chi tiết' : 'Hiển thị chi tiết') + '">' +
       '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + (mo ? 'i-chevron-up' : 'i-chevron-down') + '"></use></svg></button>' +
-      '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
-      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-      '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
-      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+      (coQuyen('can_edit') ? '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' : '') +
+      (coQuyen('can_delete') ? '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' : '') +
       '</div></td>';
 
     html += '</tr>';
@@ -752,7 +754,11 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
-    $('#btn-open-expense').addEventListener('click', function () { moDrawer('expense'); });
+    var nutThemChi = $('#btn-open-expense');
+    if (nutThemChi) {
+      nutThemChi.hidden = !coQuyen('can_create');
+      nutThemChi.addEventListener('click', function () { if (coQuyen('can_create')) moDrawer('expense'); });
+    }
 
     $$('[data-drawer-close]').forEach(function (el) {
       el.addEventListener('click', dongDrawer);

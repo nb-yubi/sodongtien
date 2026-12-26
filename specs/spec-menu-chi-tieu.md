@@ -32,7 +32,7 @@ Người dùng mở trực tiếp `/sodautu/chi-tieu/`.
 
 **Chấp nhận:**
 
-1. Trang có thanh điều hướng trái (`#category-rail`) với các lối tắt `Sổ giao dịch`, `Chi tiêu` (đang chọn), nhóm `Báo cáo` (`Cổ phiếu`, `Dòng tiền`) và chỉ báo `Đã dùng ngân sách`.
+1. Trang có thanh điều hướng trái (`#category-rail`) với các lối tắt `Sổ giao dịch`, `Chi tiêu` (đang chọn), nhóm `Báo cáo` (`Cổ phiếu`, `Bảng giá`) và chỉ báo `Đã dùng ngân sách`.
 2. Trên màn hình nhỏ có thanh tiêu đề di động (`#mobile-rail-toggle`) để mở/đóng thanh điều hướng; bấm lớp phủ hoặc nút đóng để đóng.
 3. Tiêu đề trang là `QUẢN LÝ CHI TIÊU`, phụ đề `Sổ thu chi gia đình của tháng YYYY/MM` (hoặc `... của tất cả các tháng` khi chọn `Tất cả các tháng`).
 4. Cụm thao tác đầu trang gồm ô chọn giao diện Sáng/Tối, nút `Về sổ giao dịch` và nút `Thêm khoản chi`.

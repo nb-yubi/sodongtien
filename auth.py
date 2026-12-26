@@ -1,10 +1,11 @@
 # File: auth.py
-# Xác thực đăng nhập dựa trên bảng login (Supabase).
+# Xác thực đăng nhập dựa trên bảng users (Supabase).
 # Các file khác chỉ cần: from auth import kiem_tra_dang_nhap
 #
 # Mật mã được lưu dưới dạng băm scrypt (không lưu mật mã thô).
 # Dữ liệu cũ dạng plaintext vẫn đăng nhập được và sẽ tự động được nâng cấp
 # sang dạng băm ngay sau lần đăng nhập thành công đầu tiên.
+# Chỉ tài khoản có status = 'active' mới được đăng nhập.
 #
 # Chế độ an toàn hơn (khuyến nghị): chạy db/bao_mat_dang_nhap.sql (bcrypt + RPC),
 # sau đó bỏ comment AUTH_RPC=dang_nhap trong .env.
@@ -18,13 +19,17 @@ import os
 import secrets
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 
 from db_connection import supabase
 
 # --- TÊN BẢNG / CỘT (đổi ở đây hoặc qua biến môi trường nếu DB khác) ---
-BANG_TAIKHOAN = os.getenv("AUTH_TABLE", "login")
-COT_TAIKHOAN = os.getenv("AUTH_USER_COLUMN", "account")
-COT_MATMA = os.getenv("AUTH_PASS_COLUMN", "pass")
+BANG_TAIKHOAN = os.getenv("AUTH_TABLE", "users")
+COT_TAIKHOAN = os.getenv("AUTH_USER_COLUMN", "username")
+COT_MATMA = os.getenv("AUTH_PASS_COLUMN", "password_hash")
+COT_TRANG_THAI = os.getenv("AUTH_STATUS_COLUMN", "status")
+COT_DANG_NHAP_CUOI = os.getenv("AUTH_LAST_LOGIN_COLUMN", "last_login_at")
+TRANG_THAI_HOAT_DONG = "active"
 AUTH_RPC = (os.getenv("AUTH_RPC") or "").strip()
 
 # --- THAM SỐ BĂM MẬT MÃ (scrypt) ---
@@ -34,12 +39,13 @@ _TIEN_TO = "scrypt"
 
 # Nếu tên cột chưa đúng, tự dò cột trông giống tài khoản / mật khẩu trong bảng.
 _GOI_Y_TAIKHOAN = (
-    "account", "username", "user_name", "user", "account_name",
+    "username", "account", "user_name", "user", "account_name",
     "taikhoan", "ten_dang_nhap", "email", "login",
 )
-_GOI_Y_MATMA = ("pass", "password", "matma", "passwd", "password_hash", "hash")
+_GOI_Y_MATMA = ("password_hash", "pass", "password", "matma", "passwd", "hash")
+_GOI_Y_TRANG_THAI = ("status", "trang_thai")
 
-_COT_TU_DONG: tuple[str, str] | None = None
+_COT_TU_DONG: tuple[str, str, str | None] | None = None
 
 # --- Chống dò mật mã: sai quá N lần trong cửa sổ thời gian thì tạm khoá ---
 GIOI_HAN_SAI = 5
@@ -47,7 +53,7 @@ CUA_SO_GIAY = 300
 
 
 class LoiKetNoiDuLieu(Exception):
-    """Không đọc được bảng login (mạng/Supabase/RPC...)."""
+    """Không đọc được bảng tài khoản (mạng/Supabase/RPC...)."""
 
 
 def _bang_nhau(a: bytes, b: bytes) -> bool:
@@ -108,13 +114,14 @@ def kiem_tra_matma(matma: str, luu: str) -> bool | None:
 
 
 # --- ĐỌC DỮ LIỆU ĐĂNG NHẬP ---
-def _do_cot() -> tuple[str, str]:
-    """Trả về (cột tài khoản, cột mật mã) — đọc 1 dòng mẫu để tự dò nếu cần."""
+def _do_cot() -> tuple[str, str, str | None]:
+    """Trả về (cột tài khoản, cột mật mã, cột trạng thái) — đọc 1 dòng mẫu để tự dò nếu cần."""
     global _COT_TU_DONG
     if _COT_TU_DONG is not None:
         return _COT_TU_DONG
 
     cot_taikhoan, cot_matma = COT_TAIKHOAN, COT_MATMA
+    cot_trang_thai: str | None = COT_TRANG_THAI
     try:
         res = supabase.table(BANG_TAIKHOAN).select("*").limit(1).execute()
         if res.data:
@@ -128,21 +135,28 @@ def _do_cot() -> tuple[str, str]:
                 (theo_chu_thuong[k] for k in _GOI_Y_MATMA if k in theo_chu_thuong),
                 cot_matma,
             )
+            cot_trang_thai = next(
+                (theo_chu_thuong[k] for k in _GOI_Y_TRANG_THAI if k in theo_chu_thuong),
+                None,
+            )
     except Exception:
         # Bảng chưa tồn tại / lỗi mạng: để _doc_tai_khoan báo lỗi có ngữ cảnh.
         pass
 
-    _COT_TU_DONG = (cot_taikhoan, cot_matma)
+    _COT_TU_DONG = (cot_taikhoan, cot_matma, cot_trang_thai)
     return _COT_TU_DONG
 
 
 def _doc_tai_khoan(taikhoan: str) -> dict | None:
     """Lấy 1 dòng theo tài khoản. Trả về None nếu không có."""
-    cot_taikhoan, cot_matma = _do_cot()
+    cot_taikhoan, cot_matma, cot_trang_thai = _do_cot()
+    cot_chon = f"{cot_taikhoan},{cot_matma}"
+    if cot_trang_thai:
+        cot_chon += f",{cot_trang_thai}"
     try:
         res = (
             supabase.table(BANG_TAIKHOAN)
-            .select(f"{cot_taikhoan},{cot_matma}")
+            .select(cot_chon)
             .eq(cot_taikhoan, taikhoan)
             .limit(1)
             .execute()
@@ -155,9 +169,20 @@ def _doc_tai_khoan(taikhoan: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def _cap_nhat_dang_nhap_cuoi(taikhoan: str) -> None:
+    """Ghi thời điểm đăng nhập gần nhất; lỗi quyền ghi không chặn đăng nhập."""
+    cot_taikhoan = _do_cot()[0]
+    try:
+        supabase.table(BANG_TAIKHOAN).update(
+            {COT_DANG_NHAP_CUOI: datetime.now(timezone.utc).isoformat()}
+        ).eq(cot_taikhoan, taikhoan).execute()
+    except Exception as e:
+        print("[AUTH-LAST-LOGIN-ERROR]", repr(e))
+
+
 def _nang_cap_matma(taikhoan: str, matma: str) -> None:
     """Băm lại mật mã đang lưu dạng thô (chạy 1 lần cho mỗi tài khoản)."""
-    cot_taikhoan, cot_matma = _do_cot()
+    cot_taikhoan, cot_matma, _ = _do_cot()
     try:
         supabase.table(BANG_TAIKHOAN).update({cot_matma: bam_matma(matma)}).eq(
             cot_taikhoan, taikhoan
@@ -204,13 +229,20 @@ def kiem_tra_dang_nhap(taikhoan: str, matma: str) -> str | None:
         return None
 
     if AUTH_RPC:
-        return _dang_nhap_qua_rpc(taikhoan, matma)
+        ten = _dang_nhap_qua_rpc(taikhoan, matma)
+        if ten:
+            _cap_nhat_dang_nhap_cuoi(ten)
+        return ten
 
     row = _doc_tai_khoan(taikhoan)
     if not row:
         return None
 
-    cot_taikhoan, cot_matma = _do_cot()
+    cot_taikhoan, cot_matma, cot_trang_thai = _do_cot()
+    if cot_trang_thai:
+        trang_thai = str(row.get(cot_trang_thai) or "").strip().lower()
+        if trang_thai and trang_thai != TRANG_THAI_HOAT_DONG:
+            return None
     luu = str(row.get(cot_matma) or "")
     if not luu:
         return None
@@ -228,7 +260,9 @@ def kiem_tra_dang_nhap(taikhoan: str, matma: str) -> str | None:
 
     if not hop_le:
         return None
-    return str(row.get(cot_taikhoan) or taikhoan)
+    ten = str(row.get(cot_taikhoan) or taikhoan)
+    _cap_nhat_dang_nhap_cuoi(ten)
+    return ten
 
 
 # --- Đếm số lần nhập sai theo IP (lưu trong RAM, reset khi khởi động lại app) ---

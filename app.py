@@ -20,7 +20,7 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 import auth
 from db_connection import get_supabase  # noqa: F401  (khởi tạo kết nối 1 lần)
@@ -28,6 +28,8 @@ from chitieu import bp as chitieu_bp
 from cash import bp as cash_bp
 from sodautu import bp as sodautu_bp
 from bc_banggia import bp as bc_banggia_bp
+from phanquyen import bp as phanquyen_bp
+import phanquyen
 import sodautu as sodautu_module
 import cash as cash_module
 
@@ -66,6 +68,14 @@ app.register_blueprint(sodautu_bp, url_prefix="/sodautu")
 app.register_blueprint(chitieu_bp, url_prefix="/sodautu/chi-tieu")
 app.register_blueprint(cash_bp, url_prefix="/sodautu/dong-tien")
 app.register_blueprint(bc_banggia_bp, url_prefix="/sodautu/bang-gia")
+app.register_blueprint(phanquyen_bp, url_prefix="/phan-quyen")
+
+
+@app.context_processor
+def _bo_sung_quyen_vao_template():
+    du_lieu = phanquyen.context_bo_sung()
+    du_lieu["csrf_token"] = auth.tao_csrf(session)
+    return du_lieu
 
 # Dọn các dòng đầu tư giả còn sót trước đây.
 try:
@@ -77,15 +87,36 @@ except Exception:
 
 @app.before_request
 def _chan_khi_chua_dang_nhap():
-    """Màn hình sổ đầu tư chỉ dùng được sau khi đăng nhập."""
-    if request.path.startswith("/sodautu") and not session.get("user"):
+    """Màn hình sổ đầu tư / phân quyền chỉ dùng được sau khi đăng nhập."""
+    duong = request.path or ""
+    if duong.startswith("/static") or duong == "/login":
+        return None
+    can_dang_nhap = (
+        duong.startswith("/sodautu")
+        or duong.startswith("/phan-quyen")
+        or duong in ("/index", "/doi-mat-khau")
+    )
+    if can_dang_nhap and not session.get("user"):
         return redirect(url_for("login"))
+    if session.get("user") and session.get("must_change_password"):
+        if duong not in ("/doi-mat-khau", "/logout"):
+            if "/api/" in duong:
+                return jsonify(
+                    {"ok": False, "error": "Bạn cần đổi mật khẩu trước khi tiếp tục."}
+                ), 403
+            return redirect(url_for("doi_mat_khau"))
+    return None
 
 
 @app.after_request
 def _khong_cache_giao_dien(response):
     """Nạp template/CSS/JS mới thay vì giữ bản giao diện cũ trong trình duyệt."""
-    if request.path.startswith("/sodautu") or request.path.startswith("/static/"):
+    if (
+        request.path.startswith("/sodautu")
+        or request.path.startswith("/phan-quyen")
+        or request.path.startswith("/static/")
+        or request.path in ("/login", "/logout", "/doi-mat-khau", "/doi-mat-khau-cong-khai")
+    ):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -97,15 +128,27 @@ ERR_HET_PHIEN = "Phiên làm việc đã hết hạn, vui lòng tải lại tran
 ERR_KET_NOI = "Không kết nối được tới Supabase. Vui lòng thử lại sau ít phút."
 
 
+def _trang_chinh() -> str:
+    """URL menu chính: menu đầu tiên tài khoản đang đăng nhập được xem."""
+    try:
+        for m in phanquyen.menu_duoc_thay() or []:
+            href = (m or {}).get("href")
+            if href:
+                return href
+    except Exception:
+        pass
+    return url_for("sodautu.trang_chu")
+
+
 @app.route("/")
 def root():
-    return redirect(url_for("index") if session.get("user") else url_for("login"))
+    return redirect(_trang_chinh() if session.get("user") else url_for("login"))
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("user"):
-        return redirect(url_for("index"))
+        return redirect(_trang_chinh())
 
     error = None
     taikhoan = ""
@@ -136,8 +179,17 @@ def login():
                         auth.xoa_lan_sai(ip)
                         session.clear()
                         session.permanent = True
-                        session["user"] = ten
-                        return redirect(url_for("index"))
+                        nd = phanquyen.lay_user_theo_username(ten) or {}
+                        session["user"] = nd.get("username") or ten
+                        session["user_id"] = nd.get("id")
+                        session["full_name"] = nd.get("full_name")
+                        session["must_change_password"] = bool(
+                            nd.get("must_change_password")
+                        )
+                        phanquyen.ghi_nhat_ky_dang_nhap(session["user"])
+                        if session["must_change_password"]:
+                            return redirect(url_for("doi_mat_khau"))
+                        return redirect(_trang_chinh())
                     auth.ghi_nhan_sai(ip)
                     error = ERR_SAI
 
@@ -146,22 +198,88 @@ def login():
         error=error,
         taikhoan=taikhoan,
         csrf_token=auth.tao_csrf(session),
+        doi_mat_khau_thanh_cong=(request.args.get("dmk") == "ok"),
+    )
+
+
+@app.route("/doi-mat-khau-cong-khai", methods=["POST"])
+def doi_mat_khau_cong_khai():
+    """Đổi mật khẩu ngay trên trang đăng nhập (chưa cần đăng nhập)."""
+    taikhoan = (request.form.get("taikhoan") or "").strip()
+    loi = None
+    if not auth.csrf_hop_le(session, request.form.get("csrf_token", "")):
+        loi = ERR_HET_PHIEN
+    else:
+        ip = request.remote_addr or "unknown"
+        con_lai = auth.so_giay_bi_khoa(ip)
+        if con_lai:
+            loi = (
+                f"Bạn đã nhập sai {auth.GIOI_HAN_SAI} lần. "
+                f"Vui lòng thử lại sau {con_lai} giây."
+            )
+        else:
+            try:
+                phanquyen.doi_mat_khau_tai_khoan(
+                    taikhoan,
+                    request.form.get("mat_khau_cu") or "",
+                    request.form.get("mat_khau_moi") or "",
+                    request.form.get("nhap_lai") or "",
+                )
+            except ValueError as e:
+                if "không đúng" in str(e).lower():
+                    auth.ghi_nhan_sai(ip)
+                loi = str(e)
+            else:
+                auth.xoa_lan_sai(ip)
+                return redirect(url_for("login", dmk="ok"))
+    return render_template(
+        "login.html",
+        error=None,
+        taikhoan="",
+        csrf_token=auth.tao_csrf(session),
+        doi_mat_khau_mo=True,
+        doi_mat_khau_error=loi,
+        doi_mat_khau_taikhoan=taikhoan,
     )
 
 
 @app.route("/index")
 def index():
+    """Trang danh sách menu cũ đã bỏ: vào thẳng menu chính."""
+    return redirect(url_for("root"))
+
+
+@app.route("/doi-mat-khau", methods=["GET", "POST"])
+def doi_mat_khau():
     if not session.get("user"):
         return redirect(url_for("login"))
+    error = None
+    if request.method == "POST":
+        if not auth.csrf_hop_le(session, request.form.get("csrf_token", "")):
+            error = ERR_HET_PHIEN
+        else:
+            try:
+                phanquyen.doi_mat_khau_ca_nhan(
+                    request.form.get("mat_khau_cu") or "",
+                    request.form.get("mat_khau_moi") or "",
+                    request.form.get("nhap_lai") or "",
+                )
+            except ValueError as e:
+                error = str(e)
+            else:
+                return redirect(_trang_chinh())
     return render_template(
-        "index.html", user=session["user"], csrf_token=auth.tao_csrf(session)
+        "doi_mat_khau.html",
+        error=error,
+        user=session.get("user"),
+        csrf_token=auth.tao_csrf(session),
     )
 
 
 @app.route("/logout", methods=["POST"])
 def logout():
-    if auth.csrf_hop_le(session, request.form.get("csrf_token", "")):
-        session.clear()
+    # Luôn xóa phiên khi bấm Đăng xuất để không quay lại giao diện cũ.
+    session.clear()
     return redirect(url_for("login"))
 
 

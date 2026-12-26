@@ -7,6 +7,8 @@
   'use strict';
 
   var GOC = (window.CASH_GOC || '/sodautu/dong-tien').replace(/\/+$/, '');
+  var QUYEN = window.CASH_QUYEN || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
   var API = { data: GOC + '/api/data', records: GOC + '/api/records' };
 
   var NHAN_LOAI = { inflow: 'Tiền vào', reinvest: 'Tái đầu tư', withdraw: 'Rút tiền' };
@@ -322,10 +324,11 @@
         '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
         (state.expandedId === r.id ? '<path d="m18 15-6-6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>') +
         '</svg></button>') +
-      (laDongDongBo ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-        '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>') +
+      (laDongDongBo ? '' :
+        (coQuyen('can_edit') ? '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+          '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' : '') +
+        (coQuyen('can_delete') ? '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+          '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' : '')) +
       (laDongDongBo && !khongXemChiTiet
         ? '<span class="icon-btn icon-btn--sm" aria-hidden="true" style="visibility:hidden"></span>' +
           '<span class="icon-btn icon-btn--sm" aria-hidden="true" style="visibility:hidden"></span>'
@@ -650,9 +653,12 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
+    var nutThem = $('#toggle-add-btn');
+    if (nutThem) nutThem.hidden = !coQuyen('can_create');
     $('#cf-action').addEventListener('change', dongBoCheDo);
     $('#cf-save').addEventListener('click', guiForm);
-    $('#toggle-add-btn').addEventListener('click', function () {
+    if (nutThem) nutThem.addEventListener('click', function () {
+      if (!coQuyen('can_create')) return;
       if ($('#inline-add-panel').hidden) moFormThem();
       else dongFormThem();
     });
