@@ -1,7 +1,7 @@
 /* ==========================================================================
    File: static/phanquyen.js
    Màn hình Phân quyền người dùng — gọi API /phan-quyen/api/*
-   3 tầng: thống kê (KPI) · tra tìm (danh sách tài khoản) · thao tác (ma trận quyền)
+   Thống kê (KPI) · thao tác (bảng tài khoản + ngăn kéo sửa kiểu Chi tiêu + ma trận quyền)
    ========================================================================== */
 (function () {
   'use strict';
@@ -9,17 +9,7 @@
   var GOC = window.PQ_GOC || '/phan-quyen/';
   if (GOC.slice(-1) !== '/') GOC += '/';
   var QUYEN_TOI = window.PQ_QUYEN || {};
-  var ME = window.PQ_ME || '';
   var CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-
-  var TEN_HANH_DONG = {
-    LOGIN: 'Đăng nhập',
-    CREATE_USER: 'Tạo tài khoản',
-    UPDATE_PERMISSIONS: 'Cập nhật quyền',
-    SUSPEND: 'Ngừng dùng',
-    REACTIVATE: 'Kích hoạt lại',
-    RESET_PASSWORD: 'Đặt lại mật khẩu'
-  };
 
   var TEN_VAI_TRO = {
     admin: 'Quản trị viên (Full)',
@@ -42,6 +32,18 @@
     can_export: 'Xuất file'
   };
 
+  var OPTION_VAI_TRO = [
+    ['viewer', 'Chỉ xem'],
+    ['editor', 'Biên tập'],
+    ['admin', 'Quản trị viên'],
+    ['custom', 'Tùy chỉnh']
+  ];
+
+  var OPTION_TRANG_THAI = [
+    ['active', 'Đang hoạt động'],
+    ['inactive', 'Ngừng dùng']
+  ];
+
   var ICON_MENU = {
     'investment-ledger': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
     'stock-pnl-report': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3 3 4-6"/></svg>',
@@ -52,14 +54,20 @@
 
   var ICON_MENU_MAC_DINH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>';
 
+  var ICON_EDIT = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+  var COT_BANG = 7;
+
   var state = {
     data: null,
     tuKhoa: '',
     locTrangThai: '',
+    locNhomQuyen: '',
     nguoiDangChon: null,
+    cheDoForm: null, // null | 'add' | 'edit' — ngăn kéo thêm/sửa tài khoản
     dangSuaId: null,
-    resetUserId: null,
-    dirty: false
+    dirty: false,
+    dangLuu: false
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -74,36 +82,13 @@
       .replace(/'/g, '&#39;');
   }
 
-  function dinhDangThoiGian(v) {
-    if (!v) return '—';
-    var s = String(v);
-    var d = new Date(s);
-    if (isNaN(d.getTime())) return s.replace('T', ' ').slice(0, 16);
-    function p(n) { return n < 10 ? '0' + n : '' + n; }
-    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-
-  function chuDauHoTen(u) {
-    var ten = ((u && (u.full_name || u.username)) || '?').trim();
-    var tu = ten.split(/\s+/);
-    var cuoi = tu[tu.length - 1] || ten;
-    return cuoi.slice(0, 2).toUpperCase();
-  }
-
-  function hienThiLoi(el, thongDiep) {
-    if (!el) return;
-    if (!thongDiep) {
-      el.hidden = true;
-      el.textContent = '';
-      return;
-    }
-    el.hidden = false;
-    el.textContent = thongDiep;
-  }
-
   function toast(thongDiep, loai) {
     var wrap = $('#pq-toast-wrap');
     if (!wrap) return;
+    /* Không xếp chồng nhiều thông báo giống hệt nhau khi người dùng bấm lặp. */
+    for (var i = 0; i < wrap.children.length; i++) {
+      if (wrap.children[i].textContent === thongDiep) return;
+    }
     var el = document.createElement('div');
     el.className = 'pq-toast' + (loai === 'error' ? ' pq-toast--error' : (loai === 'ok' ? ' pq-toast--ok' : ''));
     el.textContent = thongDiep;
@@ -156,13 +141,15 @@
         var dsLoc = nguoiDungSauLoc();
         state.nguoiDangChon = String((dsLoc[0] || users[0]).id);
       }
+      if (state.dangSuaId && !timNguoiDung(state.dangSuaId)) state.dangSuaId = null;
       state.dirty = false;
       veThongKe();
       veDanhSach();
       veChiTiet();
     }).catch(function (loi) {
       toast(loi.message || 'Không tải được dữ liệu phân quyền.', 'error');
-      $('#pq-user-list').innerHTML = '<div class="pq-side__empty">Không tải được dữ liệu: ' + esc(loi.message || '') + '</div>';
+      var box = $('#pq-user-list');
+      if (box) box.innerHTML = '<tr><td colspan="' + COT_BANG + '" class="pq-empty">Không tải được dữ liệu: ' + esc(loi.message || '') + '</td></tr>';
     });
   }
 
@@ -195,8 +182,6 @@
 
     var nutTao = $('#pq-open-create');
     if (nutTao) nutTao.hidden = !coQuyenThaoTac('can_create');
-    var nutXuat = $('#pq-export-btn');
-    if (nutXuat) nutXuat.hidden = !coQuyenThaoTac('can_export');
   }
 
   /* --------------------------- Danh sách tài khoản -------------------------- */
@@ -206,35 +191,157 @@
     var tk = state.tuKhoa.trim().toLowerCase();
     return users.filter(function (u) {
       if (state.locTrangThai && (u.status || 'active') !== state.locTrangThai) return false;
+      if (state.locNhomQuyen && (u.role_preset || 'custom') !== state.locNhomQuyen) return false;
       if (!tk) return true;
       var goc = [u.username, u.full_name, u.email, u.note].join(' ').toLowerCase();
       return goc.indexOf(tk) !== -1 || ('@' + String(u.username || '').toLowerCase()).indexOf(tk) !== -1;
     });
   }
 
+  /* ------------------------------ Biểu mẫu ------------------------------- */
+  var HINT_MAC_DINH = 'Tài khoản 3–64 ký tự: chữ, số, dấu chấm, gạch dưới, gạch nối.';
+
+  function datGoiY(thongDiep, laLoi) {
+    var el = $('#pq-user-hint');
+    if (!el) return;
+    el.textContent = thongDiep || '';
+    el.className = 'form-hint' + (laLoi ? ' form-hint--loi' : '');
+  }
+
+  function hienThiGoiY(thongDiep) {
+    if (thongDiep) datGoiY(thongDiep, true);
+    else datGoiY(state.cheDoForm === 'add' ? HINT_MAC_DINH : '', false);
+  }
+
+  function truongInput(prefix, name, nhan, value, opts) {
+    opts = opts || {};
+    var id = 'pq-' + prefix + '-' + name;
+    var attrs = ' type="' + esc(opts.type || 'text') + '"';
+    if (opts.maxlength) attrs += ' maxlength="' + opts.maxlength + '"';
+    if (opts.placeholder) attrs += ' placeholder="' + esc(opts.placeholder) + '"';
+    if (opts.disabled) attrs += ' disabled';
+    if (opts.required) attrs += ' required';
+    return '<div class="field' + (opts.cls ? ' ' + opts.cls : '') + '">' +
+      '<label for="' + id + '">' + esc(nhan) + '</label>' +
+      '<input id="' + id + '" data-f="' + name + '"' + attrs + ' value="' + esc(value == null ? '' : value) + '">' +
+      '</div>';
+  }
+
+  function truongChon(prefix, name, nhan, options, value, disabled) {
+    var id = 'pq-' + prefix + '-' + name;
+    return '<div class="field">' +
+      '<label for="' + id + '">' + esc(nhan) + '</label>' +
+      '<select id="' + id + '" data-f="' + name + '"' + (disabled ? ' disabled' : '') + '>' +
+      options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(value) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') +
+      '</select></div>';
+  }
+
+  function truongDoiMatKhau(prefix, checked, disabled, cls) {
+    var id = 'pq-' + prefix + '-must_change_password';
+    return '<div class="field pq-check-field' + (cls ? ' ' + cls : '') + '">' +
+      '<label class="pq-check" for="' + id + '">' +
+      '<input id="' + id + '" data-f="must_change_password" type="checkbox"' +
+      (checked ? ' checked' : '') + (disabled ? ' disabled' : '') + '>' +
+      '<span>Yêu cầu đổi mật khẩu ở lần đăng nhập tới</span>' +
+      '</label></div>';
+  }
+
+  function formNguoiDungHTML(u, prefix, cheDo) {
+    var r = u || {};
+    var laSua = cheDo === 'edit';
+    var laThem = cheDo === 'add';
+    var html = '<div class="form-grid pq-form-grid" data-form="' + prefix + '">';
+
+    html += truongInput(prefix, 'username', 'Tài khoản', r.username || '', {
+      maxlength: 64, placeholder: 'vd: nguyen.van.a',
+      disabled: laSua, required: laThem
+    });
+    html += truongInput(prefix, 'full_name', 'Họ tên', r.full_name || '', {
+      maxlength: 120, placeholder: 'Nguyễn Văn A', required: true
+    });
+    html += truongInput(prefix, 'email', 'Email (không bắt buộc)', r.email || '', {
+      type: 'email', maxlength: 160, placeholder: 'email@example.com'
+    });
+    html += truongChon(prefix, 'role_preset', 'Nhóm quyền', OPTION_VAI_TRO,
+      r.role_preset || (laThem ? 'viewer' : 'custom'), false);
+    html += truongChon(prefix, 'status', 'Trạng thái', OPTION_TRANG_THAI,
+      r.status || 'active', false);
+
+    if (laThem) {
+      html += truongInput(prefix, 'password', 'Mật khẩu ban đầu', '', {
+        type: 'password', placeholder: 'Tối thiểu 6 ký tự', required: true
+      });
+      html += truongInput(prefix, 'note', 'Ghi chú', r.note || '', {
+        maxlength: 255, placeholder: 'Ghi chú nội bộ (không bắt buộc)', cls: 'field--full'
+      });
+      html += truongDoiMatKhau(prefix, true, false, 'field--full');
+    } else {
+      html += truongInput(prefix, 'password', 'Mật khẩu mới', '', {
+        type: 'password', placeholder: 'Để trống nếu giữ nguyên'
+      });
+      html += truongInput(prefix, 'note', 'Ghi chú', r.note || '', {
+        maxlength: 255, placeholder: 'Ghi chú nội bộ (không bắt buộc)', cls: 'field--full'
+      });
+      html += truongDoiMatKhau(prefix, !!r.must_change_password, false, 'field--full');
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  function docFormNguoiDung(scope) {
+    function lay(ten) { return scope.querySelector('[data-f="' + ten + '"]'); }
+    var body = {
+      full_name: (lay('full_name').value || '').trim(),
+      email: (lay('email').value || '').trim(),
+      role_preset: lay('role_preset').value,
+      status: lay('status').value,
+      note: (lay('note').value || '').trim(),
+      must_change_password: !!(lay('must_change_password') || {}).checked
+    };
+    var uEl = lay('username');
+    if (uEl && !uEl.disabled) body.username = (uEl.value || '').trim();
+    var pEl = lay('password');
+    if (pEl) body.password = pEl.value || '';
+    return body;
+  }
+
+  /* -------------------------- Vẽ bảng tài khoản -------------------------- */
   function veDanhSach() {
     var d = state.data || {};
     var ds = nguoiDungSauLoc();
     var box = $('#pq-user-list');
-    $('#pq-user-count').textContent = ds.length + '/' + ((d.users || []).length);
+    if (!box) return;
+    var count = $('#pq-user-count');
+    if (count) count.textContent = 'Hiển thị ' + ds.length + '/' + ((d.users || []).length) + ' tài khoản';
 
     if (!ds.length) {
-      box.innerHTML = '<div class="pq-side__empty">Không có tài khoản phù hợp bộ lọc.</div>';
+      box.innerHTML = '<tr><td colspan="' + COT_BANG + '" class="pq-empty">Không có tài khoản phù hợp bộ lọc.</td></tr>';
       return;
     }
 
+    var coSua = coQuyenThaoTac('can_edit');
     box.innerHTML = ds.map(function (u) {
       var id = String(u.id);
-      var trangThai = u.status || 'active';
       var active = String(state.nguoiDangChon) === id;
-      return '<button type="button" class="pq-user-item' + (active ? ' is-active' : '') + '" data-user-id="' + esc(id) + '"' +
-        ' role="option" aria-selected="' + (active ? 'true' : 'false') + '">' +
-        '<span class="pq-user-item__info">' +
-          '<span class="pq-user-item__name">' + esc(tenDayDu(u)) + '</span>' +
-          '<span class="pq-user-item__username">@' + esc(u.username || '') + '</span>' +
-        '</span>' +
-        '<span class="pq-status pq-status--' + esc(trangThai) + '">' + esc(TRANG_THAI[trangThai] || trangThai) + '</span>' +
-        '</button>';
+      var trangThai = u.status || 'active';
+
+      var html = '<tr class="pq-user-row' + (active ? ' is-active' : '') +
+        '" data-user-id="' + esc(id) + '">';
+      html += '<td class="mono">' + esc(u.username || '—') + '</td>';
+      html += '<td>' + esc(u.full_name || '—') + '</td>';
+      html += '<td>' + (u.email ? esc(u.email) : '<span class="muted">—</span>') + '</td>';
+      html += '<td>' + esc(TEN_VAI_TRO[u.role_preset] || u.role_preset || '—') + '</td>';
+      html += '<td><span class="pq-status pq-status--' + esc(trangThai) + '">' +
+        esc(TRANG_THAI[trangThai] || trangThai) + '</span></td>';
+      html += '<td class="pq-note-cell">' + (u.note ? esc(u.note) : '<span class="muted">—</span>') + '</td>';
+      html += '<td><div class="actions">' +
+        (coSua ? '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(id) + '" title="Sửa tài khoản">' +
+          ICON_EDIT + '</button>' : '') +
+        '</div></td></tr>';
+      return html;
     }).join('');
   }
 
@@ -266,31 +373,6 @@
     var quyenUser = (d.permissions || {})[String(u.id)] || {};
     var laAdmin = (u.role_preset || '') === 'admin';
     var coSua = coQuyenThaoTac('can_edit');
-    var laToi = (u.username === ME) || (d.me && String(d.me.id) === String(u.id));
-    var trangThai = u.status || 'active';
-
-    $('#pq-detail-avatar').textContent = chuDauHoTen(u);
-    $('#pq-detail-name').textContent = u.full_name || u.username || '—';
-    $('#pq-detail-username').textContent = '@' + (u.username || '');
-    $('#pq-detail-lastlogin').textContent = dinhDangThoiGian(u.last_login_at);
-
-    /* Nút thao tác trên đầu thẻ */
-    var nutTrangThai = $('#pq-btn-status');
-    var coNut = coSua && !laToi;
-    nutTrangThai.hidden = !coNut;
-    nutTrangThai.textContent = trangThai === 'active' ? 'Ngừng dùng' : 'Kích hoạt';
-    nutTrangThai.classList.toggle('btn--danger', trangThai === 'active');
-    nutTrangThai.disabled = !coSua;
-
-    var btnSua = $('#pq-btn-edit');
-    btnSua.hidden = !coSua;
-    var btnMatKhau = $('#pq-btn-reset');
-    btnMatKhau.hidden = !coSua;
-
-    /* Nhóm quyền */
-    var roleSel = $('#pq-role-select');
-    roleSel.value = u.role_preset || 'custom';
-    roleSel.disabled = !coSua;
 
     /* Sao chép quyền từ tài khoản khác */
     var copySel = $('#pq-copy-select');
@@ -323,7 +405,9 @@
     }).join('');
     $('#pq-matrix-body').innerHTML = rows || '<tr><td colspan="' + (cacQuyen.length + 1) + '" class="pq-empty">Chưa có menu nào.</td></tr>';
 
-    $('#pq-matrix-save').hidden = !(coSua && !laAdmin);
+    var coTheSuaMaTran = coSua && !laAdmin;
+    $('#pq-matrix-save').hidden = !coTheSuaMaTran;
+    $('#pq-matrix-cancel').hidden = !coTheSuaMaTran;
 
     if (laAdmin) {
       datTrangThaiMaTran('Tài khoản Quản trị viên luôn có toàn quyền ở mọi menu.', '');
@@ -341,7 +425,7 @@
 
   function luuMaTran() {
     var uid = state.nguoiDangChon;
-    if (!uid || !coQuyenThaoTac('can_edit')) return;
+    if (!uid || !coQuyenThaoTac('can_edit') || chanViChuaLuu()) return;
     var quyen = {};
     $$('#pq-matrix-body input[type="checkbox"]').forEach(function (cb) {
       var menu = cb.getAttribute('data-menu');
@@ -368,313 +452,333 @@
   function apDung() {
     var uid = state.nguoiDangChon;
     var u = timNguoiDung(uid);
-    if (!u || !coQuyenThaoTac('can_edit')) return;
+    if (!u || !coQuyenThaoTac('can_edit') || chanViChuaLuu()) return;
 
-    /* 1) Sao chép quyền từ tài khoản khác vào ma trận hiện tại */
+    /* Sao chép quyền từ tài khoản khác vào ma trận hiện tại */
     var copyId = $('#pq-copy-select').value;
-    if (copyId) {
-      var nguon = timNguoiDung(copyId);
-      var q = (state.data.permissions || {})[copyId] || {};
-      $$('#pq-matrix-body input[type="checkbox"]').forEach(function (cb) {
-        if (cb.disabled) return;
-        var menu = cb.getAttribute('data-menu');
-        var cot = cb.getAttribute('data-quyen');
-        cb.checked = !!((q[menu] || {})[cot]);
-      });
-      danhDauThayDoi('Đã sao chép quyền từ ' + tenDayDu(nguon) + ' — bấm Lưu phân quyền để lưu.');
+    if (!copyId) {
+      toast('Chọn tài khoản cần sao chép quyền trước khi áp dụng.', 'error');
       return;
     }
-
-    /* 2) Áp dụng nhóm quyền đang chọn */
-    var role = $('#pq-role-select').value;
-    var roleCu = u.role_preset || 'custom';
-    if (role === roleCu) {
-      toast('Chọn tài khoản cần sao chép quyền hoặc đổi nhóm quyền trước khi áp dụng.', 'error');
-      return;
-    }
-    var nut = $('#pq-apply-btn');
-    nut.disabled = true;
-    goiAPI(GOC + 'api/users/' + encodeURIComponent(uid), {
-      method: 'PATCH',
-      body: { role_preset: role }
-    }).then(function () {
-      if (role === 'custom' || role === 'admin') return null;
-      var mau = (state.data.quyen_mau || {})[role] || {};
-      var quyen = {};
-      (state.data.menus || []).forEach(function (m) { quyen[m.menu_code] = mau; });
-      return goiAPI(GOC + 'api/users/' + encodeURIComponent(uid) + '/permissions', {
-        method: 'PUT',
-        body: { permissions: quyen }
-      });
-    }).then(function () {
-      state.dirty = false;
-      toast('Đã áp dụng nhóm quyền ' + (TEN_VAI_TRO[role] || role) + '.', 'ok');
-      return taiDuLieu(true);
-    }).catch(function (loi) {
-      toast(loi.message || 'Không áp dụng được nhóm quyền.', 'error');
-    }).then(function () {
-      nut.disabled = false;
+    var nguon = timNguoiDung(copyId);
+    var q = (state.data.permissions || {})[copyId] || {};
+    $$('#pq-matrix-body input[type="checkbox"]').forEach(function (cb) {
+      if (cb.disabled) return;
+      var menu = cb.getAttribute('data-menu');
+      var cot = cb.getAttribute('data-quyen');
+      cb.checked = !!((q[menu] || {})[cot]);
     });
+    danhDauThayDoi('Đã sao chép quyền từ ' + tenDayDu(nguon) + ' — bấm Lưu phân quyền để lưu.');
   }
 
-  /* ------------------------------ Biểu mẫu ------------------------------- */
-  var HINT_MAC_DINH = 'Tài khoản 3–64 ký tự: chữ, số, dấu chấm, gạch dưới, gạch nối.';
+  function huyBoMaTran() {
+    var uid = state.nguoiDangChon;
+    var u = timNguoiDung(uid);
+    if (!u || !coQuyenThaoTac('can_edit') || (u.role_preset || '') === 'admin') return;
+    var q = ((state.data || {}).permissions || {})[String(uid)] || {};
+    $$('#pq-matrix-body input[type="checkbox"]').forEach(function (cb) {
+      if (cb.disabled) return;
+      var menu = cb.getAttribute('data-menu');
+      var cot = cb.getAttribute('data-quyen');
+      cb.checked = !!((q[menu] || {})[cot]);
+    });
+    $$('#pq-matrix-body tr.is-dirty').forEach(function (tr) { tr.classList.remove('is-dirty'); });
+    var copySel = $('#pq-copy-select');
+    if (copySel) copySel.value = '';
+    state.dirty = false;
+    datTrangThaiMaTran('Đã hủy thay đổi chưa lưu. Sẵn sàng cấu hình phân quyền', '');
+    toast('Đã hủy thay đổi phân quyền.', 'ok');
+  }
 
-  function hienThiGoiY(thongDiep) {
-    var el = $('#pq-user-hint');
-    if (!el) return;
-    if (thongDiep) {
-      el.textContent = thongDiep;
-      el.classList.add('form-hint--loi');
-    } else {
-      el.textContent = HINT_MAC_DINH;
-      el.classList.remove('form-hint--loi');
+  /* ------------------------------ Thêm / sửa ------------------------------ */
+  function dangMoFormNguoiDung() {
+    return state.cheDoForm === 'add' || state.cheDoForm === 'edit';
+  }
+
+  function dangThemMoi() {
+    return state.cheDoForm === 'add';
+  }
+
+  function chanViChuaLuu() {
+    if (dangThemMoi()) {
+      toast('Đang thêm tài khoản mới. Hãy bấm "Tạo tài khoản" hoặc "Hủy bỏ" trước khi thực hiện thao tác khác.', 'error');
+      return true;
     }
+    if (state.cheDoForm === 'edit' && state.dangSuaId) {
+      var uSua = timNguoiDung(state.dangSuaId);
+      var ten = uSua ? (uSua.username ? '@' + uSua.username : (uSua.full_name || '')) : '';
+      toast('Đang sửa tài khoản' + (ten ? ' ' + ten : '') +
+        '. Hãy bấm "Lưu thay đổi" hoặc "Hủy bỏ" trước khi thực hiện thao tác khác.', 'error');
+      return true;
+    }
+    return false;
   }
 
-  function moPanelNguoiDung() {
-    var panel = $('#pq-user-panel');
-    if (!panel) return;
-    panel.hidden = false;
-    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* bỏ qua */ }
+  function moDrawerNguoiDung(cheDo, u) {
+    var drawer = $('#pq-user-drawer');
+    if (!drawer) return;
+    state.cheDoForm = cheDo;
+    $('#pq-user-id').value = cheDo === 'edit' && u && u.id != null ? String(u.id) : '';
+    $('#pq-user-drawer-title').textContent = cheDo === 'add' ? 'Thêm tài khoản' : 'Sửa tài khoản';
+    $('#pq-user-fields').innerHTML = formNguoiDungHTML(u, cheDo, cheDo);
+    hienThiGoiY('');
+    var nut = $('#pq-user-save');
+    if (nut) {
+      nut.textContent = cheDo === 'add' ? 'Tạo tài khoản' : 'Lưu thay đổi';
+      nut.disabled = false;
+    }
+    drawer.hidden = false;
+    requestAnimationFrame(function () { drawer.classList.add('is-open'); });
+    setTimeout(function () {
+      var chon = cheDo === 'add'
+        ? '#pq-user-fields [data-f="username"]'
+        : '#pq-user-fields [data-f="full_name"]';
+      var inp = document.querySelector(chon);
+      if (inp) inp.focus();
+    }, 120);
   }
 
-  function dongPanelNguoiDung() {
-    var panel = $('#pq-user-panel');
-    if (panel) panel.hidden = true;
-  }
-  function moModal(id) {
-    var el = $(id);
-    if (el) el.hidden = false;
-  }
-
-  function dongModal(id) {
-    var el = $(id);
-    if (el) el.hidden = true;
+  function dongDrawerNguoiDung() {
+    var drawer = $('#pq-user-drawer');
+    if (!drawer || drawer.hidden) return;
+    drawer.classList.remove('is-open');
+    state.cheDoForm = null;
+    state.dangSuaId = null;
+    setTimeout(function () {
+      if (drawer.classList.contains('is-open')) return;
+      drawer.hidden = true;
+      var slot = $('#pq-user-fields');
+      if (slot) slot.innerHTML = '';
+      var idEl = $('#pq-user-id');
+      if (idEl) idEl.value = '';
+    }, 200);
+    veDanhSach();
   }
 
   function moTaoMoi() {
     if (!coQuyenThaoTac('can_create')) return;
+    if (dangThemMoi()) {
+      toast('Bạn đang thêm tài khoản. Hãy bấm Tạo tài khoản hoặc Hủy bỏ trước khi thêm tài khoản khác.', 'error');
+      return;
+    }
+    if (state.cheDoForm === 'edit') {
+      if (!window.confirm('Đang sửa tài khoản. Bỏ thay đổi và chuyển sang thêm tài khoản mới?')) return;
+      dongDrawerNguoiDung();
+    }
+    if (state.dirty && !window.confirm('Có thay đổi phân quyền chưa lưu. Vẫn mở biểu mẫu thêm tài khoản?')) return;
     state.dangSuaId = null;
-    $('#pq-user-modal-title').textContent = 'Thêm tài khoản';
-    $('#pq-user-submit').textContent = 'Tạo tài khoản';
-    $('#pq-user-id').value = '';
-    $('#pq-f-username').value = '';
-    $('#pq-f-username').disabled = false;
-    $('#pq-f-fullname').value = '';
-    $('#pq-f-email').value = '';
-    $('#pq-f-role').value = 'viewer';
-    $('#pq-f-status').value = 'active';
-    $('#pq-f-password').value = '';
-    $('#pq-password-field').hidden = false;
-    $('#pq-f-note').value = '';
-    $('#pq-f-must-change').checked = true;
-    $('#pq-must-change-wrap').hidden = false;
-    hienThiGoiY('');
-    moPanelNguoiDung();
-    setTimeout(function () { $('#pq-f-username').focus(); }, 20);
+    moDrawerNguoiDung('add', null);
   }
 
-  function moSua(u) {
-    if (!coQuyenThaoTac('can_edit') || !u) return;
-    state.dangSuaId = String(u.id);
-    $('#pq-user-modal-title').textContent = 'Sửa thông tin tài khoản';
-    $('#pq-user-submit').textContent = 'Lưu thay đổi';
-    $('#pq-user-id').value = String(u.id);
-    $('#pq-f-username').value = u.username || '';
-    $('#pq-f-username').disabled = true;
-    $('#pq-f-fullname').value = u.full_name || '';
-    $('#pq-f-email').value = u.email || '';
-    $('#pq-f-role').value = u.role_preset || 'custom';
-    $('#pq-f-status').value = u.status || 'active';
-    $('#pq-f-password').value = '';
-    $('#pq-password-field').hidden = true;
-    $('#pq-f-note').value = u.note || '';
-    $('#pq-f-must-change').checked = !!u.must_change_password;
-    $('#pq-must-change-wrap').hidden = false;
-    hienThiGoiY('');
-    moPanelNguoiDung();
-    setTimeout(function () { $('#pq-f-fullname').focus(); }, 20);
-  }
+  function luuNguoiDung(ev) {
+    if (ev) ev.preventDefault();
+    var cheDo = state.cheDoForm;
+    if (!cheDo || state.dangLuu) return;
+    if (cheDo === 'add' && !coQuyenThaoTac('can_create')) return;
+    if (cheDo === 'edit' && (!coQuyenThaoTac('can_edit') || !state.dangSuaId)) return;
+    var scope = document.querySelector('#pq-user-form [data-form="' + cheDo + '"]');
+    if (!scope) return;
 
-  function guiFormNguoiDung(ev) {
-    ev.preventDefault();
-    if (state.dangSuaId && !coQuyenThaoTac('can_edit')) return;
-    if (!state.dangSuaId && !coQuyenThaoTac('can_create')) return;
+    function baoLoi(chu) {
+      hienThiGoiY(chu);
+      toast(chu, 'error');
+    }
+
     hienThiGoiY('');
-    var laSua = !!state.dangSuaId;
-    var body = {
-      full_name: $('#pq-f-fullname').value.trim(),
-      email: $('#pq-f-email').value.trim(),
-      role_preset: $('#pq-f-role').value,
-      status: $('#pq-f-status').value,
-      note: $('#pq-f-note').value.trim(),
-      must_change_password: $('#pq-f-must-change').checked
-    };
+    var body = docFormNguoiDung(scope);
+    if (cheDo === 'add' && !body.username) {
+      baoLoi('Chưa nhập tài khoản.');
+      return;
+    }
     if (!body.full_name) {
-      hienThiGoiY('Chưa nhập tên người dùng.');
+      baoLoi('Chưa nhập tên người dùng.');
       return;
     }
-    var url = GOC + 'api/users';
-    var method = 'POST';
-    if (laSua) {
-      url += '/' + encodeURIComponent(state.dangSuaId);
-      method = 'PATCH';
-    } else {
-      body.username = $('#pq-f-username').value.trim();
-      body.password = $('#pq-f-password').value;
-      if (!body.username) {
-        hienThiGoiY('Chưa nhập tài khoản.');
+    var matKhauMoi = body.password || '';
+    if (cheDo === 'add') {
+      if (matKhauMoi.length < 6) {
+        baoLoi('Mật khẩu ban đầu phải có ít nhất 6 ký tự.');
         return;
       }
-      if (!body.password || body.password.length < 6) {
-        hienThiGoiY('Mật khẩu ban đầu phải có ít nhất 6 ký tự.');
-        return;
-      }
-    }
-    var nut = $('#pq-user-submit');
-    nut.disabled = true;
-    goiAPI(url, { method: method, body: body }).then(function (kq) {
-      dongPanelNguoiDung();
-      if (!laSua && kq && kq.user && kq.user.id) state.nguoiDangChon = String(kq.user.id);
-      toast(laSua ? 'Đã cập nhật tài khoản.' : 'Đã tạo tài khoản mới.', 'ok');
-      return taiDuLieu(true);
-    }).catch(function (loi) {
-      hienThiGoiY(loi.message || 'Không lưu được tài khoản.');
-    }).then(function () {
-      nut.disabled = false;
-    });
-  }
-
-  function moDatLaiMatKhau(u) {
-    if (!coQuyenThaoTac('can_edit') || !u) return;
-    state.resetUserId = String(u.id);
-    $('#pq-reset-user').textContent = u.username || '';
-    $('#pq-reset-password').value = '';
-    hienThiLoi($('#pq-reset-error'), '');
-    moModal('#pq-reset-modal');
-    setTimeout(function () { $('#pq-reset-password').focus(); }, 20);
-  }
-
-  function guiDatLaiMatKhau(ev) {
-    ev.preventDefault();
-    if (!coQuyenThaoTac('can_edit') || !state.resetUserId) return;
-    var errEl = $('#pq-reset-error');
-    hienThiLoi(errEl, '');
-    var matKhau = $('#pq-reset-password').value;
-    if (!matKhau || matKhau.length < 6) {
-      hienThiLoi(errEl, 'Mật khẩu mới phải có ít nhất 6 ký tự.');
+    } else if (matKhauMoi && matKhauMoi.length < 6) {
+      baoLoi('Mật khẩu mới phải có ít nhất 6 ký tự.');
       return;
     }
-    var nut = ev.submitter || $('#pq-reset-form button[type="submit"]');
+
+    var nut = $('#pq-user-save');
+    state.dangLuu = true;
     if (nut) nut.disabled = true;
-    goiAPI(GOC + 'api/users/' + encodeURIComponent(state.resetUserId) + '/reset-password', {
-      method: 'POST',
-      body: { new_password: matKhau }
+    datGoiY(cheDo === 'add' ? 'Đang tạo tài khoản…' : 'Đang lưu…', false);
+
+    if (cheDo === 'add') {
+      goiAPI(GOC + 'api/users', { method: 'POST', body: body }).then(function (kq) {
+        if (kq && kq.user && kq.user.id) state.nguoiDangChon = String(kq.user.id);
+        dongDrawerNguoiDung();
+        toast('Đã tạo tài khoản mới.', 'ok');
+        return taiDuLieu(true);
+      }).catch(function (loi) {
+        baoLoi(loi.message || 'Không lưu được tài khoản.');
+      }).then(function () {
+        state.dangLuu = false;
+        if (nut) nut.disabled = false;
+      });
+      return;
+    }
+
+    var idSua = state.dangSuaId;
+    var capNhat = {
+      full_name: body.full_name,
+      email: body.email,
+      role_preset: body.role_preset,
+      status: body.status,
+      note: body.note,
+      must_change_password: body.must_change_password
+    };
+    goiAPI(GOC + 'api/users/' + encodeURIComponent(idSua), {
+      method: 'PATCH',
+      body: capNhat
     }).then(function () {
-      dongModal('#pq-reset-modal');
-      toast('Đã đặt lại mật khẩu.', 'ok');
+      if (!matKhauMoi) return null;
+      return goiAPI(GOC + 'api/users/' + encodeURIComponent(idSua) + '/reset-password', {
+        method: 'POST',
+        body: { new_password: matKhauMoi }
+      }).then(function () {
+        /* reset-password luôn bật must_change_password; tôn trọng lựa chọn của checkbox. */
+        if (capNhat.must_change_password === false) {
+          return goiAPI(GOC + 'api/users/' + encodeURIComponent(idSua), {
+            method: 'PATCH',
+            body: { must_change_password: false }
+          });
+        }
+        return null;
+      });
+    }).then(function () {
+      toast(matKhauMoi ? 'Đã cập nhật tài khoản và mật khẩu mới.' : 'Đã cập nhật tài khoản.', 'ok');
+      dongDrawerNguoiDung();
       return taiDuLieu(true);
     }).catch(function (loi) {
-      hienThiLoi(errEl, loi.message || 'Không đặt lại được mật khẩu.');
+      baoLoi(loi.message || 'Không lưu được tài khoản.');
     }).then(function () {
+      state.dangLuu = false;
       if (nut) nut.disabled = false;
     });
   }
 
-  function doiTrangThai(u, trangThaiMoi) {
-    if (!coQuyenThaoTac('can_edit') || !u) return;
-    var cauHoi = trangThaiMoi === 'inactive'
-      ? ('Ngừng dùng tài khoản ' + u.username + '? Tài khoản này sẽ không đăng nhập được.')
-      : ('Kích hoạt lại tài khoản ' + u.username + '?');
-    if (!window.confirm(cauHoi)) return;
-    goiAPI(GOC + 'api/users/' + encodeURIComponent(u.id), {
-      method: 'PATCH',
-      body: { status: trangThaiMoi }
-    }).then(function () {
-      toast(trangThaiMoi === 'inactive' ? 'Đã ngừng dùng tài khoản.' : 'Đã kích hoạt lại tài khoản.', 'ok');
-      return taiDuLieu(true);
-    }).catch(function (loi) {
-      toast(loi.message || 'Không cập nhật được trạng thái.', 'error');
-    });
+  function moSuaNguoiDung(id) {
+    if (!coQuyenThaoTac('can_edit')) return;
+    var u = timNguoiDung(id);
+    if (!u) return;
+    if (dangThemMoi()) {
+      toast('Bạn đang thêm tài khoản. Hãy bấm Tạo tài khoản hoặc Hủy bỏ trước khi sửa tài khoản.', 'error');
+      return;
+    }
+    if (state.cheDoForm === 'edit' && state.dangSuaId && String(state.dangSuaId) !== String(id)) {
+      if (!window.confirm('Đang sửa tài khoản khác. Bỏ thay đổi và chuyển sang tài khoản này?')) return;
+    }
+    var daChonKhac = state.nguoiDangChon && String(state.nguoiDangChon) !== String(id);
+    if (daChonKhac && state.dirty &&
+      !window.confirm('Có thay đổi phân quyền chưa lưu. Chuyển sang tài khoản khác?')) return;
+    if (state.cheDoForm === 'edit') dongDrawerNguoiDung();
+    if (daChonKhac) state.dirty = false;
+
+    state.nguoiDangChon = String(id);
+    state.dangSuaId = String(id);
+    veDanhSach();
+    veChiTiet();
+    moDrawerNguoiDung('edit', u);
+  }
+
+  function chonNguoiDung(id) {
+    if (!id || String(state.nguoiDangChon) === String(id)) return;
+    if (dangThemMoi()) {
+      toast('Bạn đang thêm tài khoản. Hãy bấm Tạo tài khoản hoặc Hủy bỏ trước khi chuyển tài khoản.', 'error');
+      return;
+    }
+    if (state.cheDoForm === 'edit' &&
+      !window.confirm('Đang sửa tài khoản. Bỏ thay đổi và chuyển sang tài khoản khác?')) return;
+    if (state.dirty &&
+      !window.confirm('Có thay đổi chưa lưu. Chuyển sang tài khoản khác?')) return;
+    if (state.cheDoForm === 'edit') dongDrawerNguoiDung();
+    state.dirty = false;
+    state.nguoiDangChon = String(id);
+    veDanhSach();
+    veChiTiet();
   }
 
   /* ----------------------------- Gắn sự kiện ---------------------------- */
   function ganSuKien() {
     $('#pq-search').addEventListener('input', function (e) {
+      if (chanViChuaLuu()) {
+        e.target.value = state.tuKhoa;
+        return;
+      }
       state.tuKhoa = e.target.value || '';
       veDanhSach();
     });
     $('#pq-status-filter').addEventListener('change', function (e) {
+      if (chanViChuaLuu()) {
+        e.target.value = state.locTrangThai;
+        return;
+      }
       state.locTrangThai = e.target.value || '';
       veDanhSach();
     });
-    $('#pq-reload-btn').addEventListener('click', function () {
-      taiDuLieu(true);
+    $('#pq-role-filter').addEventListener('change', function (e) {
+      if (chanViChuaLuu()) {
+        e.target.value = state.locNhomQuyen;
+        return;
+      }
+      state.locNhomQuyen = e.target.value || '';
+      veDanhSach();
     });
     $('#pq-open-create').addEventListener('click', moTaoMoi);
-    $('#pq-export-btn').addEventListener('click', function () {
-      if (!coQuyenThaoTac('can_export')) return;
-      window.location.href = GOC + 'api/export';
-    });
 
     $('#pq-user-list').addEventListener('click', function (e) {
-      var nut = e.target.closest('[data-user-id]');
-      if (!nut) return;
-      var id = nut.getAttribute('data-user-id');
-      if (String(state.nguoiDangChon) === String(id)) return;
-      if (state.dirty && !window.confirm('Có thay đổi chưa lưu. Chuyển sang tài khoản khác?')) return;
-      state.dirty = false;
-      state.nguoiDangChon = String(id);
-      veDanhSach();
-      veChiTiet();
-    });
-
-    $('#pq-btn-status').addEventListener('click', function () {
-      var u = timNguoiDung(state.nguoiDangChon);
-      if (!u) return;
-      doiTrangThai(u, (u.status || 'active') === 'active' ? 'inactive' : 'active');
-    });
-    $('#pq-btn-edit').addEventListener('click', function () {
-      moSua(timNguoiDung(state.nguoiDangChon));
-    });
-    $('#pq-btn-reset').addEventListener('click', function () {
-      moDatLaiMatKhau(timNguoiDung(state.nguoiDangChon));
+      if (dangThemMoi()) {
+        toast('Bạn đang thêm tài khoản. Hãy bấm Tạo tài khoản hoặc Hủy bỏ trước khi thực hiện thao tác khác.', 'error');
+        return;
+      }
+      var nutSua = e.target.closest('[data-sua]');
+      if (nutSua) {
+        moSuaNguoiDung(nutSua.getAttribute('data-sua'));
+        return;
+      }
+      if (e.target.closest('button, a, input, select, label')) return;
+      var hang = e.target.closest('tr[data-user-id]');
+      if (hang) chonNguoiDung(hang.getAttribute('data-user-id'));
     });
 
     $('#pq-apply-btn').addEventListener('click', apDung);
     $('#pq-matrix-save').addEventListener('click', luuMaTran);
+    $('#pq-matrix-cancel').addEventListener('click', huyBoMaTran);
 
     $('#pq-matrix-body').addEventListener('change', function (e) {
       var cb = e.target.closest('input[type="checkbox"]');
       if (!cb || cb.disabled) return;
+      if (chanViChuaLuu()) {
+        cb.checked = !cb.checked;
+        return;
+      }
       var tr = cb.closest('tr');
       if (tr) tr.classList.add('is-dirty');
       danhDauThayDoi('Có thay đổi chưa lưu');
     });
 
-    $('#pq-user-form').addEventListener('submit', guiFormNguoiDung);
-    $('#pq-reset-form').addEventListener('submit', guiDatLaiMatKhau);
-    $('#pq-user-panel-close').addEventListener('click', dongPanelNguoiDung);
-    $$('[data-pq-close-user]').forEach(function (nut) {
-      nut.addEventListener('click', dongPanelNguoiDung);
-    });
-
-    document.addEventListener('click', function (e) {
-      var nutDong = e.target.closest('[data-pq-close]');
-      if (nutDong) {
-        var modal = nutDong.closest('.pq-modal');
-        if (modal) modal.hidden = true;
-      }
-      if (e.target.classList && e.target.classList.contains('pq-modal')) {
-        e.target.hidden = true;
-      }
+    $('#pq-user-form').addEventListener('submit', luuNguoiDung);
+    $$('[data-pq-user-close]').forEach(function (nut) {
+      nut.addEventListener('click', dongDrawerNguoiDung);
     });
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      $$('.pq-modal').forEach(function (m) { m.hidden = true; });
-      dongPanelNguoiDung();
+      var drawer = $('#pq-user-drawer');
+      if (drawer && !drawer.hidden) dongDrawerNguoiDung();
+    });
+
+    window.addEventListener('beforeunload', function (e) {
+      if (!dangMoFormNguoiDung()) return;
+      e.preventDefault();
+      e.returnValue = '';
     });
   }
 

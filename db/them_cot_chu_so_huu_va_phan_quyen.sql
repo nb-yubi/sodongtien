@@ -137,7 +137,7 @@ INSERT INTO public.system_menus (menu_code, menu_name, description, icon_name, r
 ('stock-pnl-report',  'Báo cáo lời lỗ CP',     'Thống kê lãi lỗ thực nhận & tạm tính (gồm Bảng giá)', 'analytics',              '/sodautu/bao-cao-loi-lo',  2, TRUE),
 ('cash-flow',         'Quản lý dòng tiền',     'Theo dõi quỹ tiền mặt & tái đầu tư',                  'payments',               '/sodautu/dong-tien/',      3, TRUE),
 ('expense-manager',   'Quản lý chi tiêu',      'Sổ thu chi gia đình & hạn mức tháng',                 'shopping_bag',           '/sodautu/chi-tieu/',       4, TRUE),
-('user-permissions',  'PHÂN QUYỀN HỆ THỐNG',   'Quản trị tài khoản & ma trận quyền',                  'admin_panel_settings',   '/phan-quyen/',             5, TRUE)
+('user-permissions',  'Phân Quyền Hệ Thống',   'Quản trị tài khoản & ma trận quyền',                  'admin_panel_settings',   '/phan-quyen/',             5, TRUE)
 ON CONFLICT (menu_code) DO UPDATE SET
     menu_name = EXCLUDED.menu_name,
     description = EXCLUDED.description,

@@ -132,6 +132,18 @@ body {
   place-items: center;
 }
 
+.brand__mark svg,
+.topbar__mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand__mark svg { width: 26px; height: 26px; }
+.topbar__mark svg { width: 16px; height: 16px; }
+
 .brand__eyebrow {
   margin: 0;
   font-family: var(--font-mono);
@@ -298,18 +310,16 @@ body {
 }
 
 .btn--primary {
-  margin-top: 4px;
   background: var(--primary);
   color: var(--on-primary);
 }
+
+.form > .btn--primary { margin-top: 4px; }
 
 .btn--primary:hover { background: var(--primary-container); }
 .btn--primary:active { background: #002435; }
 
 .btn--ghost {
-  height: 34px;
-  padding: 0 12px;
-  font-size: 13px;
   background: var(--surface-lowest);
   border-color: var(--outline-variant);
   color: var(--on-surface-variant);

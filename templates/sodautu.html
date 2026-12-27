@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612260150">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -71,7 +71,7 @@
   <!-- ============ THANH ĐIỀU HƯỚNG TRÁI ============ -->
   <aside class="rail" id="category-rail" aria-label="Bộ lọc kênh đầu tư">
     <div class="rail__head">
-      <span class="rail__mark" aria-hidden="true">SĐ</span>
+      <span class="rail__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
       <div>
         <div class="rail__name">Quản Lý Dòng Tiền</div>
       </div>
@@ -97,16 +97,16 @@
         </button>
         <div class="rail__children is-open" id="rail-con-kenh-dau-tu" data-rail-children>
           <button class="rail__item is-active" type="button" data-cat="Cổ phiếu">
-            <span>Cổ phiếu</span><span class="rail__count" data-count="Cổ phiếu">0</span>
+            <span>Cổ Phiếu</span><span class="rail__count" data-count="Cổ phiếu">0</span>
           </button>
           <button class="rail__item" type="button" data-cat="Tiết kiệm">
-            <span>Tiết kiệm</span><span class="rail__count" data-count="Tiết kiệm">0</span>
+            <span>Tiết Kiệm</span><span class="rail__count" data-count="Tiết kiệm">0</span>
           </button>
           <button class="rail__item" type="button" data-cat="Chứng chỉ quỹ">
-            <span>Chứng chỉ quỹ</span><span class="rail__count" data-count="Chứng chỉ quỹ">0</span>
+            <span>Chứng Chỉ Quỹ</span><span class="rail__count" data-count="Chứng chỉ quỹ">0</span>
           </button>
           <button class="rail__item" type="button" data-cat="Tự động sinh lời">
-            <span>Tự động sinh lời</span><span class="rail__count" data-count="Tự động sinh lời">0</span>
+            <span>Tự Động Sinh Lời</span><span class="rail__count" data-count="Tự động sinh lời">0</span>
           </button>
         </div>
       </div>
@@ -122,12 +122,12 @@
         <div class="rail__children is-open" id="rail-con-thu-chi" data-rail-children>
           {% if q_cash.get('can_see_menu') and q_cash.get('can_view') %}
           <button class="rail__item" type="button" data-view="nguon-tien">
-            <span>Nguồn tiền</span>
+            <span>Nguồn Tiền</span>
           </button>
           {% endif %}
           {% if q_expense.get('can_see_menu') and q_expense.get('can_view') %}
           <button class="rail__item" type="button" data-view="chi-tieu">
-            <span>Chi tiêu</span>
+            <span>Chi Tiêu</span>
           </button>
           {% endif %}
         </div>
@@ -145,8 +145,9 @@
         </button>
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
-          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
-          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng giá</span></a>
+          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
 
         </div>
       </div>
@@ -162,7 +163,7 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
-          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>PHÂN QUYỀN HỆ THỐNG</span></a>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>Phân Quyền Hệ Thống</span></a>
         </div>
       </div>
     </div>
@@ -184,7 +185,7 @@
         <span></span><span></span><span></span>
       </button>
       <div class="topbar__brand">
-        <span class="topbar__mark" aria-hidden="true">SĐ</span>
+        <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
         <span>Sổ Đầu Tư</span>
       </div>
       <div class="topbar__spacer"></div>
@@ -397,7 +398,7 @@
     <!-- Màn hình Nguồn tiền hiển thị ngay trong Sổ đầu tư -->
     <section class="embed-view" id="nguon-tien-view" hidden aria-label="Nguồn tiền">
       <iframe id="nguon-tien-frame" title="Nguồn tiền"
-              data-src="{{ url_for('cash.trang_chu') }}?embed=1&v=202612231107"></iframe>
+              data-src="{{ url_for('cash.trang_chu') }}?embed=1&v=202612272018"></iframe>
     </section>
 
     <!-- Màn hình Chi tiêu hiển thị ngay trong Sổ đầu tư (menu giữ nguyên) -->
@@ -429,8 +430,8 @@
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='ledger.js') }}?v=202612260100"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612260220"></script>
+<script src="{{ url_for('static', filename='ledger.js') }}?v=202612272018"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

@@ -68,7 +68,17 @@
       stock: 'Báo cáo cổ phiếu',
       cash: 'Quản lý dòng tiền',
       price: 'Bảng giá cổ phiếu',
-      phanquyen: 'Phân quyền hệ thống'
+      asset: 'Thống kê tài sản',
+      phanquyen: 'Phân Quyền Hệ Thống'
+    };
+
+    // Dấu hiệu nhận biết đang đứng riêng tại đúng màn hình của từng mục.
+    var TREN_TRANG = {
+      stock: 'script[src*="pnl-report.js"]',
+      cash: 'script[src*="cashflow.js"]',
+      price: 'script[src*="bc_banggia.js"]',
+      asset: 'script[src*="thongketaisan.js"]',
+      phanquyen: 'script[src*="phanquyen.js"]'
     };
 
     function moBaoCaoTaiCho(loai, nut) {
@@ -110,19 +120,19 @@
       nut.addEventListener('click', function (e) {
         // Đang là mục chọn: nếu đang mở tại chỗ bằng iframe thì giữ nguyên khung,
         // không chuyển hẳn sang trang riêng làm mất thanh điều hướng.
+        var loai = nut.getAttribute('data-report-view');
+        var dauHieuTrang = TREN_TRANG[loai];
         if (nut.getAttribute('aria-current') === 'page') {
-          if (app.querySelector('.report-inline-view')) e.preventDefault();
+          if (app.querySelector('.report-inline-view') ||
+            (dauHieuTrang && document.querySelector(dauHieuTrang))) e.preventDefault();
           return;
         }
         e.preventDefault();
-        var loai = nut.getAttribute('data-report-view');
 
         // Trong trang tương ứng, trở về nội dung gốc thay vì tạo iframe.
         var dangMo = document.body.classList.contains('page-embed');
         if (!dangMo) {
-          var trenTrang = loai === 'stock'
-            ? !!document.querySelector('script[src*="pnl-report.js"]')
-            : !!document.querySelector('script[src*="cashflow.js"]');
+          var trenTrang = !!(dauHieuTrang && document.querySelector(dauHieuTrang));
           if (trenTrang) {
             hienKhung();
             datFocusBaoCao(nut);

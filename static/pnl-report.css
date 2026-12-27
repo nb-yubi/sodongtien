@@ -67,6 +67,7 @@
 
 /* --- Biểu đồ thanh ngang --- */
 .chart {
+  --chart-ticker-w: 100px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -77,7 +78,7 @@
 
 .chart__row {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 122px;
+  grid-template-columns: var(--chart-ticker-w) minmax(0, 1fr) 122px;
   align-items: center;
   gap: 10px;
 }
@@ -87,10 +88,10 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.3px;
+  line-height: 1.2;
   color: var(--on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .chart__track {
@@ -382,8 +383,8 @@ table.ledger.pnl-table tfoot td {
 }
 
 @media (max-width: 720px) {
-  .chart { max-height: none; }
-  .chart__row { grid-template-columns: 52px minmax(0, 1fr) 104px; gap: 8px; }
+  .chart { --chart-ticker-w: 92px; max-height: none; }
+  .chart__row { grid-template-columns: var(--chart-ticker-w) minmax(0, 1fr) 104px; gap: 8px; }
   .chart__val { font-size: 11px; }
   .highlight-stats { grid-template-columns: 1fr; }
   .page-head__actions { width: 100%; }

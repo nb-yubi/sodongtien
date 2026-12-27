@@ -144,6 +144,8 @@ body {
   flex: 0 0 auto;
 }
 
+.rail__mark .icon { width: 20px; height: 20px; stroke-width: 1.9; }
+
 .rail__name {
   font-family: var(--font-display);
   font-size: 15px;
@@ -224,6 +226,9 @@ body {
 .rail__logout:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .rail__group { display: flex; flex-direction: column; gap: 2px; }
+
+/* Sổ Đầu Tư: các nhóm menu cách đều nhau như các nhóm độc lập */
+#rail-categories { gap: 20px; }
 
 .rail__label {
   padding: 0 8px 6px;
@@ -335,7 +340,7 @@ body {
   display: none;
   flex-direction: column;
   gap: 2px;
-  margin: 2px 0 6px 10px;
+  margin: 2px 0 0 10px;
   padding-left: 8px;
   border-left: 1px solid var(--outline-variant);
 }
@@ -457,6 +462,8 @@ a.rail__item { text-decoration: none; }
   place-items: center;
 }
 
+.topbar__mark .icon { width: 16px; height: 16px; }
+
 .topbar__spacer { flex: 1; }
 .topbar__date { color: var(--on-surface-variant); }
 
@@ -467,7 +474,7 @@ a.rail__item { text-decoration: none; }
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 32px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -512,6 +519,18 @@ a.rail__item { text-decoration: none; }
 .page-embed .body {
   width: 100%;
   margin-left: 0;
+}
+
+/* Sổ Đầu Tư: 4 kênh đầu tư dùng cùng kích thước với màn hình nhúng/Phân quyền */
+#ledger-main {
+  max-width: none;
+  padding: 20px 24px 28px;
+}
+
+/* Cùng kích thước layout với màn hình Phân quyền khi nhúng iframe */
+.page-embed .main {
+  max-width: none;
+  padding: 20px 24px 28px;
 }
 
 .page-head {
@@ -561,8 +580,6 @@ a.rail__item { text-decoration: none; }
 
 .btn--danger { background: var(--error); color: #fff; }
 .btn--danger:hover { background: #9c1414; }
-
-.btn--sm { height: 30px; padding: 0 10px; font-size: 12px; }
 
 .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
@@ -1228,7 +1245,6 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
   .rail__close { display: grid; place-items: center; }
   .rail-overlay.is-open { display: block; }
   .topbar { display: flex; }
-  .main { padding: 16px; }
   .embed-view { height: calc(100vh - 56px); }
 }
 
@@ -1239,7 +1255,6 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
 }
 
 @media (max-width: 720px) {
-  .main { padding: 12px; gap: 12px; }
   .kpi-grid { grid-template-columns: 1fr; }
   .kpi__value { font-size: 22px; }
   .page-head { flex-direction: column; align-items: stretch; }
@@ -1255,4 +1270,8 @@ table.ledger tbody tr.is-editing { background: var(--surface-low); }
   .date-range { width: 100%; border-left: 0; padding-left: 0; }
   .date-range input { flex: 1; width: auto; }
   .total-row td { font-size: 11px; }
+}
+
+@media (max-width: 480px) {
+  .main { padding: 24px 16px; }
 }

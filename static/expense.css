@@ -368,11 +368,6 @@ table.ledger.expense-table { min-width: 900px; }
 
 .page-embed .app { display: block; min-height: 0; }
 .page-embed .body { display: block; }
-.page-embed .main { padding: 20px 24px 28px; }
-
-@media (max-width: 1023px) {
-  .page-embed .main { padding: 16px; }
-}
 
 /* ==========================================================================
    Responsive
@@ -383,7 +378,6 @@ table.ledger.expense-table { min-width: 900px; }
 
 @media (max-width: 720px) {
   .breakdown__row { grid-template-columns: 112px minmax(36px, 1fr) auto; gap: 8px; }
-  .page-embed .main { padding: 12px; }
   .expense-analysis { grid-template-columns: 1fr; }
   .page-head__actions { width: 100%; }
   .page-head__actions .btn { flex: 1 1 calc(50% - 8px); }
