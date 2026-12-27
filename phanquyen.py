@@ -103,7 +103,7 @@ MENU_MAC_DINH = [
     },
     {
         "menu_code": "user-permissions",
-        "menu_name": "PHÂN QUYỀN HỆ THỐNG",
+        "menu_name": "Phân Quyền Hệ Thống",
         "description": "Quản trị tài khoản & ma trận quyền",
         "icon_name": "admin_panel_settings",
         "route_path": "/phan-quyen/",

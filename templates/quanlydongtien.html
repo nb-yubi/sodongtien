@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
 <link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}?v=202612191525">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
@@ -52,7 +52,7 @@
   <!-- ============ THANH ĐIỀU HƯỚNG TRÁI ============ -->
   <aside class="rail" id="category-rail" aria-label="Điều hướng quản lý dòng tiền">
     <div class="rail__head">
-      <span class="rail__mark" aria-hidden="true">SĐ</span>
+      <span class="rail__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
       <div>
         <div class="rail__name">Sổ Đầu Tư</div>
         <div class="rail__sub">Dòng tiền &amp; tiền mặt</div>
@@ -95,8 +95,9 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
-          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ phiếu</span></a>
-          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng giá</span></a>
+          <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
         </div>
       </div>
     </nav>
@@ -111,7 +112,7 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
-          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>PHÂN QUYỀN HỆ THỐNG</span></a>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>Phân Quyền Hệ Thống</span></a>
         </div>
       </div>
     </nav>
@@ -156,7 +157,7 @@
         <span></span><span></span><span></span>
       </button>
       <div class="topbar__brand">
-        <span class="topbar__mark" aria-hidden="true">SĐ</span>
+        <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
         <span>Nguồn tiền</span>
       </div>
       <div class="topbar__spacer"></div>
@@ -167,7 +168,7 @@
 
       <div class="page-head">
         <div>
-          <h1>Nguồn tiền</h1>
+          <h1>NGUỒN TIỀN</h1>
           <p class="page-sub">Ghi nhận tiền nạp và rút, phân loại nguồn gốc và mục đích sử dụng.</p>
         </div>
         <div class="page-head__actions">
@@ -178,7 +179,7 @@
               <option value="toi">Tối</option>
             </select>
           </label>
-          <button class="btn btn--primary" id="toggle-add-btn" type="button">+ Thêm giao dịch</button>
+          <button class="btn btn--primary" id="toggle-add-btn" type="button">+ Thêm nguồn tiền</button>
         </div>
       </div>
 
@@ -244,7 +245,7 @@
       <!-- Tầng thao tác -->
       <section class="panel" id="inline-add-panel" hidden>
         <div class="panel__head">
-          <h2 class="panel__title" id="add-panel-title">Thêm giao dịch</h2>
+          <h2 class="panel__title" id="add-panel-title">Thêm nguồn tiền</h2>
           <button class="icon-btn" type="button" id="close-add-btn" aria-label="Đóng biểu mẫu">×</button>
         </div>
         <div class="panel__body">
@@ -353,7 +354,7 @@
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
 <script src="{{ url_for('static', filename='cashflow.js') }}?v=202612260030"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612260220"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

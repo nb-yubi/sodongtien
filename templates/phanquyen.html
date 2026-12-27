@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PHÂN QUYỀN HỆ THỐNG — Sổ Đầu Tư</title>
+<title>Phân Quyền Hệ Thống — Sổ Đầu Tư</title>
 <meta name="robots" content="noindex">
 <meta name="csrf-token" content="{{ csrf_token }}">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='phanquyen.css') }}?v=202612260330">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=202612272010">
+<link rel="stylesheet" href="{{ url_for('static', filename='phanquyen.css') }}?v=202612272023">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -28,7 +28,7 @@
 <div class="shell">
   <header class="topbar">
     <a class="topbar__brand" href="{{ url_for('root') }}" title="Về trang chủ">
-      <span class="topbar__mark" aria-hidden="true">SĐ</span>
+      <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
       <span>Sổ Đầu Tư</span>
     </a>
     <nav class="pq-topnav" aria-label="Điều hướng nhanh">
@@ -38,13 +38,6 @@
       {% endif %}
     </nav>
     <div class="topbar__spacer"></div>
-    <label class="theme-pick" title="Chọn màu giao diện">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
-      <select class="theme-select" aria-label="Màu giao diện">
-        <option value="sang">Sáng</option>
-        <option value="toi">Tối</option>
-      </select>
-    </label>
     <div class="user-chip">
       <span class="user-chip__name">{{ nguoi_dung_ten }}</span>
       <form method="post" action="{{ url_for('logout') }}">
@@ -55,6 +48,21 @@
   </header>
 
   <main class="workspace pq-page">
+    <div class="page-head pq-head">
+      <div>
+        <h1>PHÂN QUYỀN HỆ THỐNG</h1>
+      </div>
+      <div class="page-head__actions">
+        <label class="theme-pick" title="Chọn màu giao diện">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <select class="theme-select" aria-label="Màu giao diện">
+            <option value="sang">Sáng</option>
+            <option value="toi">Tối</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
     <!-- Tầng thống kê riêng của màn hình Phân quyền -->
     <section class="pq-stats" aria-label="Thống kê phân quyền">
       <article class="pq-stat">
@@ -95,167 +103,95 @@
       </article>
     </section>
 
-    <!-- Biểu mẫu thêm / sửa tài khoản (cùng thiết kế với biểu mẫu Thêm giao dịch của menu Cổ phiếu) -->
-    <section class="panel pq-user-panel" id="pq-user-panel" hidden>
-      <div class="panel__head">
-        <h2 class="panel__title" id="pq-user-modal-title">Thêm tài khoản</h2>
-        <button class="icon-btn" type="button" id="pq-user-panel-close" aria-label="Đóng biểu mẫu">×</button>
-      </div>
-      <div class="panel__body">
-        <form id="pq-user-form" autocomplete="off" novalidate>
-          <input type="hidden" id="pq-user-id">
-          <div class="form-grid">
-            <div class="field">
-              <label for="pq-f-username">Tài khoản</label>
-              <input id="pq-f-username" type="text" maxlength="64" placeholder="vd: nguyen.van.a" required>
-            </div>
-            <div class="field">
-              <label for="pq-f-fullname">Họ tên</label>
-              <input id="pq-f-fullname" type="text" maxlength="120" placeholder="Nguyễn Văn A" required>
-            </div>
-            <div class="field">
-              <label for="pq-f-email">Email (không bắt buộc)</label>
-              <input id="pq-f-email" type="email" maxlength="160" placeholder="email@example.com">
-            </div>
-            <div class="field">
-              <label for="pq-f-role">Nhóm quyền</label>
-              <select id="pq-f-role">
-                <option value="viewer">Chỉ xem — thấy menu, chỉ xem dữ liệu</option>
-                <option value="editor">Biên tập — thêm &amp; sửa dữ liệu</option>
-                <option value="admin">Quản trị viên — toàn quyền</option>
-                <option value="custom">Tùy chỉnh — tự cấp quyền bên dưới</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="pq-f-status">Trạng thái</label>
-              <select id="pq-f-status">
-                <option value="active">Đang hoạt động</option>
-                <option value="inactive">Ngừng dùng</option>
-              </select>
-            </div>
-            <div class="field" id="pq-password-field">
-              <label for="pq-f-password">Mật khẩu ban đầu</label>
-              <input id="pq-f-password" type="password" minlength="6" placeholder="Tối thiểu 6 ký tự">
-            </div>
-            <div class="field field--span2">
-              <label for="pq-f-note">Ghi chú</label>
-              <input id="pq-f-note" type="text" maxlength="255" placeholder="Ghi chú nội bộ (không bắt buộc)">
-            </div>
-            <div class="field field--span4" id="pq-must-change-wrap">
-              <label class="pq-check">
-                <input type="checkbox" id="pq-f-must-change">
-                <span>Yêu cầu đổi mật khẩu ở lần đăng nhập tới</span>
-              </label>
-            </div>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn--primary" type="submit" id="pq-user-submit">Lưu tài khoản</button>
-            <button class="btn btn--ghost" type="button" data-pq-close-user>Hủy bỏ</button>
-            <span class="form-hint" id="pq-user-hint">Tài khoản 3–64 ký tự: chữ, số, dấu chấm, gạch dưới, gạch nối.</span>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <div class="pq-layout">
-      <!-- Tầng tra tìm + chọn tài khoản -->
-      <aside class="pq-card pq-side" aria-label="Danh sách tài khoản">
-        <div class="pq-side__head">
-          <h2>Tài khoản đăng nhập</h2>
-          <span class="pq-side__count" id="pq-user-count">—</span>
+    <!-- Tầng thao tác: bảng tài khoản (thêm/sửa trong ngăn kéo dùng chung) -->
+    <section class="panel pq-users-panel" aria-label="Danh sách tài khoản">
+      <div class="pq-toolbar">
+        <div class="pq-search">
+          <input type="search" id="pq-search" placeholder="Tìm @username, họ tên, email, ghi chú…" autocomplete="off" aria-label="Tìm tài khoản">
         </div>
-        <div class="pq-side__filters">
-          <div class="pq-search">
-            <input type="search" id="pq-search" placeholder="Tìm @username hoặc tên..." autocomplete="off" aria-label="Tìm tài khoản">
-          </div>
+        <div class="pq-toolbar__filters">
           <select id="pq-status-filter" aria-label="Lọc trạng thái">
-            <option value="">Tất cả</option>
+            <option value="">Tất cả trạng thái</option>
             <option value="active">Đang hoạt động</option>
             <option value="inactive">Ngừng dùng</option>
           </select>
-        </div>
-        <div class="pq-user-list" id="pq-user-list" role="listbox" aria-label="Tài khoản"></div>
-        <div class="pq-side__actions">
+          <select id="pq-role-filter" aria-label="Lọc nhóm quyền">
+            <option value="">Tất cả nhóm quyền</option>
+            <option value="admin">Quản trị viên (Full)</option>
+            <option value="editor">Biên tập</option>
+            <option value="viewer">Chỉ xem</option>
+            <option value="custom">Tùy chỉnh</option>
+          </select>
           <button class="btn btn--primary btn--sm" id="pq-open-create" type="button" hidden>+ Thêm tài khoản</button>
-          <button class="btn btn--ghost btn--sm" id="pq-export-btn" type="button" hidden>Xuất CSV</button>
-          <button class="btn btn--ghost btn--sm" id="pq-reload-btn" type="button">Tải lại</button>
         </div>
-      </aside>
+      </div>
+      <div class="pq-table-wrap">
+        <table class="pq-table pq-users-table" id="pq-users-table">
+          <thead>
+            <tr>
+              <th>Tài khoản</th>
+              <th>Họ tên</th>
+              <th>Email</th>
+              <th>Nhóm quyền</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú</th>
+              <th class="ta-c">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="pq-user-list"></tbody>
+        </table>
+      </div>
+      <div class="pq-table-foot"><span id="pq-user-count">—</span></div>
+    </section>
 
-      <!-- Tầng thao tác: chi tiết + ma trận quyền -->
-      <section class="pq-card pq-detail" id="pq-detail" aria-label="Cấu hình phân quyền">
-        <div class="pq-detail__empty" id="pq-detail-empty">Chọn một tài khoản ở danh sách bên trái để xem và cấu hình quyền.</div>
-        <div id="pq-detail-body" hidden>
-          <header class="pq-detail__head">
-            <span class="pq-avatar" id="pq-detail-avatar" aria-hidden="true">—</span>
-            <div class="pq-detail__who">
-              <div class="pq-detail__name-row">
-                <h2 id="pq-detail-name">—</h2>
-                <span class="pq-detail__username" id="pq-detail-username">—</span>
-              </div>
-              <p class="pq-detail__meta">Last login: <span class="mono" id="pq-detail-lastlogin">—</span></p>
-            </div>
-            <div class="pq-detail__actions">
-              <button class="btn btn--ghost btn--sm" id="pq-btn-status" type="button">Ngừng dùng</button>
-              <button class="btn btn--ghost btn--sm" id="pq-btn-edit" type="button">Sửa thông tin</button>
-              <button class="btn btn--ghost btn--sm" id="pq-btn-reset" type="button">Đặt lại mật khẩu</button>
-            </div>
-          </header>
-
-          <div class="pq-detail__roles">
-            <label class="pq-inline-field" for="pq-role-select">
-              <span>Nhóm quyền:</span>
-              <select id="pq-role-select">
-                <option value="admin">Quản trị viên (Full)</option>
-                <option value="editor">Biên tập</option>
-                <option value="viewer">Chỉ xem</option>
-                <option value="custom">Tùy chỉnh</option>
-              </select>
-            </label>
-            <div class="pq-detail__roles-right">
-              <select id="pq-copy-select" aria-label="Sao chép quyền từ tài khoản khác">
-                <option value="">Sao chép quyền từ...</option>
-              </select>
-              <button class="btn btn--ghost btn--sm" id="pq-apply-btn" type="button">Áp dụng</button>
-            </div>
+    <!-- Tầng thao tác: chi tiết + ma trận quyền của tài khoản đang chọn -->
+    <section class="pq-card pq-detail" id="pq-detail" aria-label="Cấu hình phân quyền">
+      <div class="pq-detail__empty" id="pq-detail-empty">Chọn một tài khoản trong bảng để xem và cấu hình quyền.</div>
+      <div id="pq-detail-body" hidden>
+        <div class="pq-detail__roles">
+          <div class="pq-detail__roles-right">
+            <select id="pq-copy-select" aria-label="Sao chép quyền từ tài khoản khác">
+              <option value="">Sao chép quyền từ...</option>
+            </select>
+            <button class="btn btn--ghost btn--sm" id="pq-apply-btn" type="button">Áp dụng</button>
           </div>
-
-          <div class="pq-matrix-wrap">
-            <table class="pq-matrix">
-              <thead id="pq-matrix-head"></thead>
-              <tbody id="pq-matrix-body"></tbody>
-            </table>
-          </div>
-
-          <footer class="pq-detail__foot">
-            <span class="pq-detail__status" id="pq-matrix-status">Sẵn sàng cấu hình phân quyền</span>
+          <div class="pq-detail__roles-actions">
+            <button class="btn btn--ghost btn--sm" id="pq-matrix-cancel" type="button">Hủy bỏ</button>
             <button class="btn btn--primary btn--sm" id="pq-matrix-save" type="button">Lưu phân quyền</button>
-          </footer>
+          </div>
         </div>
-      </section>
-    </div>
+
+        <div class="pq-matrix-wrap">
+          <table class="pq-matrix">
+            <thead id="pq-matrix-head"></thead>
+            <tbody id="pq-matrix-body"></tbody>
+          </table>
+        </div>
+
+        <footer class="pq-detail__foot">
+          <span class="pq-detail__status" id="pq-matrix-status">Sẵn sàng cấu hình phân quyền</span>
+        </footer>
+      </div>
+    </section>
 
   </main>
 </div>
 
-<!-- Hộp thoại đặt lại mật khẩu -->
-<div class="pq-modal" id="pq-reset-modal" hidden>
-  <div class="pq-modal__card pq-modal__card--sm" role="dialog" aria-modal="true" aria-labelledby="pq-reset-title">
-    <div class="pq-modal__head">
-      <h2 id="pq-reset-title">Đặt lại mật khẩu</h2>
-      <button class="icon-btn" type="button" data-pq-close aria-label="Đóng">×</button>
+<!-- Ngăn kéo thêm/sửa tài khoản (dùng chung, giống ngăn kéo Sửa giao dịch của menu Chi tiêu) -->
+<div class="drawer" id="pq-user-drawer" hidden>
+  <div class="drawer__overlay" data-pq-user-close></div>
+  <div class="drawer__card" role="dialog" aria-modal="true" aria-labelledby="pq-user-drawer-title">
+    <div class="drawer__head">
+      <h2 class="drawer__title" id="pq-user-drawer-title">Sửa tài khoản</h2>
+      <button class="icon-btn" type="button" data-pq-user-close aria-label="Đóng biểu mẫu">×</button>
     </div>
-    <form class="pq-form" id="pq-reset-form" autocomplete="off" novalidate>
-      <p class="pq-muted">Tài khoản: <b class="mono" id="pq-reset-user"></b></p>
-      <div class="field">
-        <label for="pq-reset-password">Mật khẩu mới</label>
-        <input id="pq-reset-password" type="password" minlength="6" placeholder="Tối thiểu 6 ký tự" required>
-        <span class="pq-hint">Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập tới.</span>
-      </div>
-      <div class="pq-form__error" id="pq-reset-error" role="alert" hidden></div>
-      <div class="pq-form__actions">
-        <button class="btn btn--primary" type="submit">Đặt lại mật khẩu</button>
-        <button class="btn btn--ghost" type="button" data-pq-close>Hủy bỏ</button>
+    <form id="pq-user-form" class="drawer__body" autocomplete="off" novalidate>
+      <input type="hidden" id="pq-user-id">
+      <div id="pq-user-fields"></div>
+      <div class="drawer__foot">
+        <button class="btn btn--primary" type="submit" id="pq-user-save">Lưu thay đổi</button>
+        <button class="btn btn--ghost" type="button" data-pq-user-close>Hủy bỏ</button>
+        <span class="form-hint" id="pq-user-hint"></span>
       </div>
     </form>
   </div>
@@ -266,9 +202,8 @@
 <script>
   window.PQ_GOC = "{{ url_for('phanquyen.trang_chu') }}";
   window.PQ_QUYEN = {{ (quyen.get('user-permissions') or {}) | tojson }};
-  window.PQ_ME = "{{ nguoi_dung_ten }}";
 </script>
-<script src="{{ url_for('static', filename='phanquyen.js') }}?v=202612260330"></script>
+<script src="{{ url_for('static', filename='phanquyen.js') }}?v=202612272023"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

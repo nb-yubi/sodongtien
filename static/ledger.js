@@ -1212,6 +1212,16 @@
     return (n > 0 ? '+' : n < 0 ? '−' : '') + tien(Math.abs(n));
   }
 
+  function tieuDeTheoKen(cat) {
+    var nhan = {
+      'Cổ phiếu': 'CỔ PHIẾU',
+      'Tiết kiệm': 'SỔ TIẾT KIỆM',
+      'Chứng chỉ quỹ': 'CHỨNG CHỈ QUỸ',
+      'Tự động sinh lời': 'TỰ ĐỘNG SINH LỜI'
+    };
+    return nhan[cat] || 'CỔ PHIẾU';
+  }
+
   function renderKPI() {
     var tieuDe = $('#ledger-page-title');
     var laCoPhieu = state.cat === 'Cổ phiếu'
@@ -2124,7 +2134,7 @@
       state.cat = catMoi;
       var tieuDeTrang = $('#ledger-page-title');
       if (tieuDeTrang) {
-        tieuDeTrang.textContent = catMoi === 'Cổ phiếu' ? 'CỔ PHIẾU' : 'SỔ TIẾT KIỆM';
+        tieuDeTrang.textContent = tieuDeTheoKen(catMoi);
       }
       if (catMoi === 'Tiết kiệm') {
         state.sort = 'savings-priority';

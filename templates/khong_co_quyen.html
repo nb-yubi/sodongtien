@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=202612272010">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -19,7 +19,7 @@
 <div class="shell">
   <header class="topbar">
     <div class="topbar__brand">
-      <span class="topbar__mark" aria-hidden="true">SĐ</span>
+      <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
       <span>Sổ Đầu Tư</span>
     </div>
     <div class="topbar__spacer"></div>

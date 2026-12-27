@@ -28,6 +28,7 @@ from chitieu import bp as chitieu_bp
 from cash import bp as cash_bp
 from sodautu import bp as sodautu_bp
 from bc_banggia import bp as bc_banggia_bp
+from thongketaisan import bp as thongketaisan_bp
 from phanquyen import bp as phanquyen_bp
 import phanquyen
 import sodautu as sodautu_module
@@ -68,6 +69,7 @@ app.register_blueprint(sodautu_bp, url_prefix="/sodautu")
 app.register_blueprint(chitieu_bp, url_prefix="/sodautu/chi-tieu")
 app.register_blueprint(cash_bp, url_prefix="/sodautu/dong-tien")
 app.register_blueprint(bc_banggia_bp, url_prefix="/sodautu/bang-gia")
+app.register_blueprint(thongketaisan_bp, url_prefix="/sodautu/thong-ke-tai-san")
 app.register_blueprint(phanquyen_bp, url_prefix="/phan-quyen")
 
 
