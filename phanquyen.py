@@ -64,69 +64,139 @@ TEN_QUYEN = {
 ROLE_PRESETS = ("admin", "editor", "viewer", "custom")
 
 # Danh mục menu dự phòng khi bảng system_menus chưa có dữ liệu.
+# Mỗi menu con trên thanh điều hướng là một mục quyền riêng, tên đặt theo
+# đúng tên menu con.
 MENU_MAC_DINH = [
     {
-        "menu_code": "investment-ledger",
-        "menu_name": "Sổ giao dịch",
-        "description": "Quản lý danh mục đầu tư & giao dịch",
+        "menu_code": "invest-stocks",
+        "menu_name": "Cổ Phiếu",
+        "description": "Kênh đầu tư — Cổ Phiếu",
         "icon_name": "receipt_long",
         "route_path": "/sodautu/",
         "sort_order": 1,
         "is_active": True,
     },
     {
-        "menu_code": "stock-pnl-report",
-        "menu_name": "Báo cáo lời lỗ CP",
-        "description": "Thống kê lãi lỗ thực nhận & tạm tính (gồm Bảng giá)",
-        "icon_name": "analytics",
-        "route_path": "/sodautu/bao-cao-loi-lo",
+        "menu_code": "invest-savings",
+        "menu_name": "Tiết Kiệm",
+        "description": "Kênh đầu tư — Tiết Kiệm",
+        "icon_name": "savings",
+        "route_path": "/sodautu/",
         "sort_order": 2,
         "is_active": True,
     },
     {
-        "menu_code": "cash-flow",
-        "menu_name": "Quản lý dòng tiền",
-        "description": "Theo dõi quỹ tiền mặt & tái đầu tư",
-        "icon_name": "payments",
-        "route_path": "/sodautu/dong-tien/",
+        "menu_code": "invest-funds",
+        "menu_name": "Chứng Chỉ Quỹ",
+        "description": "Kênh đầu tư — Chứng Chỉ Quỹ",
+        "icon_name": "pie_chart",
+        "route_path": "/sodautu/",
         "sort_order": 3,
         "is_active": True,
     },
     {
+        "menu_code": "invest-auto",
+        "menu_name": "Tự Động Sinh Lời",
+        "description": "Kênh đầu tư — Tự Động Sinh Lời",
+        "icon_name": "autorenew",
+        "route_path": "/sodautu/",
+        "sort_order": 4,
+        "is_active": True,
+    },
+    {
+        "menu_code": "cash-flow",
+        "menu_name": "Nguồn Tiền",
+        "description": "Thu chi — Nguồn Tiền",
+        "icon_name": "payments",
+        "route_path": "/sodautu/dong-tien/",
+        "sort_order": 5,
+        "is_active": True,
+    },
+    {
         "menu_code": "expense-manager",
-        "menu_name": "Quản lý chi tiêu",
-        "description": "Sổ thu chi gia đình & hạn mức tháng",
+        "menu_name": "Chi Tiêu",
+        "description": "Thu chi — Chi Tiêu",
         "icon_name": "shopping_bag",
         "route_path": "/sodautu/chi-tieu/",
-        "sort_order": 4,
+        "sort_order": 6,
+        "is_active": True,
+    },
+    {
+        "menu_code": "report-stock-pnl",
+        "menu_name": "Cổ Phiếu",
+        "description": "Báo cáo — Cổ Phiếu",
+        "icon_name": "analytics",
+        "route_path": "/sodautu/bao-cao-loi-lo",
+        "sort_order": 7,
+        "is_active": True,
+    },
+    {
+        "menu_code": "report-price-board",
+        "menu_name": "Bảng Giá",
+        "description": "Báo cáo — Bảng Giá",
+        "icon_name": "candlestick_chart",
+        "route_path": "/sodautu/bang-gia/",
+        "sort_order": 8,
+        "is_active": True,
+    },
+    {
+        "menu_code": "report-asset-stats",
+        "menu_name": "Thống Kê Tài Sản",
+        "description": "Báo cáo — Thống Kê Tài Sản",
+        "icon_name": "donut_small",
+        "route_path": "/sodautu/thong-ke-tai-san/",
+        "sort_order": 9,
         "is_active": True,
     },
     {
         "menu_code": "user-permissions",
         "menu_name": "Phân Quyền Hệ Thống",
-        "description": "Quản trị tài khoản & ma trận quyền",
+        "description": "Dữ Liệu Hệ Thống — Phân Quyền Hệ Thống",
         "icon_name": "admin_panel_settings",
         "route_path": "/phan-quyen/",
-        "sort_order": 5,
+        "sort_order": 10,
         "is_active": True,
     },
 ]
 
 MENU_ENDPOINT = {
-    "investment-ledger": "sodautu.trang_chu",
-    "stock-pnl-report": "sodautu.bao_cao_loi_lo",
+    "invest-stocks": "sodautu.trang_chu",
+    "invest-savings": "sodautu.trang_chu",
+    "invest-funds": "sodautu.trang_chu",
+    "invest-auto": "sodautu.trang_chu",
     "cash-flow": "cash.trang_chu",
     "expense-manager": "chitieu.trang_chu",
+    "report-stock-pnl": "sodautu.bao_cao_loi_lo",
+    "report-price-board": "bc_banggia.trang_chu",
+    "report-asset-stats": "thongketaisan.trang_chu",
     "user-permissions": "phanquyen.trang_chu",
 }
 
 MENU_MO_TA_NGAN = {
-    "investment-ledger": "Cổ phiếu, tiết kiệm, chứng chỉ quỹ, tự động sinh lời, tiền mặt",
-    "stock-pnl-report": "Báo cáo lời lỗ cổ phiếu và bảng giá",
+    "invest-stocks": "Kênh đầu tư Cổ Phiếu",
+    "invest-savings": "Kênh đầu tư Tiết Kiệm",
+    "invest-funds": "Kênh đầu tư Chứng Chỉ Quỹ",
+    "invest-auto": "Kênh đầu tư Tự Động Sinh Lời",
     "cash-flow": "Nguồn tiền, dòng tiền & tiền mặt",
     "expense-manager": "Thu chi gia đình & ngân sách tháng",
+    "report-stock-pnl": "Báo cáo lời lỗ Cổ Phiếu",
+    "report-price-board": "Bảng giá cổ phiếu",
+    "report-asset-stats": "Thống kê tài sản",
     "user-permissions": "Tài khoản, ma trận quyền & nhật ký thao tác",
 }
+
+# Nhóm menu con theo cây điều hướng. Mã kênh đầu tư gắn với cột `category`
+# trong bảng investment_transactions.
+MENU_KENH_DAU_TU = ("invest-stocks", "invest-savings", "invest-funds", "invest-auto")
+MENU_BAO_CAO = ("report-stock-pnl", "report-price-board", "report-asset-stats")
+
+KENH_DAU_TU = (
+    ("Cổ phiếu", "invest-stocks", "Cổ Phiếu"),
+    ("Tiết kiệm", "invest-savings", "Tiết Kiệm"),
+    ("Chứng chỉ quỹ", "invest-funds", "Chứng Chỉ Quỹ"),
+    ("Tự động sinh lời", "invest-auto", "Tự Động Sinh Lời"),
+)
+MENU_THEO_KENH = {cat: code for cat, code, _ in KENH_DAU_TU}
 
 # --------------------------------------------------------------------------
 # Quyền mặc định theo vai trò (dùng khi tạo tài khoản hoặc chưa có dòng quyền)
@@ -324,17 +394,56 @@ def menu_duoc_thay() -> list[dict]:
     return kq
 
 
+def hien_menu(menu_code: str) -> bool:
+    """Menu vừa được phép thấy vừa được phép xem."""
+    q = lay_quyen_hien_tai().get(menu_code) or {}
+    return bool(q.get("can_see_menu") and q.get("can_view"))
+
+
+def co_quyen_kenh(danh_muc: str, action: str = "view") -> bool:
+    """Quyền thao tác theo kênh đầu tư (cột category của Sổ đầu tư)."""
+    code = MENU_THEO_KENH.get(danh_muc)
+    if code:
+        return co_quyen(code, action)
+    if danh_muc == "Tiền mặt":
+        return any(co_quyen(c, action) for c in MENU_KENH_DAU_TU)
+    return False
+
+
+def danh_muc_duoc_xem() -> list[str]:
+    """Các kênh đầu tư tài khoản hiện tại được xem (gồm Tiền mặt nếu có kênh)."""
+    kq = [cat for cat, code, _ in KENH_DAU_TU if co_quyen(code, "view")]
+    if kq:
+        kq.append("Tiền mặt")
+    return kq
+
+
 def context_bo_sung() -> dict:
     """Context processor cho mọi template: quyền, menu được thấy, người dùng."""
     if not has_request_context():
         return {}
     nd = lay_nguoi_dung_hien_tai() if session.get("user") else None
+    quyen = lay_quyen_hien_tai() if nd else {}
+    co_so_dau_tu = any(hien_menu(c) for c in MENU_KENH_DAU_TU)
+    co_bao_cao_stock = hien_menu("report-stock-pnl")
+    co_bao_cao_price = hien_menu("report-price-board")
+    co_bao_cao_asset = hien_menu("report-asset-stats")
     return {
-        "quyen": lay_quyen_hien_tai() if nd else {},
+        "quyen": quyen,
         "menu_duoc_thay": menu_duoc_thay() if nd else [],
         "nguoi_dung": nd,
         "nguoi_dung_ten": (nd or {}).get("username") or session.get("user") or "",
         "nguoi_dung_ho_ten": (nd or {}).get("full_name") or session.get("user") or "",
+        "co_so_dau_tu": co_so_dau_tu,
+        "co_bao_cao_stock": co_bao_cao_stock,
+        "co_bao_cao_price": co_bao_cao_price,
+        "co_bao_cao_asset": co_bao_cao_asset,
+        "co_bao_cao_bat_ky": co_bao_cao_stock or co_bao_cao_price or co_bao_cao_asset,
+        "danh_sach_kenh_hien": [
+            {"cat": cat, "code": code, "ten": ten}
+            for cat, code, ten in KENH_DAU_TU
+            if hien_menu(code)
+        ],
     }
 
 

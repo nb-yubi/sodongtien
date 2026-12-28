@@ -7,8 +7,13 @@
 
   var GOC = (window.LEDGER_GOC || '/').replace(/\/+$/, '');
   var QUYEN = window.LEDGER_QUYEN || {};
+  var QUYEN_KENH = window.LEDGER_QUYEN_KENH || {};
   var QUYEN_BAO_CAO = window.LEDGER_QUYEN_BAO_CAO || {};
   function coQuyen(cot) { return !!QUYEN[cot]; }
+  function coQuyenKenh(cat, cot) {
+    var q = QUYEN_KENH[cat];
+    return !!(q && q[cot]);
+  }
   function coQuyenBaoCao(cot) { return !!QUYEN_BAO_CAO[cot]; }
   var API = {
     data: GOC + '/api/data',
@@ -62,7 +67,11 @@
     prices: {},
     previousPrices: {},
     meta: null,
-    cat: 'Cổ phiếu',
+    cat: (function () {
+      var nut = document.querySelector('#rail-categories [data-cat].is-active')
+        || document.querySelector('#rail-categories [data-cat]');
+      return nut ? nut.dataset.cat : 'Cổ phiếu';
+    })(),
     search: '',
     action: '',
     status: '',
@@ -1470,9 +1479,9 @@
               : '<path d="m6 9 6 6 6-6"/>') +
             '</svg></button>'
           : '') +
-        ((!coQuyen('can_edit') || r.tu_rut_co_phieu || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+        ((!coQuyenKenh(r.category, 'can_edit') || r.tu_rut_co_phieu || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
           '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>') +
-        ((!coQuyen('can_delete') || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+        ((!coQuyenKenh(r.category, 'can_delete') || r.linked_expense_id) ? '' : '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
           '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>') +
         '</div></td>';
     }
@@ -1501,18 +1510,19 @@
   function capNhatNutGiaMoi() {
     var nut = $('#refresh-prices-btn');
     if (!nut) return;
-    nut.hidden = !(coQuyenBaoCao('can_edit') && (state.cat === '' || state.cat === 'Cổ phiếu'));
+    var duocSuaGia = coQuyenKenh('Cổ phiếu', 'can_edit') || coQuyenBaoCao('can_edit');
+    nut.hidden = !(duocSuaGia && state.cat === 'Cổ phiếu');
   }
 
-  /* Chỉ cho phép thêm giao dịch khi có quyền Thêm và đã chọn một kênh cụ thể. */
+  /* Chỉ cho phép thêm giao dịch khi có quyền Thêm ở kênh đang chọn. */
   function capNhatNutThem() {
     var nut = $('#toggle-add-btn');
     if (!nut) return;
-    var choPhep = !!state.cat && coQuyen('can_create');
+    var choPhep = !!state.cat && coQuyenKenh(state.cat, 'can_create');
     nut.hidden = !choPhep;
     if (!choPhep && !$('#inline-add-panel').hidden) dongFormThem();
     var nutRut = $('#withdraw-stock-btn');
-    if (nutRut) nutRut.hidden = !(coQuyen('can_create') && state.cat === 'Cổ phiếu');
+    if (nutRut) nutRut.hidden = !(coQuyenKenh('Cổ phiếu', 'can_create') && state.cat === 'Cổ phiếu');
   }
 
   function capNhatCotThaoTac() {
@@ -1813,6 +1823,12 @@
       state.records = kq.records || [];
       state.prices = kq.prices || {};
       state.meta = kq.meta || { kenh: [], hanh_dong: {} };
+      var kenhHien = $$('#rail-categories [data-cat]').map(function (x) { return x.dataset.cat; });
+      if (kenhHien.length && state.meta.kenh) {
+        state.meta.kenh = state.meta.kenh.filter(function (c) {
+          return c === 'Tiền mặt' || kenhHien.indexOf(c) !== -1;
+        });
+      }
 
       napBocLocHanhDong();
       napBoLocNganHang();

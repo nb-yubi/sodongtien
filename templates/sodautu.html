@@ -96,18 +96,11 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-con-kenh-dau-tu" data-rail-children>
-          <button class="rail__item is-active" type="button" data-cat="Cổ phiếu">
-            <span>Cổ Phiếu</span><span class="rail__count" data-count="Cổ phiếu">0</span>
+          {% for k in danh_sach_kenh_hien %}
+          <button class="rail__item{% if loop.first %} is-active{% endif %}" type="button" data-cat="{{ k.cat }}">
+            <span>{{ k.ten }}</span><span class="rail__count" data-count="{{ k.cat }}">0</span>
           </button>
-          <button class="rail__item" type="button" data-cat="Tiết kiệm">
-            <span>Tiết Kiệm</span><span class="rail__count" data-count="Tiết kiệm">0</span>
-          </button>
-          <button class="rail__item" type="button" data-cat="Chứng chỉ quỹ">
-            <span>Chứng Chỉ Quỹ</span><span class="rail__count" data-count="Chứng chỉ quỹ">0</span>
-          </button>
-          <button class="rail__item" type="button" data-cat="Tự động sinh lời">
-            <span>Tự Động Sinh Lời</span><span class="rail__count" data-count="Tự động sinh lời">0</span>
-          </button>
+          {% endfor %}
         </div>
       </div>
 
@@ -135,8 +128,7 @@
       {% endif %}
     </nav>
 
-    {% set q_bao_cao = quyen.get('stock-pnl-report', {}) %}
-    {% if q_bao_cao.get('can_see_menu') and q_bao_cao.get('can_view') %}
+    {% if co_bao_cao_bat_ky %}
     <div class="rail__group" aria-label="Báo cáo">
       <div class="rail__nav" data-rail-nav>
         <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-bao-cao">
@@ -145,9 +137,15 @@
         </button>
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
+          {% if co_bao_cao_stock %}
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
           <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
           <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
 
         </div>
       </div>
@@ -186,7 +184,7 @@
       </button>
       <div class="topbar__brand">
         <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
-        <span>Sổ Đầu Tư</span>
+        <span>Quản Lý Dòng Tiền</span>
       </div>
       <div class="topbar__spacer"></div>
       <span class="topbar__date mono" id="hom-nay"></span>
@@ -196,7 +194,7 @@
 
       <div class="page-head">
         <div>
-          <h1 id="ledger-page-title">CỔ PHIẾU</h1>
+          <h1 id="ledger-page-title">{{ (danh_sach_kenh_hien[0].ten if danh_sach_kenh_hien else 'Cổ Phiếu')|upper }}</h1>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -425,12 +423,18 @@
 
 <script>
   window.LEDGER_GOC = "{{ url_for('sodautu.trang_chu') }}";
-  window.LEDGER_QUYEN = {{ (quyen.get('investment-ledger') or {}) | tojson }};
-  window.LEDGER_QUYEN_BAO_CAO = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
+  window.LEDGER_QUYEN = {{ (quyen.get('invest-stocks') or {}) | tojson }};
+  window.LEDGER_QUYEN_KENH = {
+    'Cổ phiếu': {{ (quyen.get('invest-stocks') or {}) | tojson }},
+    'Tiết kiệm': {{ (quyen.get('invest-savings') or {}) | tojson }},
+    'Chứng chỉ quỹ': {{ (quyen.get('invest-funds') or {}) | tojson }},
+    'Tự động sinh lời': {{ (quyen.get('invest-auto') or {}) | tojson }}
+  };
+  window.LEDGER_QUYEN_BAO_CAO = {{ (quyen.get('report-stock-pnl') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='ledger.js') }}?v=202612272018"></script>
+<script src="{{ url_for('static', filename='ledger.js') }}?v=202612281200"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

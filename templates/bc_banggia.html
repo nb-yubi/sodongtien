@@ -62,14 +62,15 @@
       </form>
     </div>
 
-    {% set q_so = quyen.get('investment-ledger', {}) %}
     {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
-      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
+      {% if co_so_dau_tu %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
       {% endif %}
+      {% if co_bao_cao_stock %}
       <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP <span aria-hidden="true">→</span></a>
+      {% endif %}
       {% if q_chi.get('can_see_menu') and q_chi.get('can_view') %}
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
       {% endif %}
@@ -82,9 +83,15 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          {% if co_bao_cao_stock %}
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
           <a class="rail__item is-active" href="{{ url_for('bc_banggia.trang_chu') }}" aria-current="page" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
           <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
         </div>
       </div>
     </nav>
@@ -222,7 +229,7 @@
 
 <script>
   window.BC_BANG_GIA_GOC = "{{ url_for('bc_banggia.trang_chu') }}";
-  window.BC_QUYEN = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
+  window.BC_QUYEN = {{ (quyen.get('report-price-board') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612260030"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>

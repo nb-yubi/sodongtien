@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
-<link rel="stylesheet" href="{{ url_for('static', filename='thongketaisan.css') }}?v=202612272134">
+<link rel="stylesheet" href="{{ url_for('static', filename='thongketaisan.css') }}?v=202612281520">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -81,14 +81,15 @@
       </form>
     </div>
 
-    {% set q_so = quyen.get('investment-ledger', {}) %}
     {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
-      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
+      {% if co_so_dau_tu %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
       {% endif %}
+      {% if co_bao_cao_stock %}
       <a class="rail__link" href="{{ url_for('sodautu.bao_cao_loi_lo') }}">Báo cáo lời lỗ CP</a>
+      {% endif %}
       {% if q_chi.get('can_see_menu') and q_chi.get('can_view') %}
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
       {% endif %}
@@ -101,9 +102,15 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          {% if co_bao_cao_stock %}
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
           <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
           <a class="rail__item is-active" href="{{ url_for('thongketaisan.trang_chu') }}" aria-current="page" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
         </div>
       </div>
     </nav>
@@ -124,12 +131,12 @@
     {% endif %}
 
     <div class="winrate">
-      <div class="rail__label">Tỷ lệ mã có lãi</div>
+      <div class="rail__label">Tỷ lệ tài sản có lãi</div>
       <div class="winrate__value" id="rail-win-rate">0%</div>
-      <div class="winrate__bar" role="img" aria-label="Tỷ lệ mã có lãi so với mã lỗ">
+      <div class="winrate__bar" role="img" aria-label="Tỷ lệ tài sản có lãi so với tài sản lỗ">
         <span id="rail-win-bar"></span><span id="rail-loss-bar"></span>
       </div>
-      <p class="winrate__note">Theo các mã/đợt đang hiển thị (đã gồm phí giao dịch).</p>
+      <p class="winrate__note">Theo các tài sản/đợt đang hiển thị ở 4 kênh đầu tư.</p>
     </div>
   </aside>
   <div class="rail-overlay" id="rail-overlay"></div>
@@ -154,7 +161,7 @@
       <div class="page-head">
         <div>
           <h1>Thống kê tài sản</h1>
-          <p class="page-sub">Bảng thống kê dạng Power BI lấy nguồn từ Báo cáo lời lỗ cổ phiếu: vốn đầu tư, giá trị thị trường, lời/lỗ, dòng tiền và hiệu suất theo mã.</p>
+          <p class="page-sub">Bảng thống kê dạng Power BI tổng hợp tài sản của 4 kênh đầu tư: Cổ phiếu, Tiết kiệm, Chứng chỉ quỹ và Tự động sinh lời — vốn đầu tư, giá trị hiện tại, lời/lỗ, dòng tiền và hiệu suất theo từng tài sản.</p>
         </div>
         <div class="page-head__actions">
           <label class="theme-pick" title="Chọn màu giao diện">
@@ -170,43 +177,43 @@
       <!-- Tầng 1 — Thống kê: 6 thẻ KPI -->
       <section class="kpi-grid kpi-grid--6" id="tkt-kpi-grid" aria-label="Chỉ số tài sản">
         <article class="kpi kpi--primary"
-          title="Số tiền thực tế đã bỏ ra cho cổ phiếu đang giữ. Tính theo giá vốn bình quân gia quyền đã gồm phí mua, nhân số lượng còn giữ.">
+          title="Số tiền thực tế đang đầu tư vào 4 kênh: giá vốn cổ phiếu/chứng chỉ quỹ đang giữ, gốc tiết kiệm chưa tất toán và số dư ví tự động sinh lời.">
           <div class="kpi__head">
             <div class="kpi__label">Tổng vốn đầu tư</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-bank"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-invested-capital">0 ₫</div>
-          <div class="kpi__meta">Giá vốn BQ (gồm phí mua) × SL đang giữ</div>
+          <div class="kpi__meta">Giá vốn CP/CCQ · gốc tiết kiệm · số dư ví</div>
         </article>
         <article class="kpi"
-          title="Tổng giá trị thị trường hiện tại của các cổ phiếu đang nắm giữ.">
+          title="Tổng giá trị hiện tại của tài sản đang nắm giữ ở 4 kênh: giá thị trường cổ phiếu/chứng chỉ quỹ, gốc và lãi chưa tất toán của tiết kiệm, số dư ví tự động sinh lời.">
           <div class="kpi__head">
-            <div class="kpi__label">Giá trị thị trường</div>
+            <div class="kpi__label">Giá trị hiện tại</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-market-value">0 ₫</div>
-          <div class="kpi__meta" id="kpi-market-value-meta">Giá hiện tại × SL đang giữ</div>
+          <div class="kpi__meta" id="kpi-market-value-meta">Giá thị trường + gốc &amp; lãi tiết kiệm + số dư ví</div>
         </article>
         <article class="kpi"
-          title="Lãi hoặc lỗ chưa chốt trên các cổ phiếu đang giữ: Giá trị thị trường trừ Tổng vốn đầu tư.">
+          title="Lãi hoặc lỗ chưa chốt của 4 kênh: giá trị hiện tại trừ tổng vốn đầu tư (gồm lãi tiết kiệm chưa tất toán).">
           <div class="kpi__head">
             <div class="kpi__label">Lãi/Lỗ chưa chốt</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-unrealized">0 ₫</div>
-          <div class="kpi__meta" id="kpi-unrealized-meta">Giá trị thị trường − Tổng vốn đầu tư</div>
+          <div class="kpi__meta" id="kpi-unrealized-meta">Giá trị hiện tại − Tổng vốn đầu tư</div>
         </article>
         <article class="kpi"
-          title="Lãi hoặc lỗ thực tế từ các lệnh bán, sau khi trừ giá vốn và phí giao dịch.">
+          title="Lãi hoặc lỗ đã chốt của 4 kênh: lãi/lỗ bán cổ phiếu, chứng chỉ quỹ, cổ tức, lãi đã nhận và lãi tiết kiệm đã tất toán.">
           <div class="kpi__head">
             <div class="kpi__label">Lãi/Lỗ đã chốt</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-in"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-realized">0 ₫</div>
-          <div class="kpi__meta" id="kpi-realized-meta">Σ (tiền bán − giá vốn − phí)</div>
+          <div class="kpi__meta" id="kpi-realized-meta">Lãi đã chốt · lãi đã tất toán</div>
         </article>
         <article class="kpi"
-          title="Tổng lãi/lỗ toàn danh mục: Lãi/Lỗ chưa chốt cộng Lãi/Lỗ đã chốt.">
+          title="Tổng lãi/lỗ toàn danh mục 4 kênh: Lãi/Lỗ chưa chốt cộng Lãi/Lỗ đã chốt.">
           <div class="kpi__head">
             <div class="kpi__label">Tổng lãi/lỗ</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
@@ -215,13 +222,13 @@
           <div class="kpi__meta" id="kpi-total-pnl-meta">Chưa chốt + Đã chốt</div>
         </article>
         <article class="kpi"
-          title="Số tiền mặt riêng của kênh Cổ phiếu chưa đầu tư.">
+          title="Tổng số tiền mặt riêng còn lại của 4 kênh đầu tư chưa đưa vào đầu tư.">
           <div class="kpi__head">
             <div class="kpi__label">Tiền mặt</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-cash">0 ₫</div>
-          <div class="kpi__meta" id="kpi-cash-meta">Số tiền chưa đầu tư</div>
+          <div class="kpi__meta" id="kpi-cash-meta">Số tiền chưa đầu tư ở 4 kênh</div>
         </article>
       </section>
 
@@ -230,7 +237,7 @@
         <article class="panel bi-tile bi-span-5">
           <div class="panel__head">
             <h2 class="panel__title">Cơ cấu tài sản</h2>
-            <span class="panel__hint" id="tkt-donut-hint">Giá trị thị trường theo mã + tiền mặt</span>
+            <span class="panel__hint" id="tkt-donut-hint">Giá trị hiện tại theo tài sản 4 kênh + tiền mặt</span>
           </div>
           <div class="panel__body">
             <div class="donut-wrap" id="tkt-donut"></div>
@@ -239,7 +246,7 @@
 
         <article class="panel bi-tile bi-span-7">
           <div class="panel__head">
-            <h2 class="panel__title">Lời/Lỗ theo từng mã</h2>
+            <h2 class="panel__title">Lời/Lỗ theo từng tài sản</h2>
             <span class="panel__hint" id="tkt-bar-hint">Sắp xếp giảm dần theo lời / lỗ ròng</span>
           </div>
           <div class="panel__body">
@@ -250,7 +257,7 @@
         <article class="panel bi-tile bi-span-7">
           <div class="panel__head">
             <h2 class="panel__title">Dòng tiền giao dịch theo tháng</h2>
-            <span class="panel__hint" id="tkt-flow-hint">Mua / Bán / Cổ tức &amp; lãi</span>
+            <span class="panel__hint" id="tkt-flow-hint">Mua/gửi/nạp · Bán/rút/lãi</span>
           </div>
           <div class="panel__body">
             <div class="flow-chart" id="tkt-flow-chart"></div>
@@ -263,22 +270,22 @@
           </div>
           <div class="panel__body">
             <div class="highlight highlight--best">
-              <span class="highlight__label">Mã hiệu quả nhất</span>
+              <span class="highlight__label">Tài sản hiệu quả nhất</span>
               <span class="highlight__ticker" id="highlight-best-ticker">—</span>
               <span class="highlight__val" id="highlight-best-val">—</span>
             </div>
             <div class="highlight highlight--worst">
-              <span class="highlight__label">Mã cần theo dõi / lỗ</span>
+              <span class="highlight__label">Tài sản cần theo dõi / lỗ</span>
               <span class="highlight__ticker" id="highlight-worst-ticker">—</span>
               <span class="highlight__val" id="highlight-worst-val">—</span>
             </div>
             <dl class="highlight-stats">
               <div>
-                <dt>Tổng số giao dịch CP</dt>
+                <dt>Tổng số giao dịch</dt>
                 <dd id="highlight-tx-count">0</dd>
               </div>
               <div>
-                <dt>Tỷ lệ mã thắng</dt>
+                <dt>Tỷ lệ tài sản thắng</dt>
                 <dd id="highlight-win-pct">0%</dd>
               </div>
               <div>
@@ -294,140 +301,6 @@
         </article>
       </section>
 
-      <!-- Tầng 2 — Tra tìm: bộ lọc dạng slicer -->
-      <section class="panel tkt-filter" id="tkt-filter-panel" aria-label="Bộ lọc thống kê">
-        <div class="panel__head">
-          <h2 class="panel__title">Bộ lọc</h2>
-          <span class="panel__hint">Áp dụng cho toàn bộ thẻ KPI, biểu đồ và bảng chi tiết</span>
-        </div>
-        <div class="slicer-grid">
-          <div class="slicer-row">
-            <label class="slicer-field slicer-field--search">
-              <span class="slicer-label">Mã cổ phiếu</span>
-              <span class="search slicer-search">
-                <span class="search__icon" aria-hidden="true">⌕</span>
-                <input type="search" id="tkt-search" placeholder="Tìm theo mã cổ phiếu (FPT, HPG, VCB…)" autocomplete="off">
-              </span>
-            </label>
-            <label class="slicer-field">
-              <span class="slicer-label">Hành động</span>
-              <select id="tkt-action-filter" class="slicer-control" aria-label="Lọc theo hành động">
-                <option value="">Mọi hành động</option>
-              </select>
-            </label>
-            <div class="slicer-field">
-              <span class="slicer-label" id="tkt-status-label">Trạng thái</span>
-              <div class="seg-group" role="group" aria-labelledby="tkt-status-label">
-                <button type="button" class="seg-btn is-active" data-status=""><span>Tất cả</span><b data-status-count="all">0</b></button>
-                <button type="button" class="seg-btn" data-status="open"><span>Đang giữ</span><b data-status-count="open">0</b></button>
-                <button type="button" class="seg-btn" data-status="closed"><span>Đã chốt</span><b data-status-count="closed">0</b></button>
-              </div>
-            </div>
-          </div>
-          <div class="slicer-row">
-            <div class="slicer-field">
-              <span class="slicer-label">Khoảng ngày</span>
-              <div class="date-range slicer-dates">
-                <label for="tkt-date-from">Từ</label>
-                <input type="text" id="tkt-date-from" placeholder="YYYY/MM/DD" autocomplete="off" size="10">
-                <label for="tkt-date-to">Đến</label>
-                <input type="text" id="tkt-date-to" placeholder="YYYY/MM/DD" autocomplete="off" size="10">
-                <button class="icon-btn icon-btn--sm" type="button" id="tkt-date-clear" title="Xóa khoảng ngày">×</button>
-              </div>
-            </div>
-            <div class="slicer-field">
-              <span class="slicer-label">Khoảng nhanh</span>
-              <div class="quick-range" role="group" aria-label="Khoảng thời gian nhanh">
-                <button type="button" class="chip-btn" data-range="1m">1 tháng</button>
-                <button type="button" class="chip-btn" data-range="3m">3 tháng</button>
-                <button type="button" class="chip-btn" data-range="6m">6 tháng</button>
-                <button type="button" class="chip-btn" data-range="all">Tất cả</button>
-              </div>
-            </div>
-            <div class="slicer-actions">
-              <button class="btn btn--ghost btn--sm" type="button" id="tkt-reset-filters">Xóa bộ lọc</button>
-              <button class="btn btn--ghost btn--sm" type="button" id="tkt-reload-btn">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>Làm mới dữ liệu
-              </button>
-              <button class="btn btn--ghost btn--sm" type="button" id="tkt-refresh-prices-btn" hidden>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>Làm mới giá
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tầng 3 — Thao tác: bảng thống kê chi tiết (chỉ đọc) -->
-      <section class="panel" aria-label="Bảng thống kê chi tiết">
-        <div class="panel__head">
-          <h2 class="panel__title">Bảng thống kê chi tiết</h2>
-          <span class="panel__hint" id="tkt-table-count">0 mã/đợt</span>
-        </div>
-        <div class="toolbar tkt-detail-toolbar">
-          <span class="muted">Bấm mũi tên đầu dòng để xem chi tiết giao dịch của từng mã/đợt (chỉ đọc)</span>
-          <div class="filters">
-            <select id="tkt-sort" aria-label="Sắp xếp bảng thống kê">
-              <option value="recent-desc">Mới cập nhật nhất</option>
-              <option value="pnl-desc">Lời cao nhất trước</option>
-              <option value="pnl-asc">Lỗ / Thấp nhất trước</option>
-              <option value="cost-desc">Vốn đầu tư lớn nhất</option>
-              <option value="ticker-asc">Theo mã A–Z</option>
-            </select>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="ledger tkt-table" id="tkt-table">
-            <colgroup>
-              <col style="width:7.7%">
-              <col style="width:8%">
-              <col style="width:9.7%">
-              <col style="width:7.5%">
-              <col style="width:8%">
-              <col style="width:8.5%">
-              <col style="width:8.5%">
-              <col style="width:7.9%">
-              <col style="width:8.7%">
-              <col style="width:8.7%">
-              <col style="width:9.2%">
-              <col style="width:7.6%">
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Mã CP</th>
-                <th>Trạng thái</th>
-                <th class="ta-r">SL mua / bán</th>
-                <th class="ta-r">Giá vốn TB</th>
-                <th class="ta-r">Giá hiện tại</th>
-                <th class="ta-r">TỔNG TIỀN MUA</th>
-                <th class="ta-r">TỔNG C.LỆCH<br>(MUA)</th>
-                <th class="ta-r">Giá bán TB</th>
-                <th class="ta-r">TỔNG TIỀN BÁN</th>
-                <th class="ta-r">TỔNG C.LỆCH<br>(BÁN)</th>
-                <th class="ta-r">Lời / Lỗ ròng</th>
-                <th class="ta-r">Hiệu suất</th>
-              </tr>
-            </thead>
-            <tbody id="tkt-tbody">
-              <tr><td colspan="12" class="empty"><b>Đang tải dữ liệu…</b>Đang lấy nguồn từ Báo cáo lời lỗ cổ phiếu.</td></tr>
-            </tbody>
-            <tfoot>
-              <tr class="total-row">
-                <td colspan="6">Tổng chênh lệch các mã đang lọc</td>
-                <td class="ta-r mono" id="tkt-total-spread">0 ₫</td>
-                <td></td>
-                <td></td>
-                <td class="ta-r mono" id="tkt-total-spread-sell">0 ₫</td>
-                <td colspan="2"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        <div class="table-foot">
-          <span id="tkt-count">0 mã/đợt</span>
-          <span class="tkt-money-note">TỔNG TIỀN MUA: đã GỒM PHÍ · TỔNG TIỀN BÁN: đã TRỪ PHÍ VÀ THUẾ</span>
-        </div>
-      </section>
-
     </main>
   </div>
 </div>
@@ -437,10 +310,9 @@
 <script>
   window.TKT_GOC = "{{ url_for('thongketaisan.trang_chu') }}";
   window.TKT_DATA_GOC = "{{ url_for('sodautu.trang_chu') }}";
-  window.TKT_QUYEN = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
+  window.TKT_QUYEN = {{ (quyen.get('report-asset-stats') or {}) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
-<script src="{{ url_for('static', filename='thongketaisan.js') }}?v=202612272134"></script>
+<script src="{{ url_for('static', filename='thongketaisan.js') }}?v=202612281520"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

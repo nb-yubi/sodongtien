@@ -29,11 +29,11 @@
   <header class="topbar">
     <a class="topbar__brand" href="{{ url_for('root') }}" title="Về trang chủ">
       <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
-      <span>Sổ Đầu Tư</span>
+      <span>Quản Lý Dòng Tiền</span>
     </a>
     <nav class="pq-topnav" aria-label="Điều hướng nhanh">
       <a class="pq-topnav__link" href="{{ url_for('root') }}">Trang chủ</a>
-      {% if quyen.get('investment-ledger', {}).get('can_view') %}
+      {% if co_so_dau_tu %}
         <a class="pq-topnav__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch</a>
       {% endif %}
     </nav>
@@ -203,7 +203,7 @@
   window.PQ_GOC = "{{ url_for('phanquyen.trang_chu') }}";
   window.PQ_QUYEN = {{ (quyen.get('user-permissions') or {}) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='phanquyen.js') }}?v=202612272023"></script>
+<script src="{{ url_for('static', filename='phanquyen.js') }}?v=202612281200"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

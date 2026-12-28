@@ -94,11 +94,9 @@
       </form>
     </div>
 
-    {% set q_so = quyen.get('investment-ledger', {}) %}
-    {% set q_bao_cao = quyen.get('stock-pnl-report', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
-      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
+      {% if co_so_dau_tu %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
       {% endif %}
       <a class="rail__link is-active" href="{{ url_for('chitieu.trang_chu') }}" aria-current="page">
@@ -106,7 +104,7 @@
       </a>
     </nav>
 
-    {% if q_bao_cao.get('can_see_menu') and q_bao_cao.get('can_view') %}
+    {% if co_bao_cao_bat_ky %}
     <nav class="rail__group" aria-label="Báo cáo">
       <div class="rail__nav" data-rail-nav>
         <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-bao-cao">
@@ -115,9 +113,15 @@
         </button>
         <div class="rail__children is-open" id="rail-con-bao-cao" data-rail-children>
 
+          {% if co_bao_cao_stock %}
           <a class="rail__item" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
           <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
           <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
 
         </div>
       </div>

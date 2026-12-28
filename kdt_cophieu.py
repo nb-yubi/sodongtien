@@ -566,14 +566,25 @@ def dang_ky_route(
 ) -> None:
     """Khai báo route báo cáo/bảng giá Cổ phiếu, giữ nguyên URL /sodautu/..."""
 
-    @phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
+    _QUYEN_GIA_VIEW = [
+        ("report-stock-pnl", "view"),
+        ("report-asset-stats", "view"),
+        ("invest-stocks", "view"),
+    ]
+    _QUYEN_GIA_EDIT = [
+        ("report-stock-pnl", "edit"),
+        ("report-asset-stats", "edit"),
+        ("invest-stocks", "edit"),
+    ]
+
+    @phanquyen.yeu_cau_quyen("report-stock-pnl", "view")
     def bao_cao_loi_lo():
         """Báo cáo lời lỗ cổ phiếu (docs/2.baocaoloilocophieu.md)."""
         return render_template(
             "baocaoloilocophieu.html", embed=request.args.get("embed") == "1"
         )
 
-    @phanquyen.yeu_cau_quyen("stock-pnl-report", "edit")
+    @phanquyen.yeu_cau_mot_trong(_QUYEN_GIA_EDIT)
     def api_lam_moi_gia():
         try:
             ma_cp = danh_sach_ma_co_phieu(doc_giao_dich())
@@ -599,7 +610,7 @@ def dang_ky_route(
         except Exception as e:
             return jsonify({"ok": False, "error": f"Không cập nhật được giá: {e}"}), 500
 
-    @phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
+    @phanquyen.yeu_cau_mot_trong(_QUYEN_GIA_VIEW)
     def api_gia_phien_truoc():
         try:
             ma_cp = danh_sach_ma_co_phieu(doc_giao_dich())
@@ -614,7 +625,7 @@ def dang_ky_route(
         except Exception as e:
             return jsonify({"ok": False, "error": f"Không lấy được giá phiên trước: {e}"}), 500
 
-    @phanquyen.yeu_cau_quyen("stock-pnl-report", "edit")
+    @phanquyen.yeu_cau_mot_trong(_QUYEN_GIA_EDIT)
     def api_gia_thu_cong():
         """Nhập giá thủ công cho 1 mã (dùng khi chưa cấu hình được vnstock)."""
         try:

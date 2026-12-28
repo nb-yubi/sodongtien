@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
-<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}?v=202612272003">
+<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}?v=202612281420">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -81,11 +81,10 @@
       </form>
     </div>
 
-    {% set q_so = quyen.get('investment-ledger', {}) %}
     {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
-      {% if q_so.get('can_see_menu') and q_so.get('can_view') %}
+      {% if co_so_dau_tu %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
       {% endif %}
       <a class="rail__link is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page">Báo cáo lời lỗ CP</a>
@@ -101,9 +100,15 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
+          {% if co_bao_cao_stock %}
           <a class="rail__item is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
           <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
           <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
         </div>
       </div>
     </nav>
@@ -225,8 +230,20 @@
         </article>
       </section>
 
-      <!-- Hàng phân tích trực quan -->
-      <section class="analysis-grid">
+      <!-- Cụm phân tích trực quan: lưới 2x2 theo thứ tự 1 → 2 / 3 → 4 -->
+      <section class="analysis-grid analysis-grid--pair">
+        <!-- (1) Cơ cấu tài sản -->
+        <article class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">Cơ cấu tài sản</h2>
+            <span class="panel__hint" id="asset-mix-hint">Theo giá trị thị trường hiện tại</span>
+          </div>
+          <div class="panel__body">
+            <div class="asset-mix" id="asset-mix"></div>
+          </div>
+        </article>
+
+        <!-- (2) Lời / Lỗ theo từng mã -->
         <article class="panel">
           <div class="panel__head">
             <h2 class="panel__title">Lời / Lỗ theo từng mã</h2>
@@ -237,6 +254,7 @@
           </div>
         </article>
 
+        <!-- (3) Chỉ số hiệu suất -->
         <article class="panel">
           <div class="panel__head">
             <h2 class="panel__title">Chỉ số hiệu suất</h2>
@@ -261,7 +279,26 @@
                 <dt>Tỷ lệ mã thắng</dt>
                 <dd id="highlight-win-pct">0%</dd>
               </div>
+              <div>
+                <dt>Tổng phí giao dịch</dt>
+                <dd id="highlight-total-fee">0 ₫</dd>
+              </div>
+              <div>
+                <dt>Vị thế</dt>
+                <dd id="highlight-position">0 đang giữ · 0 đã chốt</dd>
+              </div>
             </dl>
+          </div>
+        </article>
+
+        <!-- (4) Dòng tiền giao dịch theo tháng -->
+        <article class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">Dòng tiền giao dịch theo tháng</h2>
+            <span class="panel__hint" id="monthly-flow-hint">Tiền mua / bán theo tháng</span>
+          </div>
+          <div class="panel__body">
+            <div class="monthly-flow" id="monthly-flow"></div>
           </div>
         </article>
       </section>
@@ -357,11 +394,11 @@
 
 <script>
   window.PNL_GOC = "{{ url_for('sodautu.trang_chu') }}";
-  window.PNL_QUYEN = {{ (quyen.get('stock-pnl-report') or {}) | tojson }};
+  window.PNL_QUYEN = {{ (quyen.get('report-stock-pnl') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612260030"></script>
+<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612281330"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
