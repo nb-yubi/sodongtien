@@ -184,7 +184,6 @@
           <table class="ledger bc-price-table" id="price-table">
             <colgroup>
               <col style="width:7%">
-              <col style="width:10%">
               <col style="width:9.5%">
               <col style="width:9.5%">
               <col style="width:9.5%">
@@ -192,13 +191,13 @@
               <col style="width:9.5%">
               <col style="width:9.5%">
               <col style="width:10.2%">
+              <col style="width:10%">
               <col style="width:10.2%">
               <col style="width:5.6%">
             </colgroup>
             <thead>
               <tr>
                 <th>Mã CP</th>
-                <th class="ta-r">Giá mua<br>trung bình</th>
                 <th class="ta-r">Cao nhất<br>6 tháng</th>
                 <th class="ta-r">Cao nhất<br>5 tháng</th>
                 <th class="ta-r">Cao nhất<br>4 tháng</th>
@@ -206,6 +205,7 @@
                 <th class="ta-r">Cao nhất<br>2 tháng</th>
                 <th class="ta-r">Cao nhất<br>1 tháng</th>
                 <th class="ta-r">Giá TB<br>6 tháng</th>
+                <th class="ta-r">Giá mua<br>trung bình</th>
                 <th class="ta-r">Giá<br>hiện tại</th>
                 <th class="ta-c">Xóa</th>
               </tr>
@@ -231,7 +231,7 @@
   window.BC_BANG_GIA_GOC = "{{ url_for('bc_banggia.trang_chu') }}";
   window.BC_QUYEN = {{ (quyen.get('report-price-board') or {}) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612260030"></script>
+<script src="{{ url_for('static', filename='bc_banggia.js') }}?v=202612282046"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

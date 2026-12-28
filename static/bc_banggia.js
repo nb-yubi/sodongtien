@@ -158,13 +158,12 @@
       var oMua = oGiaMua(ma, d);
 
       if (dangTai) {
-        html += oMua;
         for (var i = 0; i < 7; i++) {
           html += '<td class="ta-r bc-num muted">…</td>';
         }
+        html += oMua;
         html += '<td class="ta-r bc-num bc-current muted">…</td>';
       } else {
-        html += oMua;
         var highs = (d && d.ok && d.highs) || {};
         var highDates = (d && d.ok && d.high_dates) || {};
         ['6', '5', '4', '3', '2', '1'].forEach(function (k) {
@@ -178,6 +177,7 @@
         var titleNguon = d && d.ok && d.current_source
           ? 'Nguồn: ' + d.current_source + (ngayHienTai ? ' · ngày ' + ngayHienTai : '')
           : '';
+        html += oMua;
         html += d && d.ok
           ? oSo(d.current, true, ngayHienTai, titleNguon)
           : '<td class="ta-r bc-num bc-current">—</td>';
