@@ -256,7 +256,7 @@ def dang_ky_route(
 ) -> None:
     """Khai báo route cập nhật lãi thực lãnh, giữ nguyên URL /sodautu/..."""
 
-    @phanquyen.yeu_cau_quyen("investment-ledger", "edit")
+    @phanquyen.yeu_cau_quyen("invest-savings", "edit")
     def api_sua_lai_thuc_lanh(ma: str):
         if not kiem_tra_co_actual_interest():
             return jsonify({

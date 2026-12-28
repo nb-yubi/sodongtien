@@ -1,8 +1,9 @@
 /* ==========================================================================
    File: static/thongketaisan.js
-   Menu Thống Kê Tài Sản — dashboard dạng Power BI.
-   Nguồn dữ liệu: /sodautu/thong-ke-tai-san/api/data (cùng nguồn với Báo cáo
-   lời lỗ cổ phiếu: investment_transactions kênh Cổ phiếu + stock_market_prices).
+   Menu Thống Kê Tài Sản — dashboard dạng Power BI tổng hợp 4 kênh đầu tư:
+   Cổ phiếu, Tiết kiệm, Chứng chỉ quỹ, Tự động sinh lời.
+   Nguồn dữ liệu: /sodautu/thong-ke-tai-san/api/data
+   (investment_transactions + stock_market_prices).
    ========================================================================== */
 (function () {
   'use strict';
@@ -16,6 +17,14 @@
   };
   var QUYEN = window.TKT_QUYEN || {};
 
+  var KENH_DAU_TU = ['Cổ phiếu', 'Tiết kiệm', 'Chứng chỉ quỹ', 'Tự động sinh lời'];
+  var MAU_KENH = {
+    'Cổ phiếu': '#1b4965',
+    'Tiết kiệm': '#0f766e',
+    'Chứng chỉ quỹ': '#6d28d9',
+    'Tự động sinh lời': '#b45309'
+  };
+
   var state = {
     records: [],
     prices: {},
@@ -24,6 +33,7 @@
     all: [],
     status: '',
     search: '',
+    category: '',
     action: '',
     sort: 'recent-desc',
     from: '',
@@ -119,6 +129,18 @@
     return dauThang;
   }
 
+  function ngayCongThang(iso, soThang) {
+    var s = ngayISO(iso);
+    if (!s) return '';
+    var p = s.split('-');
+    var nam = Number(p[0]);
+    var thang = Number(p[1]) - 1 + (Number(soThang) || 0);
+    var ngay = Number(p[2]);
+    var ngayCuoi = new Date(nam, thang + 1, 0).getDate();
+    var d = new Date(nam, thang, Math.min(ngay, ngayCuoi));
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -140,8 +162,13 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Phản hồi không hợp lệ.' }; }); });
   }
 
+  function tenTaiSan(r) {
+    var s = String(r.asset || '').trim();
+    return r.category === 'Cổ phiếu' ? s.toUpperCase() : s;
+  }
+
   function maCua(r) {
-    return String(r.asset || '').trim().toUpperCase();
+    return tenTaiSan(r);
   }
 
   function curPrice(p) {
@@ -151,7 +178,7 @@
   }
 
   /* --------------------------- Tính theo mã / đợt --------------------------- */
-  function tinhMa(ma, list, dotIndex, dotTotal) {
+  function tinhMa(ma, list, dotIndex, dotTotal, category) {
     var buyQty = 0, sellQty = 0, buyCost = 0, sellCost = 0, fees = 0, buyFees = 0, sellFees = 0;
     var realizedRef = 0, target = 0;
     var buyVal = 0, sellVal = 0, sellRef = 0;
@@ -254,7 +281,8 @@
     var netPnl = realized + chuaChot;
 
     return {
-      key: ma + '#' + dotIndex,
+      key: (category || 'Cổ phiếu') + ':' + ma + '#' + dotIndex,
+      category: category || 'Cổ phiếu',
       ticker: ma,
       dot: dotIndex + 1,
       dotCount: dotTotal,
@@ -314,29 +342,190 @@
     return dots;
   }
 
+  /* --- Tiết kiệm: mỗi sổ (asset) là một tài sản --- */
+  function tinhTietKiem(ma, list, idx) {
+    var capNhat = '', ngayMoiNhat = '';
+    var suKien = [], thuTu = 0, lai = 0, tongGoc = 0;
+
+    list.forEach(function (r) {
+      var ngay = String(r.tx_date || '').slice(0, 10);
+      if (ngay > ngayMoiNhat) ngayMoiNhat = ngay;
+      var thoiDiem = String(r.updated_at || r.created_at || ngay);
+      if (thoiDiem > capNhat) capNhat = thoiDiem;
+
+      if (r.action === 'Gửi mới') {
+        var tienGui = so(r.total_amount);
+        suKien.push({ ngay: ngayISO(r.tx_date), ky: so(r.term_months) || 12, thuTu: thuTu++, rutGoc: false, tien: tienGui });
+        tongGoc += tienGui;
+      } else if (r.action === 'Rút gốc') {
+        suKien.push({ ngay: ngayISO(r.tx_date), thuTu: thuTu++, rutGoc: true, tien: so(r.total_amount) });
+      }
+      lai += so(r.actual_interest);
+    });
+
+    suKien.sort(function (a, b) {
+      return String(a.ngay || '').localeCompare(String(b.ngay || '')) || a.thuTu - b.thuTu;
+    });
+
+    var vonHienTai = 0, vonDaTatToan = 0;
+    suKien.forEach(function (sk) {
+      if (sk.rutGoc) { vonDaTatToan += vonHienTai; vonHienTai = 0; }
+      else { vonHienTai += sk.tien; }
+    });
+
+    var cuoi = suKien[suKien.length - 1];
+    var dangGui;
+    if (!cuoi) dangGui = true;
+    else if (cuoi.rutGoc) dangGui = false;
+    else {
+      var dao = ngayCongThang(cuoi.ngay, cuoi.ky);
+      dangGui = !dao || dao > homNayISO();
+    }
+    if (!dangGui) { vonDaTatToan += vonHienTai; vonHienTai = 0; }
+
+    var vonDauTu = Math.round(vonHienTai);
+    var laiChua = dangGui ? lai : 0;
+    var laiDa = dangGui ? 0 : lai;
+
+    return {
+      key: 'Tiết kiệm:' + ma + '#' + idx,
+      category: 'Tiết kiệm',
+      ticker: ma,
+      dot: 1,
+      dotCount: 1,
+      capNhat: capNhat || ngayMoiNhat,
+      ngayMoiNhat: ngayMoiNhat,
+      list: list,
+      txCount: list.length,
+      txMua: 0,
+      txBan: 0,
+      buyQty: 0,
+      sellQty: 0,
+      holdingQty: 0,
+      holdingCost: vonDauTu,
+      buyCost: Math.round(tongGoc),
+      fees: 0,
+      realized: laiDa,
+      chuaChot: laiChua,
+      netPnl: lai,
+      status: dangGui ? 'open' : 'closed',
+      roiPct: tongGoc > 0 ? (lai / tongGoc) * 100 : 0,
+      theoKyVong: dangGui,
+      // số liệu hiển thị chung
+      vonDauTu: vonDauTu,
+      giaTri: vonDauTu + laiChua,
+      laiChuaChot: laiChua,
+      laiDaChot: laiDa
+    };
+  }
+
+  /* --- Tự động sinh lời: mỗi ví (asset) là một tài sản --- */
+  function tinhTuDong(ma, list, idx) {
+    var capNhat = '', ngayMoiNhat = '';
+    var vonVao = 0, vonRa = 0, lai = 0;
+
+    list.forEach(function (r) {
+      var ngay = String(r.tx_date || '').slice(0, 10);
+      if (ngay > ngayMoiNhat) ngayMoiNhat = ngay;
+      var thoiDiem = String(r.updated_at || r.created_at || ngay);
+      if (thoiDiem > capNhat) capNhat = thoiDiem;
+
+      var amt = so(r.total_amount);
+      if (r.action === 'Nạp tiền' || r.action === 'Tái đầu tư') vonVao += amt;
+      else if (r.action === 'Rút tiền') vonRa += amt;
+      else if (r.action === 'Nhận lãi') lai += amt;
+      if (r.action !== 'Nhận lãi') lai += so(r.actual_interest);
+    });
+
+    var soDu = Math.max(0, vonVao - vonRa);
+    var vonDauTu = Math.round(soDu);
+    var status = soDu > 0 ? 'open' : 'closed';
+
+    return {
+      key: 'Tự động sinh lời:' + ma + '#' + idx,
+      category: 'Tự động sinh lời',
+      ticker: ma,
+      dot: 1,
+      dotCount: 1,
+      capNhat: capNhat || ngayMoiNhat,
+      ngayMoiNhat: ngayMoiNhat,
+      list: list,
+      txCount: list.length,
+      txMua: 0,
+      txBan: 0,
+      buyQty: 0,
+      sellQty: 0,
+      holdingQty: 0,
+      holdingCost: vonDauTu,
+      buyCost: Math.round(vonVao),
+      fees: 0,
+      realized: lai,
+      chuaChot: 0,
+      netPnl: lai,
+      status: status,
+      roiPct: vonVao > 0 ? (lai / vonVao) * 100 : 0,
+      theoKyVong: false,
+      vonDauTu: vonDauTu,
+      giaTri: vonDauTu,
+      laiChuaChot: 0,
+      laiDaChot: lai
+    };
+  }
+
+  function ganSoLieuChung(p) {
+    if (p.category === 'Cổ phiếu' || p.category === 'Chứng chỉ quỹ') {
+      p.vonDauTu = p.holdingQty > 0 ? Math.round(p.holdingCost || 0) : 0;
+      var gia = p.holdingQty > 0 ? curPrice(p) : null;
+      if (p.holdingQty > 0) {
+        if (gia !== null) {
+          p.giaTri = Math.round(gia * p.holdingQty);
+        } else if (p.category === 'Chứng chỉ quỹ') {
+          /* CCQ chưa có nguồn giá thị trường: tạm tính theo giá vốn. */
+          p.giaTri = p.vonDauTu;
+        } else {
+          p.giaTri = null;
+        }
+      } else {
+        p.giaTri = 0;
+      }
+      p.laiChuaChot = p.netPnl - p.realized;
+      p.laiDaChot = p.realized;
+    }
+    return p;
+  }
+
   function gop() {
     var tu = ngayISO(state.from);
     var den = ngayISO(state.to);
     var map = {};
 
     state.records.forEach(function (r) {
-      if (r.category !== 'Cổ phiếu') return;
+      if (KENH_DAU_TU.indexOf(r.category) < 0) return;
+      if (state.category && r.category !== state.category) return;
       if (state.action && r.action !== state.action) return;
       var d = String(r.tx_date || '').slice(0, 10);
       if (tu && d < tu) return;
       if (den && d > den) return;
       var ma = maCua(r);
       if (!ma) return;
-      if (!map[ma]) map[ma] = [];
-      map[ma].push(r);
+      var khoa = r.category + '|' + ma;
+      if (!map[khoa]) map[khoa] = { category: r.category, ma: ma, list: [] };
+      map[khoa].list.push(r);
     });
 
     var ds = [];
-    Object.keys(map).forEach(function (ma) {
-      var dots = tachDot(map[ma]);
-      dots.forEach(function (dotList, i) {
-        ds.push(tinhMa(ma, dotList, i, dots.length));
-      });
+    Object.keys(map).forEach(function (khoa) {
+      var o = map[khoa];
+      if (o.category === 'Tiết kiệm') {
+        ds.push(tinhTietKiem(o.ma, o.list, 0));
+      } else if (o.category === 'Tự động sinh lời') {
+        ds.push(tinhTuDong(o.ma, o.list, 0));
+      } else {
+        var dots = tachDot(o.list);
+        dots.forEach(function (dotList, i) {
+          ds.push(ganSoLieuChung(tinhMa(o.ma, dotList, i, dots.length, o.category)));
+        });
+      }
     });
     return ds;
   }
@@ -345,11 +534,17 @@
     return p.ticker + (p.dotCount > 1 ? ' (đợt ' + p.dot + ')' : '');
   }
 
+  function nhanTrangThai(p) {
+    if (p.category === 'Tiết kiệm') return p.status === 'open' ? 'Chưa tất toán' : 'Đã tất toán';
+    if (p.category === 'Tự động sinh lời') return p.status === 'open' ? 'Đang sinh lời' : 'Đã rút';
+    return p.status === 'open' ? 'Đang giữ' : 'Đã chốt';
+  }
+
   function sapXep(ds) {
     var s = state.sort;
     ds.sort(function (a, b) {
       if (s === 'ticker-asc') return a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
-      if (s === 'cost-desc') return (b.buyCost - a.buyCost) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+      if (s === 'cost-desc') return ((b.vonDauTu || 0) - (a.vonDauTu || 0)) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
       if (s === 'pnl-asc') return (a.netPnl - b.netPnl) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
       if (s === 'pnl-desc') return (b.netPnl - a.netPnl) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
       return String(b.capNhat || '').localeCompare(String(a.capNhat || '')) ||
@@ -362,48 +557,49 @@
   function locThem(ds) {
     var q = state.search.trim().toLowerCase();
     if (!q) return ds;
-    return ds.filter(function (p) { return p.ticker.toLowerCase().indexOf(q) !== -1; });
+    return ds.filter(function (p) {
+      return (p.ticker + ' ' + p.category).toLowerCase().indexOf(q) !== -1;
+    });
   }
 
-  function thongKeCoPhieu(ds) {
-    var laiLoDaChot = 0;
-    var tongVonDauTu = 0;
-    var tongGiaTriThiTruong = 0;
+  function thongKeTong(ds) {
+    var tongVon = 0;
+    var tongGiaTri = 0;
     var thieuGiaThiTruong = false;
+    var tongDaChot = 0;
 
     ds.forEach(function (p) {
-      laiLoDaChot += p.realized || 0;
-      if (!(p.holdingQty > 0)) return;
-
-      tongVonDauTu += p.holdingCost || 0;
-
-      var gia = curPrice(p);
-      if (gia === null || gia <= 0) {
+      tongVon += p.vonDauTu || 0;
+      tongDaChot += p.laiDaChot || 0;
+      if (p.giaTri === null || p.giaTri === undefined) {
         thieuGiaThiTruong = true;
       } else {
-        tongGiaTriThiTruong += gia * p.holdingQty;
+        tongGiaTri += p.giaTri || 0;
       }
     });
 
-    var vonDauTu = Math.round(tongVonDauTu);
-    var giaTriThiTruong = thieuGiaThiTruong ? null : Math.round(tongGiaTriThiTruong);
-    var laiLoChuaChot = giaTriThiTruong === null ? null : giaTriThiTruong - vonDauTu;
-    var laiLoDaChotValue = Math.round(laiLoDaChot);
+    var vonDauTu = Math.round(tongVon);
+    var giaTri = thieuGiaThiTruong ? null : Math.round(tongGiaTri);
+    var laiLoChuaChot = giaTri === null ? null : giaTri - vonDauTu;
+    var laiLoDaChot = Math.round(tongDaChot);
 
     return {
       vonDauTu: vonDauTu,
-      giaTriThiTruong: giaTriThiTruong,
+      giaTriThiTruong: giaTri,
       laiLoChuaChot: laiLoChuaChot,
       phanTramChuaChot: laiLoChuaChot === null || vonDauTu <= 0
         ? null : (laiLoChuaChot / vonDauTu) * 100,
-      laiLoDaChot: laiLoDaChotValue,
-      tongLaiLo: laiLoChuaChot === null ? null : laiLoChuaChot + laiLoDaChotValue
+      laiLoDaChot: laiLoDaChot,
+      tongLaiLo: laiLoChuaChot === null ? null : laiLoChuaChot + laiLoDaChot
     };
   }
 
-  function tienMatCoPhieu() {
-    return state.meta && state.meta.channel_cash_balances
-      ? so(state.meta.channel_cash_balances['Cổ phiếu'] || 0) : 0;
+  function tienMatBonKenh() {
+    var soDu = state.meta && state.meta.channel_cash_balances
+      ? state.meta.channel_cash_balances : {};
+    var tong = 0;
+    KENH_DAU_TU.forEach(function (k) { tong += so(soDu[k] || 0); });
+    return tong;
   }
 
   /* ------------------------------- Render ------------------------------- */
@@ -415,38 +611,29 @@
     $('#rail-loss-bar').style.width = (100 - pctThang) + '%';
   }
 
-  function renderStatusCounts(all) {
-    var open = all.filter(function (p) { return p.status === 'open'; }).length;
-    var closed = all.length - open;
-    $$('[data-status-count]').forEach(function (el) {
-      var k = el.dataset.statusCount;
-      el.textContent = k === 'all' ? all.length : k === 'open' ? open : closed;
-    });
-  }
-
   function renderKPI(ds) {
-    var cp = thongKeCoPhieu(ds);
+    var tk = thongKeTong(ds);
 
-    $('#kpi-invested-capital').textContent = tien(cp.vonDauTu);
-    $('#kpi-market-value').textContent = cp.giaTriThiTruong === null ? '—' : tien(cp.giaTriThiTruong);
-    $('#kpi-unrealized').textContent = tienLaiLo(cp.laiLoChuaChot);
-    $('#kpi-realized').textContent = tienLaiLo(cp.laiLoDaChot);
-    $('#kpi-total-pnl').textContent = tienLaiLo(cp.tongLaiLo);
+    $('#kpi-invested-capital').textContent = tien(tk.vonDauTu);
+    $('#kpi-market-value').textContent = tk.giaTriThiTruong === null ? '—' : tien(tk.giaTriThiTruong);
+    $('#kpi-unrealized').textContent = tienLaiLo(tk.laiLoChuaChot);
+    $('#kpi-realized').textContent = tienLaiLo(tk.laiLoDaChot);
+    $('#kpi-total-pnl').textContent = tienLaiLo(tk.tongLaiLo);
 
-    var cash = tienMatCoPhieu();
+    var cash = tienMatBonKenh();
     $('#kpi-cash').textContent = tien(cash);
 
-    $('#kpi-market-value-meta').textContent = cp.giaTriThiTruong === null
-      ? 'Thiếu giá hiện tại của mã đang giữ' : 'Giá hiện tại × SL đang giữ';
-    $('#kpi-unrealized-meta').textContent = cp.phanTramChuaChot === null
-      ? 'Chưa đủ dữ liệu để tính tỷ lệ' : phanTram(cp.phanTramChuaChot);
-    $('#kpi-realized-meta').textContent = 'Σ (tiền bán − giá vốn − phí)';
-    $('#kpi-total-pnl-meta').textContent = cp.tongLaiLo === null
+    $('#kpi-market-value-meta').textContent = tk.giaTriThiTruong === null
+      ? 'Thiếu giá hiện tại của mã đang giữ' : 'Giá thị trường + gốc & lãi tiết kiệm + số dư ví';
+    $('#kpi-unrealized-meta').textContent = tk.phanTramChuaChot === null
+      ? 'Chưa đủ dữ liệu để tính tỷ lệ' : phanTram(tk.phanTramChuaChot);
+    $('#kpi-realized-meta').textContent = 'Lãi đã chốt · lãi đã tất toán';
+    $('#kpi-total-pnl-meta').textContent = tk.tongLaiLo === null
       ? 'Chưa đủ dữ liệu để tính tổng lãi/lỗ' : 'Chưa chốt + Đã chốt';
     $('#kpi-cash-meta').textContent = cash > 0
-      ? 'Số dư kênh Cổ phiếu chưa đầu tư' : 'Chưa có tiền mặt trong kênh Cổ phiếu';
+      ? 'Số dư tiền mặt riêng của 4 kênh' : 'Chưa có tiền mặt trong 4 kênh';
 
-    [['kpi-unrealized', cp.laiLoChuaChot], ['kpi-realized', cp.laiLoDaChot], ['kpi-total-pnl', cp.tongLaiLo]]
+    [['kpi-unrealized', tk.laiLoChuaChot], ['kpi-realized', tk.laiLoDaChot], ['kpi-total-pnl', tk.tongLaiLo]]
       .forEach(function (x) {
         var el = $('#' + x[0]);
         if (!el) return;
@@ -461,14 +648,11 @@
     var map = {};
     var thieuGia = false;
     ds.forEach(function (p) {
-      if (!(p.holdingQty > 0)) return;
-      var gia = curPrice(p);
-      var gt;
-      if (gia === null) {
+      if (!p.giaTri || p.giaTri <= 0) return;
+      var gt = p.giaTri;
+      if ((p.category === 'Cổ phiếu' || p.category === 'Chứng chỉ quỹ') && p.giaTri === null) {
         thieuGia = true;
-        gt = p.holdingCost || 0;
-      } else {
-        gt = gia * p.holdingQty;
+        gt = p.vonDauTu || 0;
       }
       map[p.ticker] = (map[p.ticker] || 0) + gt;
     });
@@ -477,15 +661,15 @@
       return { label: ma, value: map[ma], laTienMat: false };
     }).filter(function (it) { return it.value > 0; });
 
-    var cash = tienMatCoPhieu();
+    var cash = tienMatBonKenh();
     if (cash > 0) items.push({ label: 'Tiền mặt', value: cash, laTienMat: true });
 
     items.sort(function (a, b) { return b.value - a.value || a.label.localeCompare(b.label); });
 
     var total = items.reduce(function (s, it) { return s + it.value; }, 0);
     if (!items.length || total <= 0) {
-      hop.innerHTML = '<div class="chart__empty">Chưa có tài sản cổ phiếu hoặc tiền mặt để hiển thị.</div>';
-      $('#tkt-donut-hint').textContent = 'Cơ cấu theo giá trị thị trường hiện tại';
+      hop.innerHTML = '<div class="chart__empty">Chưa có tài sản trong 4 kênh đầu tư để hiển thị.</div>';
+      $('#tkt-donut-hint').textContent = 'Cơ cấu theo giá trị hiện tại';
       return;
     }
 
@@ -520,7 +704,7 @@
 
     hop.innerHTML =
       '<div class="donut-visual" title="Tổng tài sản: ' + esc(tien(total)) + '">' +
-        '<svg class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="Cơ cấu tài sản theo giá trị thị trường">' +
+        '<svg class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="Cơ cấu tài sản theo giá trị hiện tại">' +
           '<circle class="donut-svg__bg" cx="90" cy="90" r="' + R + '" fill="none" stroke-width="22"></circle>' +
           segs +
         '</svg>' +
@@ -532,14 +716,14 @@
       '</div>' +
       '<div class="donut-legend">' + legend + '</div>';
 
-    $('#tkt-donut-hint').textContent = items.length + ' phần · theo giá trị thị trường' +
+    $('#tkt-donut-hint').textContent = items.length + ' phần · theo giá trị hiện tại' +
       (thieuGia ? ' · có mã thiếu giá, tạm tính theo giá vốn' : '');
   }
 
   function renderBarChart(ds) {
     var hop = $('#tkt-bar-chart');
     if (!ds.length) {
-      hop.innerHTML = '<div class="chart__empty">Chưa có dữ liệu cổ phiếu trong khoảng đã chọn.</div>';
+      hop.innerHTML = '<div class="chart__empty">Chưa có dữ liệu tài sản trong khoảng đã chọn.</div>';
       $('#tkt-bar-hint').textContent = 'Sắp xếp giảm dần theo lời / lỗ ròng';
       return;
     }
@@ -553,7 +737,7 @@
       var loai = p.netPnl > 0 ? 'pos' : p.netPnl < 0 ? 'neg' : 'zero';
       var w = p.netPnl === 0 ? 0 : Math.max(1.2, Math.round((Math.abs(p.netPnl) / maxAbs) * 500) / 10);
       return '<div class="tkt-bar-row">' +
-        '<span class="tkt-bar-ticker" title="' + esc(nhanDot(p)) + '">' + esc(nhanDot(p)) + '</span>' +
+        '<span class="tkt-bar-ticker" title="' + esc(nhanDot(p) + ' · ' + p.category) + '">' + esc(nhanDot(p)) + '</span>' +
         '<span class="tkt-bar-track">' +
           (p.netPnl !== 0
             ? '<span class="tkt-bar-fill tkt-bar-fill--' + loai + '" style="width:' + w + '%"></span>'
@@ -564,12 +748,14 @@
         '</div>';
     }).join('');
 
-    $('#tkt-bar-hint').textContent = ds.length + ' mã/đợt · giảm dần theo lời / lỗ ròng';
+    $('#tkt-bar-hint').textContent = ds.length + ' tài sản/đợt · giảm dần theo lời / lỗ ròng';
   }
 
   function renderFlowChart(ds) {
     var hop = $('#tkt-flow-chart');
     var map = {};
+    var RA = { 'Mua': 1, 'Gửi mới': 1, 'Nạp tiền': 1, 'Tái đầu tư': 1 };
+    var VAO = { 'Bán': 1, 'Rút gốc': 1, 'Rút tiền': 1 };
 
     ds.forEach(function (p) {
       (p.list || []).forEach(function (r) {
@@ -579,9 +765,9 @@
         var amt = so(r.total_amount);
         var act = String(r.action || '');
         if (!map[thang]) map[thang] = { vao: 0, ra: 0 };
-        if (act === 'Mua') {
+        if (RA[act]) {
           map[thang].ra += amt || so(r.quantity) * so(r.unit_price);
-        } else if (act === 'Bán') {
+        } else if (VAO[act]) {
           map[thang].vao += amt;
         } else if (act === 'Cổ tức' || act === 'Nhận lãi') {
           if (amt > 0) map[thang].vao += amt;
@@ -591,8 +777,8 @@
 
     var thangs = Object.keys(map).sort();
     if (!thangs.length) {
-      hop.innerHTML = '<div class="chart__empty">Chưa có giao dịch cổ phiếu trong phạm vi lọc.</div>';
-      $('#tkt-flow-hint').textContent = 'Mua / Bán / Cổ tức & lãi';
+      hop.innerHTML = '<div class="chart__empty">Chưa có giao dịch trong phạm vi lọc.</div>';
+      $('#tkt-flow-hint').textContent = 'Mua/gửi/nạp · Bán/rút/lãi';
       return;
     }
 
@@ -611,7 +797,7 @@
       var nhan = phan[1] + '/' + phan[0];
       var hVao = it.vao > 0 ? Math.max(2, Math.round((it.vao / maxV) * CAO)) : 0;
       var hRa = it.ra > 0 ? Math.max(2, Math.round((it.ra / maxV) * CAO)) : 0;
-      var title = 'Tháng ' + nhan + '&#10;Mua (tiền ra): ' + esc(tien(it.ra)) + '&#10;Bán, cổ tức & lãi (tiền vào): ' + esc(tien(it.vao));
+      var title = 'Tháng ' + nhan + '&#10;Tiền ra (mua/gửi/nạp): ' + esc(tien(it.ra)) + '&#10;Tiền vào (bán/rút/lãi): ' + esc(tien(it.vao));
       return '<div class="flow-month" title="' + title + '">' +
         '<div class="flow-cols">' +
           (hRa ? '<span class="flow-col flow-col--out" style="height:' + hRa + 'px"></span>' : '') +
@@ -624,18 +810,18 @@
     var rong = tongVao - tongRa;
     hop.innerHTML =
       '<div class="flow-legend">' +
-        '<span class="flow-legend__item"><i class="flow-legend__dot flow-legend__dot--out"></i>Mua (tiền ra)</span>' +
-        '<span class="flow-legend__item"><i class="flow-legend__dot flow-legend__dot--in"></i>Bán, cổ tức &amp; lãi (tiền vào)</span>' +
+        '<span class="flow-legend__item"><i class="flow-legend__dot flow-legend__dot--out"></i>Tiền ra (mua/gửi/nạp)</span>' +
+        '<span class="flow-legend__item"><i class="flow-legend__dot flow-legend__dot--in"></i>Tiền vào (bán/rút/lãi)</span>' +
       '</div>' +
       '<div class="flow-bars">' + cot + '</div>' +
       '<div class="flow-summary">' +
-        '<span>Tổng tiền mua: <b>' + esc(tien(tongRa)) + '</b></span>' +
+        '<span>Tổng tiền ra: <b>' + esc(tien(tongRa)) + '</b></span>' +
         '<span>Tổng tiền vào: <b class="pos">' + esc(tien(tongVao)) + '</b></span>' +
         '<span>Dòng tiền ròng: <b class="' + (rong > 0 ? 'pos' : rong < 0 ? 'neg' : '') + '">' +
           (rong > 0 ? '+' : rong < 0 ? '−' : '') + esc(tien(Math.abs(rong))) + '</b></span>' +
       '</div>';
 
-    $('#tkt-flow-hint').textContent = thangs.length + ' tháng · Mua / Bán / Cổ tức & lãi';
+    $('#tkt-flow-hint').textContent = thangs.length + ' tháng · Mua/gửi/nạp · Bán/rút/lãi';
   }
 
   function renderHighlights(ds) {
@@ -656,183 +842,32 @@
     var worst = ds.filter(function (p) { return p.netPnl < 0; })
       .reduce(function (a, b) { return (a === null || b.netPnl < a.netPnl) ? b : a; }, null);
 
-    $('#highlight-best-ticker').textContent = best ? nhanDot(best) : '—';
+    $('#highlight-best-ticker').textContent = best ? nhanDot(best) + ' · ' + best.category : '—';
     $('#highlight-best-val').textContent = best ? dauTien(best.netPnl) + ' ₫' : '—';
-    $('#highlight-worst-ticker').textContent = worst ? nhanDot(worst) : '—';
+    $('#highlight-worst-ticker').textContent = worst ? nhanDot(worst) + ' · ' + worst.category : '—';
     $('#highlight-worst-val').textContent = worst ? dauTien(worst.netPnl) + ' ₫' : '—';
 
-    var txMua = 0, txBan = 0, thang = 0, phi = 0, open = 0, closed = 0;
+    var tongTx = 0, thang = 0, phi = 0, open = 0, closed = 0;
     ds.forEach(function (p) {
-      txMua += p.txMua;
-      txBan += p.txBan;
+      if (p.category === 'Cổ phiếu' || p.category === 'Chứng chỉ quỹ') {
+        tongTx += p.txMua + p.txBan;
+      } else {
+        tongTx += p.list ? p.list.length : 0;
+      }
       phi += p.fees || 0;
       if (p.netPnl > 0) thang++;
       if (p.status === 'open') open++; else closed++;
     });
 
-    $('#highlight-tx-count').textContent = (txMua + txBan) + ' (' + txMua + ' mua · ' + txBan + ' bán)';
+    $('#highlight-tx-count').textContent = tongTx + ' giao dịch';
     $('#highlight-win-pct').textContent = Math.round((thang / ds.length) * 100) + '%';
     $('#highlight-fee-total').textContent = tien(phi);
     $('#highlight-position-count').textContent = open + ' đang giữ · ' + closed + ' đã chốt';
   }
 
-  function chenhLechTicker(p, giaHien, qty) {
-    if (!qty) return 0;
-    return (giaHien - p.avgBuyPrice) * qty - (p.fees || 0);
-  }
-
-  function chenhLechBanTicker(p) {
-    if (!(p.sellQty > 0) || !(p.avgSellPrice > 0)) return 0;
-    return (p.avgSellPrice - p.avgBuyPrice) * p.sellQty - (p.sellFees || 0);
-  }
-
-  function chiTietHTML(p) {
-    var list = p.list.slice().sort(function (a, b) {
-      return String(a.tx_date || '').localeCompare(String(b.tx_date || ''));
-    });
-
-    var dong = list.map(function (r) {
-      var qty = so(r.quantity);
-      var donVi = (r.action === 'Mua' || r.action === 'Bán') ? soGon(qty) + ' CP'
-        : (r.action === 'Cổ tức' && qty > 0) ? soGon(qty) + ' CP' : '—';
-      var gia = so(r.unit_price) ? soGon(r.unit_price) + ' ₫' : '—';
-      var phiSo = so(r.fee_amount);
-      var phi = phiSo
-        ? soGon(phiSo) + ' ₫' + (qty > 0 ? ' (' + soPhan(phiSo / qty) + ' ₫/CP)' : '')
-        : '—';
-      var thanh = so(r.total_amount) ? soGon(r.total_amount) + ' ₫' : '—';
-      return '<li>' +
-        '<span class="tx-date">' + esc(ngayHien(r.tx_date)) + '</span>' +
-        '<span class="tx-action" data-act="' + esc(r.action) + '">' + esc(r.action) + '</span>' +
-        '<span class="tx-detail">' + donVi + ' · giá ' + gia + ' · phí ' + phi + '</span>' +
-        '<span class="tx-total">' + thanh + '</span>' +
-        '</li>';
-    }).join('');
-
-    return '<ul class="tx-list">' + dong + '</ul>';
-  }
-
-  function dongHTML(p) {
-    var cur = curPrice(p);
-    var giaHien = cur !== null ? cur : p.avgBuyPrice;
-    var lechPct = cur !== null && p.avgBuyPrice > 0
-      ? ((cur - p.avgBuyPrice) / p.avgBuyPrice) * 100
-      : null;
-    var qtySpread = p.status === 'open' ? p.holdingQty : p.sellQty;
-    var chenh = chenhLechTicker(p, giaHien, qtySpread);
-    var moiCp = qtySpread > 0 ? chenh / qtySpread : 0;
-    var coBan = p.sellQty > 0 && p.avgSellPrice > 0;
-    var chenhBan = coBan ? chenhLechBanTicker(p) : 0;
-    var moiCpBan = coBan ? chenhBan / p.sellQty : 0;
-
-    var moRong = !!state.expanded[p.key];
-    var lai = p.netPnl;
-
-    var html = '<tr class="ticker-row' + (moRong ? ' is-open' : '') + '" data-ticker-row data-ticker="' + esc(p.key) + '">';
-
-    html += '<td><div class="cell-ticker">' +
-      '<button class="ticker-toggle' + (moRong ? ' is-open' : '') + '" type="button" data-toggle-ticker="' + esc(p.key) + '" ' +
-      'aria-expanded="' + (moRong ? 'true' : 'false') + '" aria-label="' + (moRong ? 'Thu gọn' : 'Mở rộng') + ' chi tiết ' + esc(nhanDot(p)) + '">' +
-      '<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></button>' +
-      '<span class="cell-ticker__text"><b>' + esc(p.ticker) + '</b>' +
-      '<span class="sub">' + (p.dotCount > 1 ? 'Đợt ' + p.dot + ' · ' : '') + p.txCount + ' lệnh</span></span>' +
-      '</div></td>';
-
-    html += '<td><span class="status-pill status-pill--' + (p.status === 'open' ? 'open' : 'closed') + '">' +
-      '<i></i>' + (p.status === 'open' ? 'Đang giữ' : 'Đã chốt') + '</span></td>';
-
-    html += '<td class="ta-r qty-cell">' + soGon(p.buyQty) + ' / ' + soGon(p.sellQty) +
-      '<span class="sub">giữ ' + soGon(p.holdingQty) + '</span></td>';
-
-    html += '<td class="ta-r cell-num">' + (p.avgBuyPrice ? soGon(p.avgBuyPrice) : '—') + '</td>';
-
-    html += '<td class="ta-r cell-num"><span class="price-cell">' +
-      (giaHien ? soGon(giaHien) : '—') + '</span>' +
-      (qtySpread
-        ? '<span class="sub ' + (chenh > 0 ? 'pos' : chenh < 0 ? 'neg' : '') + '">' + dauTien(moiCp) + '/CP</span>'
-        : '') +
-      (lechPct !== null
-        ? '<span class="sub ' + (lechPct > 0 ? 'pos' : lechPct < 0 ? 'neg' : '') + '">' + phanTram(lechPct) + '</span>'
-        : '') + '</td>';
-
-    html += '<td class="ta-r cell-num">' + (p.buyCost ? soGon(p.buyCost) : '—') + '</td>';
-
-    html += '<td class="ta-r cell-num ' + (chenh > 0 ? 'pos' : chenh < 0 ? 'neg' : 'muted') + '">' +
-      (qtySpread ? dauTien(chenh) : '—') +
-      (qtySpread ? '' : '<span class="sub">không còn vị thế</span>') + '</td>';
-
-    html += '<td class="ta-r cell-num">' + (p.refOrSellPrice ? soGon(p.refOrSellPrice) : '—') + '</td>';
-
-    html += '<td class="ta-r cell-num">' + (p.sellCost ? soGon(p.sellCost) : '—') + '</td>';
-
-    html += '<td class="ta-r cell-num ' + (coBan ? (chenhBan > 0 ? 'pos' : chenhBan < 0 ? 'neg' : 'muted') : 'muted') + '">' +
-      (coBan
-        ? dauTien(chenhBan) + '<span class="sub">' + dauTien(moiCpBan) + '/CP</span>'
-        : '—') + '</td>';
-
-    html += '<td class="ta-r cell-num ' + (lai > 0 ? 'pos' : lai < 0 ? 'neg' : 'muted') + '"><b>' +
-      dauTien(lai) + ' ₫</b><span class="sub">' +
-      (p.status === 'open' ? (p.theoKyVong ? 'gồm kỳ vọng' : 'theo giá hiện tại') : 'đã chốt') + '</span></td>';
-
-    html += '<td class="ta-r cell-num ' + (p.roiPct > 0 ? 'pos' : p.roiPct < 0 ? 'neg' : 'muted') + '">' +
-      phanTram(p.roiPct) + '</td>';
-
-    html += '</tr>';
-
-    if (moRong) {
-      html += '<tr class="detail-row"><td colspan="12">' + chiTietHTML(p) + '</td></tr>';
-    }
-    return html;
-  }
-
-  function renderTable(ds) {
-    var tbody = $('#tkt-tbody');
-    if (!ds.length) {
-      tbody.innerHTML = '<tr><td colspan="12" class="empty"><b>Chưa có mã cổ phiếu nào</b>Thử đổi bộ lọc hoặc khoảng ngày.</td></tr>';
-      ['tkt-total-spread', 'tkt-total-spread-sell'].forEach(function (id) {
-        var el = $('#' + id);
-        el.textContent = '0 ₫';
-        el.className = 'ta-r mono';
-      });
-      $('#tkt-count').textContent = '0 mã/đợt';
-      $('#tkt-table-count').textContent = '0 mã/đợt';
-      return;
-    }
-
-    var tongChenh = 0;
-    var tongChenhBan = 0;
-    ds.forEach(function (p) {
-      var cur = curPrice(p);
-      var giaHien = cur !== null ? cur : p.avgBuyPrice;
-      var qty = p.status === 'open' ? p.holdingQty : p.sellQty;
-      tongChenh += chenhLechTicker(p, giaHien, qty);
-      tongChenhBan += chenhLechBanTicker(p);
-    });
-
-    tbody.innerHTML = ds.map(dongHTML).join('');
-
-    var el = $('#tkt-total-spread');
-    el.textContent = dauTien(tongChenh) + ' ₫';
-    el.className = 'ta-r mono ' + (tongChenh > 0 ? 'pos' : tongChenh < 0 ? 'neg' : '');
-
-    var elBan = $('#tkt-total-spread-sell');
-    elBan.textContent = dauTien(tongChenhBan) + ' ₫';
-    elBan.className = 'ta-r mono ' + (tongChenhBan > 0 ? 'pos' : tongChenhBan < 0 ? 'neg' : '');
-
-    var dem = ds.length + ' / ' + state.all.length + ' mã/đợt';
-    $('#tkt-count').textContent = dem;
-    $('#tkt-table-count').textContent = dem;
-  }
-
   function renderTatCa() {
     state.all = gop();
-    renderStatusCounts(state.all);
-
     var ds = state.all;
-    if (state.status) {
-      ds = ds.filter(function (p) { return p.status === state.status; });
-    }
-    ds = locThem(ds);
 
     renderRail(ds);
     renderKPI(ds);
@@ -840,89 +875,23 @@
     renderBarChart(ds);
     renderFlowChart(ds);
     renderHighlights(ds);
-    renderTable(sapXep(ds.slice()));
   }
 
   /* ------------------------------ Nạp dữ liệu ------------------------------ */
-  function napHanhDong() {
-    var chon = $('#tkt-action-filter');
-    var dsAct = [];
-    state.records.forEach(function (r) {
-      if (r.category === 'Cổ phiếu' && dsAct.indexOf(r.action) < 0) dsAct.push(r.action);
-    });
-    if (state.action && dsAct.indexOf(state.action) < 0) state.action = '';
-    chon.innerHTML = '<option value="">Mọi hành động</option>' + dsAct.map(function (a) {
-      return '<option value="' + esc(a) + '">' + esc(a) + '</option>';
-    }).join('');
-    chon.value = state.action;
-  }
-
-  function nap(laTaiLai) {
-    var nut = $('#tkt-reload-btn');
-    if (nut && laTaiLai) nut.disabled = true;
+  function nap() {
     return goiAPI(API.data).then(function (kq) {
       if (!kq.ok) throw new Error(kq.error || 'Không đọc được dữ liệu.');
       state.records = kq.records || [];
       state.prices = kq.prices || {};
       state.meta = kq.meta || {};
       state.loaded = true;
-      napHanhDong();
       renderTatCa();
-      if (laTaiLai) toast('Đã tải lại dữ liệu mới nhất.', 'ok');
     }).catch(function (e) {
       toast('<b>Không tải được dữ liệu.</b><br>' + esc(e.message), 'loi');
-      if (!state.loaded) {
-        $('#tkt-tbody').innerHTML = '<tr><td colspan="12" class="empty"><b>Không tải được dữ liệu</b>' +
-          esc(e.message) + '</td></tr>';
-      }
-    }).then(function () {
-      if (nut && laTaiLai) nut.disabled = false;
     });
   }
 
   /* -------------------------------- Hành vi -------------------------------- */
-  function coQuyen(cot) { return !!QUYEN[cot]; }
-
-  function lamMoiGia() {
-    if (!coQuyen('can_edit')) return;
-    var nut = $('#tkt-refresh-prices-btn');
-    nut.disabled = true;
-    nut.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>Đang lấy giá…';
-
-    goiAPI(API.refresh, { method: 'POST', body: '{}' }).then(function (kq) {
-      if (kq.prices) state.prices = kq.prices;
-      if (!kq.ok) {
-        toast('<b>Chưa lấy được giá tự động.</b><br>' + esc(kq.error || ''), 'canh-bao');
-        renderTatCa();
-        return;
-      }
-      var soLoi = kq['lỗi'] ? Object.keys(kq['lỗi']).length : 0;
-      var dsCapNhat = Array.isArray(kq['cập_nhật']) ? kq['cập_nhật'] : (Array.isArray(kq['cập nhật']) ? kq['cập nhật'] : []);
-      toast('Đã cập nhật giá ' + dsCapNhat.length + ' mã.' +
-        (soLoi ? ' ' + soLoi + ' mã lỗi.' : ''), soLoi ? 'canh-bao' : 'ok');
-      renderTatCa();
-    }).catch(function (e) {
-      toast(esc(e.message), 'loi');
-    }).then(function () {
-      nut.disabled = false;
-      nut.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>Làm mới giá';
-    });
-  }
-
-  function datNgay(inp, val) {
-    inp.value = val;
-    if (inp._flatpickr) {
-      try {
-        inp._flatpickr.setDate(val || null, false);
-      } catch (e) { /* bỏ qua */ }
-      inp.value = val;
-    }
-  }
-
-  function boChipNhanh() {
-    $$('.chip-btn[data-range]').forEach(function (x) { x.classList.remove('is-active'); });
-  }
-
   function dongRail() {
     $('#category-rail').classList.remove('is-open');
     $('#rail-overlay').classList.remove('is-open');
@@ -930,126 +899,6 @@
 
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
-
-    var statusGroup = $('.seg-group');
-    if (statusGroup) {
-      statusGroup.addEventListener('click', function (e) {
-        var nut = e.target.closest('[data-status]');
-        if (!nut) return;
-        state.status = nut.dataset.status;
-        $$('[data-status]', statusGroup).forEach(function (x) {
-          x.classList.toggle('is-active', x === nut);
-        });
-        renderTatCa();
-      });
-    }
-
-    var henTimer = null;
-    var oTim = $('#tkt-search');
-    oTim.addEventListener('input', function () {
-      clearTimeout(henTimer);
-      var v = oTim.value;
-      henTimer = setTimeout(function () { state.search = v; renderTatCa(); }, 120);
-    });
-
-    $('#tkt-action-filter').addEventListener('change', function (e) {
-      state.action = e.target.value;
-      renderTatCa();
-    });
-
-    $('#tkt-sort').addEventListener('change', function (e) {
-      state.sort = e.target.value;
-      renderTatCa();
-    });
-
-    var tu = $('#tkt-date-from');
-    var den = $('#tkt-date-to');
-    function dongBoNgay() {
-      var f = tu.value || '';
-      var t = den.value || '';
-      if (state.from === f && state.to === t) return;
-      state.from = f;
-      state.to = t;
-      boChipNhanh();
-      renderTatCa();
-    }
-    if (typeof flatpickr === 'function') {
-      var cfg = { dateFormat: 'Y/m/d', allowInput: true, disableMobile: true, onChange: dongBoNgay };
-      flatpickr(tu, cfg);
-      flatpickr(den, cfg);
-    }
-    tu.addEventListener('change', dongBoNgay);
-    den.addEventListener('change', dongBoNgay);
-
-    $('#tkt-date-clear').addEventListener('click', function () {
-      datNgay(tu, '');
-      datNgay(den, '');
-      state.from = '';
-      state.to = '';
-      boChipNhanh();
-      renderTatCa();
-    });
-
-    $$('.chip-btn[data-range]').forEach(function (nut) {
-      nut.addEventListener('click', function () {
-        var kieu = nut.dataset.range;
-        boChipNhanh();
-        nut.classList.add('is-active');
-        if (kieu === 'all') {
-          datNgay(tu, '');
-          datNgay(den, '');
-          state.from = '';
-          state.to = '';
-        } else {
-          var soThang = kieu === '1m' ? 1 : kieu === '3m' ? 3 : 6;
-          var homNay = new Date();
-          var tuNgay = luiThang(homNay, soThang);
-          var f = dinhDangNgay(tuNgay);
-          var t = dinhDangNgay(homNay);
-          datNgay(tu, f);
-          datNgay(den, t);
-          state.from = f;
-          state.to = t;
-        }
-        renderTatCa();
-      });
-    });
-
-    $('#tkt-reset-filters').addEventListener('click', function () {
-      state.search = '';
-      state.action = '';
-      state.status = '';
-      state.from = '';
-      state.to = '';
-      state.expanded = {};
-      oTim.value = '';
-      $('#tkt-action-filter').value = '';
-      datNgay(tu, '');
-      datNgay(den, '');
-      boChipNhanh();
-      if (statusGroup) {
-        $$('[data-status]', statusGroup).forEach(function (x) {
-          x.classList.toggle('is-active', x.dataset.status === '');
-        });
-      }
-      renderTatCa();
-    });
-
-    $('#tkt-reload-btn').addEventListener('click', function () { nap(true); });
-
-    var nutGia = $('#tkt-refresh-prices-btn');
-    if (nutGia) {
-      nutGia.hidden = !coQuyen('can_edit');
-      nutGia.addEventListener('click', lamMoiGia);
-    }
-
-    $('#tkt-tbody').addEventListener('click', function (e) {
-      var nut = e.target.closest('[data-toggle-ticker]');
-      if (!nut) return;
-      var khoa = nut.dataset.toggleTicker;
-      state.expanded[khoa] = !state.expanded[khoa];
-      renderTatCa();
-    });
 
     $('#mobile-rail-toggle').addEventListener('click', function () {
       $('#category-rail').classList.add('is-open');

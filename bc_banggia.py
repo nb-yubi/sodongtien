@@ -315,7 +315,7 @@ def _lay_nhieu_ma(ds: list[str], lam_moi: bool = False) -> list[dict]:
 # Routes
 # --------------------------------------------------------------------------
 @bp.route("/")
-@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
+@phanquyen.yeu_cau_quyen("report-price-board", "view")
 def trang_chu():
     return render_template(
         "bc_banggia.html", embed=request.args.get("embed") == "1"
@@ -323,7 +323,7 @@ def trang_chu():
 
 
 @bp.route("/api/data")
-@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
+@phanquyen.yeu_cau_quyen("report-price-board", "view")
 def api_data():
     try:
         mac, gia_mua_tb = _doc_du_lieu_mac_dinh()
@@ -341,7 +341,7 @@ def api_data():
 
 
 @bp.route("/api/tinh-gia", methods=["POST"])
-@phanquyen.yeu_cau_quyen("stock-pnl-report", "view")
+@phanquyen.yeu_cau_quyen("report-price-board", "view")
 def api_tinh_gia():
     try:
         d = request.get_json(silent=True) or {}

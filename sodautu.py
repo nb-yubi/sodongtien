@@ -497,21 +497,52 @@ def _la_rut_tien_co_phieu(row: dict | None) -> bool:
 # --------------------------------------------------------------------------
 # Routes
 # --------------------------------------------------------------------------
+_QUYEN_VAO_SO = [
+    (code, "view") for code in phanquyen.MENU_KENH_DAU_TU
+] + [("report-stock-pnl", "view")]
+
+
+def _quyen_kenh_bat_ky(action: str) -> list[tuple[str, str]]:
+    caps = [(code, action) for code in phanquyen.MENU_KENH_DAU_TU]
+    return caps
+
+
+def _tu_choi_kenh(danh_muc: str | None = None):
+    return (
+        jsonify(
+            {
+                "ok": False,
+                "error": "Bạn không có quyền thao tác với kênh"
+                + (f" {danh_muc}" if danh_muc else "")
+                + ".",
+            }
+        ),
+        403,
+    )
+
+
 @bp.route("/")
-@phanquyen.yeu_cau_quyen("investment-ledger", "view")
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("view"))
 def trang_chu():
     return render_template("sodautu.html")
 
 
 @bp.route("/api/data")
-@phanquyen.yeu_cau_quyen("investment-ledger", "view")
+@phanquyen.yeu_cau_mot_trong(_QUYEN_VAO_SO)
 def api_data():
     try:
         loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
+        cho_phep = set(phanquyen.danh_muc_duoc_xem())
+        # Báo cáo lời lỗ Cổ phiếu dùng chung API này để đọc giao dịch cổ phiếu.
+        if phanquyen.co_quyen("report-stock-pnl", "view"):
+            cho_phep.add("Cổ phiếu")
+        records = [
+            r for r in doc_giao_dich() if (r.get("category") or "") in cho_phep
+        ]
         return jsonify(
             {
                 "ok": True,
-                "records": doc_giao_dich(),
+                "records": records,
                 "prices": doc_bang_gia(),
                 "meta": {
                     "kenh": KENH,
@@ -535,11 +566,13 @@ def api_data():
 
 
 @bp.route("/api/records", methods=["POST"])
-@phanquyen.yeu_cau_quyen("investment-ledger", "create")
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("create"))
 def api_them():
     ma_nguon = None
     try:
         row = chuan_bi_ghi(request.get_json(silent=True) or {})
+        if not phanquyen.co_quyen_kenh(row.get("category") or "", "create"):
+            return _tu_choi_kenh(row.get("category"))
         row = phanquyen.gan_chu(row, BANG)
         ma_nguon = kdt_cophieu.chuan_bi_them_moi(row, supabase, co_use_cash())
         try:
@@ -555,7 +588,7 @@ def api_them():
 
 
 @bp.route("/api/records/<ma>", methods=["PATCH", "PUT"])
-@phanquyen.yeu_cau_quyen("investment-ledger", "edit")
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("edit"))
 def api_sua(ma: str):
     try:
         cu = (
@@ -568,6 +601,8 @@ def api_sua(ma: str):
         if not cu or not phanquyen.la_chu(cu[0], BANG):
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
         cu_row = cu[0]
+        if not phanquyen.co_quyen_kenh(cu_row.get("category") or "", "edit"):
+            return _tu_choi_kenh(cu_row.get("category"))
         if cu_row.get("linked_expense_id"):
             return jsonify({
                 "ok": False,
@@ -581,6 +616,8 @@ def api_sua(ma: str):
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
         row = chuan_bi_ghi(payload, ma_loai_tru=ma)
+        if not phanquyen.co_quyen_kenh(row.get("category") or "", "edit"):
+            return _tu_choi_kenh(row.get("category"))
         row.pop("id", None)
 
         ctx = kdt_cophieu.chuan_bi_dong_bo_sua(cu_row, row, supabase, co_use_cash())
@@ -607,7 +644,7 @@ def api_sua(ma: str):
 
 
 @bp.route("/api/records/<ma>", methods=["DELETE"])
-@phanquyen.yeu_cau_quyen("investment-ledger", "delete")
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("delete"))
 def api_xoa(ma: str):
     try:
         cu = (
@@ -619,6 +656,8 @@ def api_xoa(ma: str):
         )
         if not cu or not phanquyen.la_chu(cu[0], BANG):
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
+        if not phanquyen.co_quyen_kenh(cu[0].get("category") or "", "delete"):
+            return _tu_choi_kenh(cu[0].get("category"))
         if cu and cu[0].get("linked_expense_id"):
             return jsonify({
                 "ok": False,

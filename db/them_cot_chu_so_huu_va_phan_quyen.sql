@@ -133,11 +133,16 @@ END $$;
 -- 4. Danh mục menu theo đường dẫn thật của ứng dụng
 -- ---------------------------------------------------------------------------
 INSERT INTO public.system_menus (menu_code, menu_name, description, icon_name, route_path, sort_order, is_active) VALUES
-('investment-ledger', 'Sổ giao dịch',          'Quản lý danh mục đầu tư & giao dịch',                'receipt_long',           '/sodautu/',                1, TRUE),
-('stock-pnl-report',  'Báo cáo lời lỗ CP',     'Thống kê lãi lỗ thực nhận & tạm tính (gồm Bảng giá)', 'analytics',              '/sodautu/bao-cao-loi-lo',  2, TRUE),
-('cash-flow',         'Quản lý dòng tiền',     'Theo dõi quỹ tiền mặt & tái đầu tư',                  'payments',               '/sodautu/dong-tien/',      3, TRUE),
-('expense-manager',   'Quản lý chi tiêu',      'Sổ thu chi gia đình & hạn mức tháng',                 'shopping_bag',           '/sodautu/chi-tieu/',       4, TRUE),
-('user-permissions',  'Phân Quyền Hệ Thống',   'Quản trị tài khoản & ma trận quyền',                  'admin_panel_settings',   '/phan-quyen/',             5, TRUE)
+('invest-stocks',      'Cổ Phiếu',           'Kênh đầu tư — Cổ Phiếu',                   'receipt_long',         '/sodautu/',                  1, TRUE),
+('invest-savings',     'Tiết Kiệm',          'Kênh đầu tư — Tiết Kiệm',                  'savings',              '/sodautu/',                  2, TRUE),
+('invest-funds',       'Chứng Chỉ Quỹ',      'Kênh đầu tư — Chứng Chỉ Quỹ',              'pie_chart',            '/sodautu/',                  3, TRUE),
+('invest-auto',        'Tự Động Sinh Lời',   'Kênh đầu tư — Tự Động Sinh Lời',           'autorenew',            '/sodautu/',                  4, TRUE),
+('cash-flow',          'Nguồn Tiền',         'Thu chi — Nguồn Tiền',                     'payments',             '/sodautu/dong-tien/',        5, TRUE),
+('expense-manager',    'Chi Tiêu',           'Thu chi — Chi Tiêu',                       'shopping_bag',         '/sodautu/chi-tieu/',         6, TRUE),
+('report-stock-pnl',   'Cổ Phiếu',           'Báo cáo — Cổ Phiếu',                       'analytics',            '/sodautu/bao-cao-loi-lo',    7, TRUE),
+('report-price-board', 'Bảng Giá',           'Báo cáo — Bảng Giá',                       'candlestick_chart',    '/sodautu/bang-gia/',         8, TRUE),
+('report-asset-stats', 'Thống Kê Tài Sản',   'Báo cáo — Thống Kê Tài Sản',               'donut_small',          '/sodautu/thong-ke-tai-san/', 9, TRUE),
+('user-permissions',   'Phân Quyền Hệ Thống','Dữ Liệu Hệ Thống — Phân Quyền Hệ Thống',   'admin_panel_settings', '/phan-quyen/',              10, TRUE)
 ON CONFLICT (menu_code) DO UPDATE SET
     menu_name = EXCLUDED.menu_name,
     description = EXCLUDED.description,
@@ -145,6 +150,34 @@ ON CONFLICT (menu_code) DO UPDATE SET
     route_path = EXCLUDED.route_path,
     sort_order = EXCLUDED.sort_order,
     is_active = TRUE;
+
+-- Chuyển quyền từ 2 mã gộp cũ sang từng menu con mới (giữ nguyên quyền
+-- của các tài khoản hiện có), rồi xóa 2 mã gộp cũ.
+DO $$
+DECLARE
+    cap_moi TEXT[];
+    cap_cu  TEXT;
+BEGIN
+    FOREACH cap_cu IN ARRAY ARRAY['investment-ledger', 'stock-pnl-report'] LOOP
+        IF cap_cu = 'investment-ledger' THEN
+            cap_moi := ARRAY['invest-stocks', 'invest-savings', 'invest-funds', 'invest-auto'];
+        ELSE
+            cap_moi := ARRAY['report-stock-pnl', 'report-price-board', 'report-asset-stats'];
+        END IF;
+        INSERT INTO public.user_menu_permissions
+            (id, user_id, menu_code, can_see_menu, can_view, can_create, can_edit, can_delete, can_export, updated_by, updated_at)
+        SELECT
+            gen_random_uuid()::text, p.user_id, moi, p.can_see_menu, p.can_view,
+            p.can_create, p.can_edit, p.can_delete, p.can_export, p.updated_by, CURRENT_TIMESTAMP
+        FROM public.user_menu_permissions p
+        CROSS JOIN unnest(cap_moi) AS moi
+        WHERE p.menu_code = cap_cu
+        ON CONFLICT (user_id, menu_code) DO NOTHING;
+    END LOOP;
+
+    DELETE FROM public.system_menus
+    WHERE menu_code IN ('investment-ledger', 'stock-pnl-report');
+END $$;
 
 -- Cấp toàn quyền cho tài khoản đầu tiên nếu tài khoản đó chưa có dòng phân quyền nào.
 DO $$
