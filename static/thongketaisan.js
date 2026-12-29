@@ -18,6 +18,8 @@
   var QUYEN = window.TKT_QUYEN || {};
 
   var KENH_DAU_TU = ['Cổ phiếu', 'Tiết kiệm', 'Chứng chỉ quỹ', 'Tự động sinh lời'];
+  /* Đủ 5 nhóm như Phân bổ vốn ở Sổ giao dịch, kể cả nhóm 0% / Tiền mặt. */
+  var NHOM_TAT_CA = ['Cổ phiếu', 'Tiết kiệm', 'Chứng chỉ quỹ', 'Tự động sinh lời', 'Tiền mặt'];
   var MAU_KENH = {
     'Cổ phiếu': '#1b4965',
     'Tiết kiệm': '#0f766e',
@@ -411,9 +413,10 @@
       status: dangGui ? 'open' : 'closed',
       roiPct: tongGoc > 0 ? (lai / tongGoc) * 100 : 0,
       theoKyVong: dangGui,
-      // số liệu hiển thị chung
+      // số liệu hiển thị chung: giá trị tài sản chỉ tính tiền gốc đang gửi,
+      // lãi được tính riêng ở phần lời/lỗ (laiChuaChot / laiDaChot)
       vonDauTu: vonDauTu,
-      giaTri: vonDauTu + laiChua,
+      giaTri: vonDauTu,
       laiChuaChot: laiChua,
       laiDaChot: laiDa
     };
@@ -494,6 +497,99 @@
     return p;
   }
 
+  /* Tên nhóm hiển thị khi gộp tài sản theo kênh:
+     - Cổ phiếu: gộp mọi mã/đợt thành một tài sản "Cổ phiếu".
+     - Tiết kiệm: gộp mọi sổ thành một tài sản "Tiết kiệm". */
+  var NHOM_GOP = {
+    'Cổ phiếu': 'Cổ phiếu',
+    'Tiết kiệm': 'Tiết kiệm'
+  };
+
+  function gopTheoNhom(ds) {
+    var gom = {};
+    var ket = [];
+    ds.forEach(function (p) {
+      var nhan = NHOM_GOP[p.category];
+      if (!nhan) { ket.push(p); return; }
+      var nhom = gom[p.category];
+      if (!nhom) {
+        nhom = {
+          key: 'nhom:' + p.category,
+          category: p.category,
+          ticker: nhan,
+          nhomGop: true,
+          dot: 1,
+          dotCount: 1,
+          capNhat: '',
+          ngayMoiNhat: '',
+          list: [],
+          txCount: 0,
+          txMua: 0,
+          txBan: 0,
+          buyQty: 0,
+          sellQty: 0,
+          holdingQty: 0,
+          holdingCost: 0,
+          buyCost: 0,
+          buyFees: 0,
+          sellCost: 0,
+          fees: 0,
+          sellFees: 0,
+          realized: 0,
+          target: 0,
+          netPnl: 0,
+          vonDauTu: 0,
+          giaTri: 0,
+          thieuGia: false,
+          laiChuaChot: 0,
+          laiDaChot: 0,
+          theoKyVong: false,
+          soViTri: 0,
+          soDangGiu: 0,
+          soDaChot: 0,
+          status: 'closed'
+        };
+        gom[p.category] = nhom;
+        ket.push(nhom);
+      }
+      nhom.soViTri++;
+      if (p.status === 'open') { nhom.soDangGiu++; nhom.status = 'open'; }
+      else nhom.soDaChot++;
+      if (String(p.capNhat || '') > nhom.capNhat) nhom.capNhat = String(p.capNhat || '');
+      if (String(p.ngayMoiNhat || '') > nhom.ngayMoiNhat) nhom.ngayMoiNhat = String(p.ngayMoiNhat || '');
+      if (p.list && p.list.length) nhom.list = nhom.list.concat(p.list);
+      nhom.txCount += p.txCount || 0;
+      nhom.txMua += p.txMua || 0;
+      nhom.txBan += p.txBan || 0;
+      nhom.buyQty += p.buyQty || 0;
+      nhom.sellQty += p.sellQty || 0;
+      nhom.holdingQty += p.holdingQty || 0;
+      nhom.holdingCost += p.holdingCost || 0;
+      nhom.buyCost += p.buyCost || 0;
+      nhom.buyFees += p.buyFees || 0;
+      nhom.sellCost += p.sellCost || 0;
+      nhom.fees += p.fees || 0;
+      nhom.sellFees += p.sellFees || 0;
+      nhom.realized += p.realized || 0;
+      nhom.target += p.target || 0;
+      nhom.netPnl += p.netPnl || 0;
+      nhom.vonDauTu += p.vonDauTu || 0;
+      if (p.giaTri === null || p.giaTri === undefined) nhom.thieuGia = true;
+      else nhom.giaTri += p.giaTri || 0;
+      nhom.laiChuaChot += p.laiChuaChot || 0;
+      nhom.laiDaChot += p.laiDaChot || 0;
+      if (p.theoKyVong) nhom.theoKyVong = true;
+    });
+    Object.keys(gom).forEach(function (k) {
+      var g = gom[k];
+      if (g.thieuGia) g.giaTri = null;
+      g.vonDauTu = Math.round(g.vonDauTu);
+      if (g.giaTri !== null) g.giaTri = Math.round(g.giaTri);
+      g.roiPct = g.buyCost > 0 ? (g.netPnl / g.buyCost) * 100 : 0;
+    });
+    return ket;
+  }
+
   function gop() {
     var tu = ngayISO(state.from);
     var den = ngayISO(state.to);
@@ -527,11 +623,16 @@
         });
       }
     });
-    return ds;
+    return gopTheoNhom(ds);
   }
 
   function nhanDot(p) {
     return p.ticker + (p.dotCount > 1 ? ' (đợt ' + p.dot + ')' : '');
+  }
+
+  function nhanTaiSanDayDu(p) {
+    if (p.nhomGop) return p.ticker;
+    return nhanDot(p) + ' · ' + p.category;
   }
 
   function nhanTrangThai(p) {
@@ -567,10 +668,14 @@
     var tongGiaTri = 0;
     var thieuGiaThiTruong = false;
     var tongDaChot = 0;
+    var tongLaiTietKiemChua = 0;
 
     ds.forEach(function (p) {
       tongVon += p.vonDauTu || 0;
       tongDaChot += p.laiDaChot || 0;
+      /* Giá trị tài sản tiết kiệm chỉ gồm gốc; lãi tiết kiệm chưa tất toán
+         được cộng riêng vào lãi/lỗ chưa chốt. */
+      if (p.category === 'Tiết kiệm') tongLaiTietKiemChua += p.laiChuaChot || 0;
       if (p.giaTri === null || p.giaTri === undefined) {
         thieuGiaThiTruong = true;
       } else {
@@ -580,7 +685,7 @@
 
     var vonDauTu = Math.round(tongVon);
     var giaTri = thieuGiaThiTruong ? null : Math.round(tongGiaTri);
-    var laiLoChuaChot = giaTri === null ? null : giaTri - vonDauTu;
+    var laiLoChuaChot = giaTri === null ? null : Math.round((giaTri - vonDauTu) + tongLaiTietKiemChua);
     var laiLoDaChot = Math.round(tongDaChot);
 
     return {
@@ -600,6 +705,26 @@
     var tong = 0;
     KENH_DAU_TU.forEach(function (k) { tong += so(soDu[k] || 0); });
     return tong;
+  }
+
+  /* Tiền mặt tính cùng công thức với Phân bổ vốn ở Sổ giao dịch:
+     tiền vào (nạp, lãi, cổ tức, bán, rút gốc) trừ tiền tái đầu tư và rút tiền. */
+  function tienMatPhanBo() {
+    var vao = 0, taiDauTu = 0, rut = 0;
+    state.records.forEach(function (r) {
+      var act = String(r.action || '');
+      var amt = so(r.total_amount);
+      if (act === 'Nạp tiền' || act === 'Nhận lãi' || act === 'Cổ tức' || act === 'Bán' || act === 'Rút gốc') {
+        vao += amt;
+      }
+      if (act === 'Tái đầu tư' || ((act === 'Mua' || act === 'Gửi mới') && r.use_cash)) {
+        taiDauTu += amt;
+      }
+      if (act === 'Rút tiền' && r.category !== 'Cổ phiếu') {
+        rut += amt;
+      }
+    });
+    return Math.max(0, Math.round(vao - taiDauTu - rut));
   }
 
   /* ------------------------------- Render ------------------------------- */
@@ -624,7 +749,7 @@
     $('#kpi-cash').textContent = tien(cash);
 
     $('#kpi-market-value-meta').textContent = tk.giaTriThiTruong === null
-      ? 'Thiếu giá hiện tại của mã đang giữ' : 'Giá thị trường + gốc & lãi tiết kiệm + số dư ví';
+      ? 'Thiếu giá hiện tại của mã đang giữ' : 'Giá thị trường + gốc tiết kiệm + số dư ví';
     $('#kpi-unrealized-meta').textContent = tk.phanTramChuaChot === null
       ? 'Chưa đủ dữ liệu để tính tỷ lệ' : phanTram(tk.phanTramChuaChot);
     $('#kpi-realized-meta').textContent = 'Lãi đã chốt · lãi đã tất toán';
@@ -641,30 +766,32 @@
       });
   }
 
-  var MAU_DONUT = ['#1b4965', '#0f766e', '#6d28d9', '#b45309', '#be123c', '#0369a1', '#4d7c0f', '#9333ea', '#c2410c', '#0e7490', '#475569', '#a16207'];
-
   function renderDonut(ds) {
     var hop = $('#tkt-donut');
     var map = {};
+    NHOM_TAT_CA.forEach(function (nhom) { map[nhom] = 0; });
     var thieuGia = false;
     ds.forEach(function (p) {
-      if (!p.giaTri || p.giaTri <= 0) return;
       var gt = p.giaTri;
-      if ((p.category === 'Cổ phiếu' || p.category === 'Chứng chỉ quỹ') && p.giaTri === null) {
-        thieuGia = true;
-        gt = p.vonDauTu || 0;
+      if (gt === null || gt === undefined) {
+        if (p.category === 'Cổ phiếu' || p.category === 'Chứng chỉ quỹ') {
+          thieuGia = true;
+          gt = p.vonDauTu || 0;
+        } else {
+          return;
+        }
       }
-      map[p.ticker] = (map[p.ticker] || 0) + gt;
+      if (!gt || gt <= 0) return;
+      if (map[p.category] === undefined) map[p.category] = 0;
+      map[p.category] += gt;
     });
 
-    var items = Object.keys(map).map(function (ma) {
-      return { label: ma, value: map[ma], laTienMat: false };
-    }).filter(function (it) { return it.value > 0; });
+    /* Tiền mặt lấy cùng số với Phân bổ vốn ở Sổ giao dịch (kể cả tiền bán CP chưa tái đầu tư). */
+    map['Tiền mặt'] = tienMatPhanBo();
 
-    var cash = tienMatBonKenh();
-    if (cash > 0) items.push({ label: 'Tiền mặt', value: cash, laTienMat: true });
-
-    items.sort(function (a, b) { return b.value - a.value || a.label.localeCompare(b.label); });
+    var items = NHOM_TAT_CA.map(function (nhom) {
+      return { label: nhom, category: nhom, value: map[nhom] || 0 };
+    });
 
     var total = items.reduce(function (s, it) { return s + it.value; }, 0);
     if (!items.length || total <= 0) {
@@ -673,29 +800,29 @@
       return;
     }
 
-    items.forEach(function (it, i) {
-      it.color = it.laTienMat ? '#8b9aa8' : MAU_DONUT[i % MAU_DONUT.length];
-    });
+    var coGiaTri = items.filter(function (it) { return it.value > 0; });
 
     var R = 64;
     var C = 2 * Math.PI * R;
     var offset = 0;
-    var segs = items.map(function (it) {
+    var segs = coGiaTri.map(function (it) {
       var frac = it.value / total;
       var len = Math.max(0, frac * C);
       var dash = len.toFixed(2) + ' ' + (C - len).toFixed(2);
       var off = (-offset).toFixed(2);
       offset += len;
-      return '<circle class="donut-svg__seg" cx="90" cy="90" r="' + R + '" fill="none" stroke="' + it.color +
-        '" stroke-width="22" stroke-dasharray="' + dash + '" stroke-dashoffset="' + off +
+      return '<circle class="donut-svg__seg" data-cat="' + esc(it.category) + '" cx="90" cy="90" r="' + R +
+        '" fill="none" stroke-width="22" stroke-dasharray="' + dash + '" stroke-dashoffset="' + off +
         '" transform="rotate(-90 90 90)"><title>' + esc(it.label) + ': ' + esc(tien(it.value)) +
         ' (' + phanTram(frac * 100, false) + ')</title></circle>';
     }).join('');
 
     var legend = items.map(function (it) {
       var pct = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format((it.value / total) * 100) + '%';
-      return '<div class="donut-legend__row" title="' + esc(it.label) + ' · ' + esc(tien(it.value)) + '">' +
-        '<span class="donut-legend__dot" style="background:' + it.color + '"></span>' +
+      var rong = it.value <= 0;
+      return '<div class="donut-legend__row' + (rong ? ' is-zero' : '') + '" data-cat="' + esc(it.category) +
+        '" title="' + esc(it.label) + ' · ' + esc(tien(it.value)) + '">' +
+        '<span class="donut-legend__dot" data-cat="' + esc(it.category) + '"></span>' +
         '<span class="donut-legend__name">' + esc(it.label) + '</span>' +
         '<span class="donut-legend__val">' + esc(tien(it.value)) + '</span>' +
         '<span class="donut-legend__pct">' + pct + '</span>' +
@@ -711,33 +838,43 @@
         '<div class="donut-center">' +
           '<span class="donut-center__label">Tổng tài sản</span>' +
           '<b class="donut-center__value">' + esc(tienGon(total)) + '</b>' +
-          '<span class="donut-center__sub">' + items.length + ' phần</span>' +
+          '<span class="donut-center__sub">' + coGiaTri.length + '/' + items.length + ' nhóm</span>' +
         '</div>' +
       '</div>' +
       '<div class="donut-legend">' + legend + '</div>';
 
-    $('#tkt-donut-hint').textContent = items.length + ' phần · theo giá trị hiện tại' +
+    $('#tkt-donut-hint').textContent = items.length + ' nhóm tài sản · theo giá trị hiện tại' +
       (thieuGia ? ' · có mã thiếu giá, tạm tính theo giá vốn' : '');
   }
 
   function renderBarChart(ds) {
     var hop = $('#tkt-bar-chart');
+    var theoNhom = {};
+    /* Lời/lỗ chỉ tính cho 4 kênh đầu tư, không gồm Tiền mặt. */
+    KENH_DAU_TU.forEach(function (nhom, i) {
+      theoNhom[nhom] = { ticker: nhom, category: nhom, netPnl: 0, thuTu: i };
+    });
+    ds.forEach(function (p) {
+      if (!theoNhom[p.category]) return;
+      theoNhom[p.category].netPnl += p.netPnl || 0;
+    });
     if (!ds.length) {
       hop.innerHTML = '<div class="chart__empty">Chưa có dữ liệu tài sản trong khoảng đã chọn.</div>';
       $('#tkt-bar-hint').textContent = 'Sắp xếp giảm dần theo lời / lỗ ròng';
       return;
     }
 
-    var sapXepDS = ds.slice().sort(function (a, b) {
-      return (b.netPnl - a.netPnl) || a.ticker.localeCompare(b.ticker) || b.dot - a.dot;
+    var sapXepDS = KENH_DAU_TU.map(function (nhom) { return theoNhom[nhom]; });
+    sapXepDS.sort(function (a, b) {
+      return (b.netPnl - a.netPnl) || (a.thuTu - b.thuTu);
     });
     var maxAbs = sapXepDS.reduce(function (m, p) { return Math.max(m, Math.abs(p.netPnl)); }, 0) || 1;
 
     hop.innerHTML = sapXepDS.map(function (p) {
       var loai = p.netPnl > 0 ? 'pos' : p.netPnl < 0 ? 'neg' : 'zero';
       var w = p.netPnl === 0 ? 0 : Math.max(1.2, Math.round((Math.abs(p.netPnl) / maxAbs) * 500) / 10);
-      return '<div class="tkt-bar-row">' +
-        '<span class="tkt-bar-ticker" title="' + esc(nhanDot(p) + ' · ' + p.category) + '">' + esc(nhanDot(p)) + '</span>' +
+      return '<div class="tkt-bar-row' + (loai === 'zero' ? ' is-zero' : '') + '">' +
+        '<span class="tkt-bar-ticker" title="' + esc(p.ticker) + '">' + esc(p.ticker) + '</span>' +
         '<span class="tkt-bar-track">' +
           (p.netPnl !== 0
             ? '<span class="tkt-bar-fill tkt-bar-fill--' + loai + '" style="width:' + w + '%"></span>'
@@ -748,7 +885,7 @@
         '</div>';
     }).join('');
 
-    $('#tkt-bar-hint').textContent = ds.length + ' tài sản/đợt · giảm dần theo lời / lỗ ròng';
+    $('#tkt-bar-hint').textContent = sapXepDS.length + ' nhóm tài sản · giảm dần theo lời / lỗ ròng';
   }
 
   function renderFlowChart(ds) {
@@ -842,9 +979,9 @@
     var worst = ds.filter(function (p) { return p.netPnl < 0; })
       .reduce(function (a, b) { return (a === null || b.netPnl < a.netPnl) ? b : a; }, null);
 
-    $('#highlight-best-ticker').textContent = best ? nhanDot(best) + ' · ' + best.category : '—';
+    $('#highlight-best-ticker').textContent = best ? nhanTaiSanDayDu(best) : '—';
     $('#highlight-best-val').textContent = best ? dauTien(best.netPnl) + ' ₫' : '—';
-    $('#highlight-worst-ticker').textContent = worst ? nhanDot(worst) + ' · ' + worst.category : '—';
+    $('#highlight-worst-ticker').textContent = worst ? nhanTaiSanDayDu(worst) : '—';
     $('#highlight-worst-val').textContent = worst ? dauTien(worst.netPnl) + ' ₫' : '—';
 
     var tongTx = 0, thang = 0, phi = 0, open = 0, closed = 0;
@@ -856,7 +993,14 @@
       }
       phi += p.fees || 0;
       if (p.netPnl > 0) thang++;
-      if (p.status === 'open') open++; else closed++;
+      if (p.nhomGop) {
+        open += p.soDangGiu || 0;
+        closed += p.soDaChot || 0;
+      } else if (p.status === 'open') {
+        open++;
+      } else {
+        closed++;
+      }
     });
 
     $('#highlight-tx-count').textContent = tongTx + ' giao dịch';

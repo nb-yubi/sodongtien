@@ -57,6 +57,8 @@
     to: '',
     editingId: null,
     editingLinkedCash: null,
+    maThemMoi: null,
+    dangLuu: false,
     expandedId: null,
     xoaId: null
   };
@@ -67,6 +69,17 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   /* ------------------------------ Tiện ích ------------------------------ */
+  function taoMaYeuCau() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      try { return window.crypto.randomUUID(); } catch (e) { /* bỏ qua */ }
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      var v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
   function so(v) {
     if (v === null || v === undefined || v === '') return 0;
     if (typeof v === 'number') return isNaN(v) ? 0 : v;
@@ -590,6 +603,10 @@
   function moDrawer(mode, r) {
     state.editingId = r ? r.id : null;
     state.editingLinkedCash = r ? (r.linked_cash_flow_id || null) : null;
+    state.maThemMoi = r ? null : taoMaYeuCau();
+    state.dangLuu = false;
+    var nutLuu = $('#ef-save');
+    if (nutLuu) nutLuu.disabled = false;
     var nhomMacDinh = state.meta.nhom_mac_dinh || {};
     var danhMuc = state.meta.danh_muc || [];
     var nguonTien = state.meta.nguon_tien || [];
@@ -647,16 +664,25 @@
     setTimeout(function () { $('#ef-title').focus(); }, 120);
   }
 
-  function dongDrawer() {
+  function dongDrawer(boQuaKhoa) {
+    if (state.dangLuu && boQuaKhoa !== true) return;
     var drawer = $('#expense-drawer');
     drawer.classList.remove('is-open');
     setTimeout(function () { drawer.hidden = true; }, 200);
     state.editingId = null;
     state.editingLinkedCash = null;
+    state.maThemMoi = null;
+  }
+
+  function moLaiNutLuu() {
+    state.dangLuu = false;
+    var nut = $('#ef-save');
+    if (nut) nut.disabled = false;
   }
 
   function luuForm(e) {
     e.preventDefault();
+    if (state.dangLuu) return; // chặn bấm/Enter lần nữa khi đang lưu gây ghi trùng
     var du = {
       id: $('#ef-id').value || undefined,
       tx_date: ngayISO($('#ef-date').value),
@@ -680,22 +706,33 @@
     }
 
     var laSua = !!state.editingId;
+    if (!laSua) {
+      if (!state.maThemMoi) state.maThemMoi = taoMaYeuCau();
+      du.id = state.maThemMoi;
+    }
     var url = laSua ? API.records + '/' + encodeURIComponent(state.editingId) : API.records;
 
+    state.dangLuu = true;
     $('#ef-save').disabled = true;
     $('#ef-hint').textContent = 'Đang lưu…';
     $('#ef-hint').className = 'form-hint';
 
     goiAPI(url, { method: laSua ? 'PATCH' : 'POST', body: JSON.stringify(du) }).then(function (kq) {
-      if (!kq.ok) return hienLoi(kq.error || 'Không lưu được.');
+      if (!kq.ok) {
+        moLaiNutLuu();
+        hienLoi(kq.error || 'Không lưu được.');
+        return;
+      }
+      // Giữ khóa cho tới khi drawer đóng hẳn / form mới được mở, tránh Enter hoặc bấm lần nữa sinh dòng trùng.
       toast(laSua ? 'Đã cập nhật giao dịch.' : 'Đã thêm giao dịch <b>' + esc(du.title) + '</b>.', 'ok');
-      dongDrawer();
+      dongDrawer(true);
       baoNguonTienNapLai();
       nap();
       baoThayDoiDuLieu();
     }).catch(function (err) {
+      moLaiNutLuu();
       hienLoi(err.message);
-    }).then(function () { $('#ef-save').disabled = false; });
+    });
   }
 
   function hienLoi(chu) {

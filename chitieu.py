@@ -504,7 +504,20 @@ def api_data():
 @phanquyen.yeu_cau_quyen("expense-manager", "create")
 def api_them():
     try:
-        row = chuan_bi_ghi(request.get_json(silent=True) or {}, doc_cau_hinh())
+        du_lieu = request.get_json(silent=True) or {}
+        # Chống ghi trùng khi client gửi lại cùng một yêu cầu tạo mới (bấm Save/Enter lần nữa, mạng chậm).
+        ma_gui = str(du_lieu.get("id") or "").strip()
+        if ma_gui:
+            da_co = (
+                phanquyen.loc_chu(supabase.table(BANG).select("*"), BANG)
+                .eq("id", ma_gui)
+                .limit(1)
+                .execute()
+                .data
+            )
+            if da_co:
+                return jsonify({"ok": True, "record": _chuan_hoa(da_co[0]), "trung": True})
+        row = chuan_bi_ghi(du_lieu, doc_cau_hinh())
         row = phanquyen.gan_chu(row, BANG)
         res = supabase.table(BANG).insert(row).execute()
         dong_bo_hai_chieu()

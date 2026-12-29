@@ -102,8 +102,16 @@
 .donut-svg__bg { stroke: var(--surface-low); }
 
 .donut-svg__seg {
-  transition: stroke-dasharray var(--t-enter), stroke-dashoffset var(--t-enter);
+  transition: stroke-dasharray var(--t-enter), stroke-dashoffset var(--t-enter),
+    opacity var(--t-enter), stroke-width var(--t-enter);
 }
+
+/* Màu 5 nhóm tài sản — cùng bảng màu Phân bổ vốn ở Sổ giao dịch */
+.donut-svg__seg[data-cat="Cổ phiếu"] { stroke: var(--cat-cp); }
+.donut-svg__seg[data-cat="Tiết kiệm"] { stroke: var(--cat-tk); }
+.donut-svg__seg[data-cat="Chứng chỉ quỹ"] { stroke: var(--cat-ccq); }
+.donut-svg__seg[data-cat="Tự động sinh lời"] { stroke: var(--cat-td); }
+.donut-svg__seg[data-cat="Tiền mặt"] { stroke: var(--cat-tm); }
 
 .donut-center {
   position: absolute;
@@ -153,6 +161,7 @@
 }
 
 .donut-legend__row {
+  --row-color: var(--on-surface-variant);
   display: grid;
   grid-template-columns: 10px minmax(42px, auto) minmax(0, 1fr) auto;
   align-items: center;
@@ -160,16 +169,57 @@
   padding: 4px 2px;
   border-radius: var(--r-xs);
   font-size: 11px;
+  transition: background var(--t-enter), box-shadow var(--t-enter), opacity var(--t-enter);
 }
 
-.donut-legend__row:hover { background: var(--surface-low); }
+/* Màu nhận diện từng dòng = màu nhóm tài sản, dùng khi rê chuột */
+.donut-legend__row[data-cat="Cổ phiếu"] { --row-color: var(--cat-cp); }
+.donut-legend__row[data-cat="Tiết kiệm"] { --row-color: var(--cat-tk); }
+.donut-legend__row[data-cat="Chứng chỉ quỹ"] { --row-color: var(--cat-ccq); }
+.donut-legend__row[data-cat="Tự động sinh lời"] { --row-color: var(--cat-td); }
+.donut-legend__row[data-cat="Tiền mặt"] { --row-color: var(--cat-tm); }
+
+.donut-legend__row:hover {
+  background: var(--surface-low);
+  background: color-mix(in srgb, var(--row-color) 18%, transparent);
+  box-shadow: inset 2px 0 0 var(--row-color);
+}
+
+.donut-legend__row:hover .donut-legend__name,
+.donut-legend__row:hover .donut-legend__val { color: var(--row-color); }
+
+/* Rê chuột dòng nào thì tô sáng cung tương ứng trong vòng donut */
+.donut-wrap:has(.donut-legend__row:not(.is-zero):hover) .donut-svg__seg { opacity: 0.3; }
+.donut-wrap:has(.donut-legend__row[data-cat="Cổ phiếu"]:not(.is-zero):hover) .donut-svg__seg[data-cat="Cổ phiếu"],
+.donut-wrap:has(.donut-legend__row[data-cat="Tiết kiệm"]:not(.is-zero):hover) .donut-svg__seg[data-cat="Tiết kiệm"],
+.donut-wrap:has(.donut-legend__row[data-cat="Chứng chỉ quỹ"]:not(.is-zero):hover) .donut-svg__seg[data-cat="Chứng chỉ quỹ"],
+.donut-wrap:has(.donut-legend__row[data-cat="Tự động sinh lời"]:not(.is-zero):hover) .donut-svg__seg[data-cat="Tự động sinh lời"],
+.donut-wrap:has(.donut-legend__row[data-cat="Tiền mặt"]:not(.is-zero):hover) .donut-svg__seg[data-cat="Tiền mặt"] {
+  opacity: 1;
+  stroke-width: 27;
+}
 
 .donut-legend__dot {
   width: 9px;
   height: 9px;
   border-radius: 9999px;
   flex: 0 0 auto;
+  transition: transform var(--t-enter), box-shadow var(--t-enter);
 }
+
+.donut-legend__row:hover .donut-legend__dot {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--row-color) 32%, transparent);
+}
+
+.donut-legend__dot[data-cat="Cổ phiếu"] { background: var(--cat-cp); }
+.donut-legend__dot[data-cat="Tiết kiệm"] { background: var(--cat-tk); }
+.donut-legend__dot[data-cat="Chứng chỉ quỹ"] { background: var(--cat-ccq); }
+.donut-legend__dot[data-cat="Tự động sinh lời"] { background: var(--cat-td); }
+.donut-legend__dot[data-cat="Tiền mặt"] { background: var(--cat-tm); }
+
+.donut-legend__row.is-zero { opacity: 0.6; }
+.donut-legend__row.is-zero:hover { opacity: 1; }
 
 .donut-legend__name {
   font-family: var(--font-mono);
@@ -229,6 +279,8 @@
   white-space: normal;
   overflow-wrap: break-word;
 }
+
+.tkt-bar-row.is-zero .tkt-bar-ticker { color: var(--on-surface-variant); font-weight: 500; }
 
 .tkt-bar-track {
   position: relative;

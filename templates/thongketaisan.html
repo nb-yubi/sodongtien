@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
-<link rel="stylesheet" href="{{ url_for('static', filename='thongketaisan.css') }}?v=202612281520">
+<link rel="stylesheet" href="{{ url_for('static', filename='thongketaisan.css') }}?v=202612282116">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -136,7 +136,7 @@
       <div class="winrate__bar" role="img" aria-label="Tỷ lệ tài sản có lãi so với tài sản lỗ">
         <span id="rail-win-bar"></span><span id="rail-loss-bar"></span>
       </div>
-      <p class="winrate__note">Theo các tài sản/đợt đang hiển thị ở 4 kênh đầu tư.</p>
+      <p class="winrate__note">Theo các nhóm tài sản đang hiển thị ở 4 kênh đầu tư.</p>
     </div>
   </aside>
   <div class="rail-overlay" id="rail-overlay"></div>
@@ -186,16 +186,16 @@
           <div class="kpi__meta">Giá vốn CP/CCQ · gốc tiết kiệm · số dư ví</div>
         </article>
         <article class="kpi"
-          title="Tổng giá trị hiện tại của tài sản đang nắm giữ ở 4 kênh: giá thị trường cổ phiếu/chứng chỉ quỹ, gốc và lãi chưa tất toán của tiết kiệm, số dư ví tự động sinh lời.">
+          title="Tổng giá trị hiện tại của tài sản đang nắm giữ ở 4 kênh: giá thị trường cổ phiếu/chứng chỉ quỹ, gốc tiết kiệm đang gửi (lãi tính riêng ở phần lời/lỗ), số dư ví tự động sinh lời.">
           <div class="kpi__head">
             <div class="kpi__label">Giá trị hiện tại</div>
             <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
           </div>
           <div class="kpi__value" id="kpi-market-value">0 ₫</div>
-          <div class="kpi__meta" id="kpi-market-value-meta">Giá thị trường + gốc &amp; lãi tiết kiệm + số dư ví</div>
+          <div class="kpi__meta" id="kpi-market-value-meta">Giá thị trường + gốc tiết kiệm + số dư ví</div>
         </article>
         <article class="kpi"
-          title="Lãi hoặc lỗ chưa chốt của 4 kênh: giá trị hiện tại trừ tổng vốn đầu tư (gồm lãi tiết kiệm chưa tất toán).">
+          title="Lãi hoặc lỗ chưa chốt của 4 kênh: chênh lệch giá trị hiện tại so với tổng vốn đầu tư, cộng lãi tiết kiệm chưa tất toán.">
           <div class="kpi__head">
             <div class="kpi__label">Lãi/Lỗ chưa chốt</div>
             <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
@@ -237,7 +237,7 @@
         <article class="panel bi-tile bi-span-5">
           <div class="panel__head">
             <h2 class="panel__title">Cơ cấu tài sản</h2>
-            <span class="panel__hint" id="tkt-donut-hint">Giá trị hiện tại theo tài sản 4 kênh + tiền mặt</span>
+            <span class="panel__hint" id="tkt-donut-hint">Giá trị tài sản 4 kênh (tiết kiệm tính gốc) + tiền mặt</span>
           </div>
           <div class="panel__body">
             <div class="donut-wrap" id="tkt-donut"></div>
@@ -312,7 +312,7 @@
   window.TKT_DATA_GOC = "{{ url_for('sodautu.trang_chu') }}";
   window.TKT_QUYEN = {{ (quyen.get('report-asset-stats') or {}) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='thongketaisan.js') }}?v=202612281520"></script>
+<script src="{{ url_for('static', filename='thongketaisan.js') }}?v=202612282116"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
