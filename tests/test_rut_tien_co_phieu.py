@@ -332,6 +332,112 @@ class RutTienCoPhieuTests(unittest.TestCase):
         self.assertEqual(sk["source"], "Từ Cổ Phiếu")
         self.assertEqual(sk["action"], "Nạp tiền")
         self.assertEqual(sk["amount"], 50000)
+        self.assertEqual(sk["nap_vao"], "")
+
+    def test_cash_events_include_nap_vao_and_keep_legacy_note_fallback(self):
+        rows = [
+            {
+                "id": "nap-moi", "tx_date": "2026-12-31", "category": "Tiền mặt",
+                "action": "Nạp tiền", "asset": "Từ Tiền lương",
+                "cash_source": "Từ Tiền lương", "cash_purpose": "Tài khoản ngân hàng",
+                "total_amount": 1000000, "note": None,
+            },
+            {
+                "id": "nap-cu", "tx_date": "2026-12-30", "category": "Tiền mặt",
+                "action": "Nạp tiền", "asset": "Từ Tiền lương",
+                "cash_source": "Từ Tiền lương", "cash_purpose": "Từ Tiền lương",
+                "total_amount": 2000000, "note": None,
+            },
+            {
+                "id": "rut-1", "tx_date": "2026-12-29", "category": "Tiền mặt",
+                "action": "Rút tiền", "asset": "Chi tiêu - Tiền Mặt",
+                "cash_source": "Chi tiêu - Tiền Mặt",
+                "cash_purpose": "Chi tiêu - Tiền Mặt",
+                "total_amount": 500000, "note": None,
+            },
+            {
+                "id": "dong-bo-chi-tieu", "tx_date": "2026-12-28", "category": "Tiền mặt",
+                "action": "Nạp tiền", "asset": "Ví tiền mặt",
+                "cash_source": "Ví tiền mặt", "cash_purpose": "Nạp thêm vốn",
+                "linked_expense_id": "exp-1",
+                "total_amount": 300000, "note": None,
+            },
+            {
+                "id": "rut-co-nguon", "tx_date": "2026-12-27", "category": "Tiền mặt",
+                "action": "Rút tiền", "asset": "Từ Tài Khoản NH",
+                "cash_source": "Từ Tài Khoản NH",
+                "cash_purpose": "Chi Tiêu - Tài Khoản NH",
+                "total_amount": 700000, "note": None,
+            },
+        ]
+        db = FakeTableDb({
+            "investment_transactions": rows,
+            "cash_flow_transactions": [],
+        })
+        with patch.object(cash, "supabase", db), \
+             patch.object(cash, "co_use_cash", return_value=False):
+            su_kien = {x["id"]: x for x in cash.doc_su_kien()}
+
+        self.assertEqual(su_kien["nap-moi"]["nap_vao"], "Tài khoản ngân hàng")
+        self.assertIsNone(su_kien["nap-moi"]["note"])
+        self.assertEqual(su_kien["nap-cu"]["nap_vao"], "")
+        self.assertEqual(su_kien["nap-cu"]["note"], "Từ Tiền lương")
+        self.assertEqual(su_kien["rut-1"]["nap_vao"], "")
+        self.assertEqual(su_kien["rut-1"]["note"], "Chi tiêu - Tiền Mặt")
+        self.assertEqual(su_kien["rut-1"]["source_origin"], "")
+        self.assertEqual(su_kien["rut-1"]["withdraw_purpose"], "Chi tiêu - Tiền Mặt")
+        self.assertEqual(su_kien["dong-bo-chi-tieu"]["nap_vao"], "Tiền mặt")
+        self.assertEqual(su_kien["rut-co-nguon"]["nap_vao"], "")
+        self.assertEqual(su_kien["rut-co-nguon"]["source_origin"], "Từ Tài Khoản NH")
+        self.assertEqual(su_kien["rut-co-nguon"]["withdraw_purpose"], "Chi Tiêu - Tài Khoản NH")
+
+    def test_create_cash_record_saves_nap_vao_in_cash_purpose(self):
+        db = FakeTableDb({
+            "investment_transactions": [],
+            "cash_flow_transactions": [],
+            "expense_transactions": [],
+        })
+        with patch.object(cash, "supabase", db), \
+             patch.object(cash, "co_use_cash", return_value=False):
+            row = cash.ghi_giao_dich({
+                "id": "cf-nap", "tx_date": "2026-12-31",
+                "action": "Nạp tiền", "source": "Từ Tiền lương",
+                "source_origin": "Từ Tiền lương", "withdraw_purpose": "",
+                "nap_vao": "Thẻ tín dụng", "purpose": "Thẻ tín dụng",
+                "amount": 1000000, "note": "nạp thẻ",
+                "sync_to_expense": False, "flow_type": "inflow",
+            })
+
+        inserted = [x[2] for x in db.log if x[0] == "insert" and x[1] == "investment_transactions"]
+        self.assertEqual(len(inserted), 1)
+        self.assertEqual(inserted[0]["cash_source"], "Từ Tiền lương")
+        self.assertEqual(inserted[0]["cash_purpose"], "Thẻ tín dụng")
+        self.assertEqual(row["nap_vao"], "Thẻ tín dụng")
+
+    def test_create_withdraw_record_saves_source_origin_and_purpose(self):
+        db = FakeTableDb({
+            "investment_transactions": [],
+            "cash_flow_transactions": [],
+            "expense_transactions": [],
+        })
+        with patch.object(cash, "supabase", db), \
+             patch.object(cash, "co_use_cash", return_value=False):
+            row = cash.ghi_giao_dich({
+                "id": "cf-rut", "tx_date": "2026-12-31",
+                "action": "Rút tiền", "source": "Từ Tài Khoản NH",
+                "source_origin": "Từ Tài Khoản NH",
+                "withdraw_purpose": "Đầu Tư Cổ Phiếu",
+                "nap_vao": "", "purpose": "Đầu Tư Cổ Phiếu",
+                "amount": 1000000, "note": "rút",
+                "sync_to_expense": False, "flow_type": "withdraw",
+            })
+
+        inserted = [x[2] for x in db.log if x[0] == "insert" and x[1] == "investment_transactions"]
+        self.assertEqual(len(inserted), 1)
+        self.assertEqual(inserted[0]["cash_source"], "Từ Tài Khoản NH")
+        self.assertEqual(inserted[0]["cash_purpose"], "Đầu Tư Cổ Phiếu")
+        self.assertEqual(row["source_origin"], "Từ Tài Khoản NH")
+        self.assertEqual(row["withdraw_purpose"], "Đầu Tư Cổ Phiếu")
 
     def _db_xoa(self, nap_amount=500000, rut_nguon=0, rut_co_phieu=500000):
         rows = [
@@ -409,6 +515,16 @@ class RutTienCoPhieuTests(unittest.TestCase):
                     "total_amount": 4000000, "note": None,
                 },
                 {
+                    "id": "rut-tien-mat", "tx_date": "2026-12-22", "asset": "Chi tiêu - Tiền Mặt",
+                    "cash_source": "Chi tiêu - Tiền Mặt", "cash_purpose": "Chi tiêu - Tiền Mặt",
+                    "total_amount": 500000, "note": None,
+                },
+                {
+                    "id": "rut-tai-khoan", "tx_date": "2026-12-22", "asset": "Chi Tiêu - Tài Khoản NH",
+                    "cash_source": "Chi Tiêu - Tài Khoản NH", "cash_purpose": "Chi Tiêu - Tài Khoản NH",
+                    "total_amount": 700000, "note": None,
+                },
+                {
                     "id": "rut-dau-tu", "tx_date": "2026-12-21", "asset": "Đầu Tư Cổ Phiếu",
                     "cash_source": "Đầu Tư Cổ Phiếu", "cash_purpose": "Đầu Tư Cổ Phiếu",
                     "total_amount": 1500000, "note": None,
@@ -418,8 +534,38 @@ class RutTienCoPhieuTests(unittest.TestCase):
         with patch.object(chitieu, "supabase", db):
             rut = chitieu.doc_rut_dau_tu()
 
-        self.assertEqual([w["id"] for w in rut], ["rut-chi-tieu"])
-        self.assertEqual(chitieu.tong_ngan_sach_chi_tieu(rut), 4000000)
+        self.assertEqual(
+            sorted(w["id"] for w in rut),
+            ["rut-chi-tieu", "rut-tai-khoan", "rut-tien-mat"],
+        )
+        self.assertEqual(chitieu.tong_ngan_sach_chi_tieu(rut), 5200000)
+
+    def test_expense_sync_sets_payment_source_from_withdraw_purpose(self):
+        db = FakeTableDb({
+            "investment_transactions": [
+                {
+                    "id": "rut-tien-mat", "tx_date": "2026-12-22", "asset": "Chi tiêu - Tiền Mặt",
+                    "cash_source": "Chi tiêu - Tiền Mặt", "cash_purpose": "Chi tiêu - Tiền Mặt",
+                    "total_amount": 500000, "note": None,
+                },
+                {
+                    "id": "rut-tai-khoan", "tx_date": "2026-12-22", "asset": "Chi Tiêu - Tài Khoản NH",
+                    "cash_source": "Chi Tiêu - Tài Khoản NH", "cash_purpose": "Chi Tiêu - Tài Khoản NH",
+                    "total_amount": 700000, "note": None,
+                },
+            ],
+            "expense_transactions": [],
+            "cash_flow_transactions": [],
+            "cross_ledger_sync_dismissals": [],
+        })
+        with patch.object(chitieu, "supabase", db):
+            chitieu._dong_bo_rut_dau_tu()
+
+        inserts = [x[2] for x in db.log if x[0] == "insert" and x[1] == "expense_transactions"]
+        self.assertEqual(len(inserts), 1)
+        theo_ma = {d["linked_cash_flow_id"]: d for d in inserts[0]}
+        self.assertEqual(theo_ma["rut-tien-mat"]["payment_source"], "Ví tiền mặt")
+        self.assertEqual(theo_ma["rut-tai-khoan"]["payment_source"], "Tài khoản ngân hàng")
 
     def test_cash_delete_synced_inflow_blocks_when_cash_not_enough(self):
         db = self._db_xoa(rut_nguon=4200000)

@@ -7,6 +7,8 @@
   'use strict';
 
   var GOC = (window.EXPENSE_GOC || '/sodautu/chi-tieu').replace(/\/+$/, '');
+  var QUYEN = window.EXPENSE_QUYEN || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
   var API = {
     data: GOC + '/api/data',
     records: GOC + '/api/records'
@@ -55,6 +57,8 @@
     to: '',
     editingId: null,
     editingLinkedCash: null,
+    maThemMoi: null,
+    dangLuu: false,
     expandedId: null,
     xoaId: null
   };
@@ -65,6 +69,17 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   /* ------------------------------ Tiện ích ------------------------------ */
+  function taoMaYeuCau() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      try { return window.crypto.randomUUID(); } catch (e) { /* bỏ qua */ }
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      var v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
   function so(v) {
     if (v === null || v === undefined || v === '') return 0;
     if (typeof v === 'number') return isNaN(v) ? 0 : v;
@@ -172,15 +187,31 @@
     }, 0);
   }
 
-  // Tiền mặt hiện có = tổng Nạp tiền − chi tiêu tiền mặt − các khoản Rút tiền về Nguồn tiền.
-  function tienMatConLai(loaiTruId) {
+  // Tiền mặt hiện có trong tháng (YYYY/MM) = tổng Nạp tiền − chi tiêu tiền mặt − các khoản Rút tiền về Nguồn tiền.
+  function tienMatConLai(loaiTruId, thang) {
     var thu = 0, chi = 0;
     state.records.forEach(function (r) {
       if (loaiTruId && r.id === loaiTruId) return;
-      if (r.record_type === 'income') {
+      if (thang && thangCua(r) !== thang) return;
+      if (r.record_type === 'income' && r.payment_source === NGUON_VI_TIEN_MAT) {
         thu += so(r.amount);
       } else if (r.record_type === 'expense' &&
           (r.payment_source === NGUON_VI_TIEN_MAT || r.category === DANH_MUC_RUT_NGUON)) {
+        chi += so(r.amount);
+      }
+    });
+    return Math.max(0, thu - chi);
+  }
+
+  // TKNH hiện có trong tháng (YYYY/MM) = tổng Nạp tiền TKNH − chi tiêu từ TKNH.
+  function tknhConLai(loaiTruId, thang) {
+    var thu = 0, chi = 0;
+    state.records.forEach(function (r) {
+      if (loaiTruId && r.id === loaiTruId) return;
+      if (thang && thangCua(r) !== thang) return;
+      if (r.record_type === 'income' && r.payment_source === 'Tài khoản ngân hàng') {
+        thu += so(r.amount);
+      } else if (r.record_type === 'expense' && r.payment_source === 'Tài khoản ngân hàng') {
         chi += so(r.amount);
       }
     });
@@ -257,37 +288,34 @@
   }
 
   function renderKPI(dsThang) {
-    var spent = 0, topup = 0, transfer = 0;
+    var topup = 0, topupBank = 0;
     dsThang.forEach(function (r) {
+      if (r.record_type !== 'income') return;
       var a = so(r.amount);
-      if (r.record_type === 'expense') { spent += a; }
-      else if (r.record_type === 'income') topup += a;
-      else if (r.record_type === 'transfer_invest') transfer += a;
+      if (r.payment_source === NGUON_VI_TIEN_MAT) topup += a;
+      if (r.payment_source === 'Tài khoản ngân hàng') topupBank += a;
     });
 
     // 3 thẻ chi tiêu theo nguồn thanh toán + thẻ tổng của 3 nguồn đó.
     var nguonChi = [
-      { value: '#kpi-cash-spent', meta: '#kpi-cash-spent-meta', ten: 'Ví tiền mặt' },
-      { value: '#kpi-bank-spent', meta: '#kpi-bank-spent-meta', ten: 'Tài khoản ngân hàng' },
-      { value: '#kpi-card-spent', meta: '#kpi-card-spent-meta', ten: 'Thẻ tín dụng' }
+      { value: '#kpi-cash-spent', ten: 'Ví tiền mặt' },
+      { value: '#kpi-bank-spent', ten: 'Tài khoản ngân hàng' },
+      { value: '#kpi-card-spent', ten: 'Thẻ tín dụng' }
     ];
-    var tongBaNguon = 0, soBaNguon = 0, chiTienMat = 0;
+    var tongBaNguon = 0, chiTienMat = 0, chiTkNganHang = 0;
     nguonChi.forEach(function (n) {
-      var tienNguon = 0, soNguon = 0;
+      var tienNguon = 0;
       dsThang.forEach(function (r) {
         if (r.record_type === 'expense' && r.payment_source === n.ten) {
           tienNguon += so(r.amount);
-          soNguon++;
         }
       });
       if (n.ten === 'Ví tiền mặt') chiTienMat = tienNguon;
+      if (n.ten === 'Tài khoản ngân hàng') chiTkNganHang = tienNguon;
       $(n.value).textContent = tien(tienNguon);
-      $(n.meta).textContent = soNguon ? soNguon + ' khoản chi' : 'Chưa có khoản chi';
       tongBaNguon += tienNguon;
-      soBaNguon += soNguon;
     });
     $('#kpi-total-all').textContent = tien(tongBaNguon);
-    $('#kpi-total-all-meta').textContent = soBaNguon ? soBaNguon + ' khoản chi' : 'Chưa có khoản chi';
 
     // Các khoản Rút tiền về Nguồn tiền từ nguồn khác cũng trừ vào tiền mặt còn lại.
     dsThang.forEach(function (r) {
@@ -303,9 +331,14 @@
     remEl.textContent = tien(remaining);
     remEl.className = 'kpi__value ' + (remaining < 0 ? 'neg' : 'kpi__value--pos');
 
+    // TKNH còn lại = tiền TKNH đã nạp − chi tiêu TKNH.
+    var remainingBank = topupBank - chiTkNganHang;
+    var remBankEl = $('#kpi-bank-remaining');
+    remBankEl.textContent = tien(remainingBank);
+    remBankEl.className = 'kpi__value ' + (remainingBank < 0 ? 'neg' : 'kpi__value--pos');
+
     $('#kpi-total-topup').textContent = tien(topup);
-    var fund = topup - spent - transfer;
-    $('#kpi-topup-sub').textContent = 'Số thu chi theo tháng: ' + tien(fund);
+    $('#kpi-total-topup-bank').textContent = tien(topupBank);
   }
 
   function veBreakdown(hop, ds, loai) {
@@ -365,7 +398,8 @@
 
   function dauTien(r) {
     var a = so(r.amount);
-    if (r.record_type === 'income') return { lop: 'amount-cell--income', chu: '+' + soGon(a) + ' ₫' };
+    // Khoản Nạp tiền chỉ hiển thị ở cột Số tiền nạp, để trống cột Số tiền.
+    if (r.record_type === 'income') return { lop: '', chu: '' };
     if (r.record_type === 'transfer_invest') return { lop: 'amount-cell--transfer', chu: '−' + soGon(a) + ' ₫' };
     return { lop: 'amount-cell--expense', chu: soGon(a) + ' ₫' };
   }
@@ -390,8 +424,17 @@
       '</div></div>';
   }
 
+  function cotNap(r) {
+    var nap = r.record_type === 'income' ? so(r.amount) : 0;
+    if (!nap) return { mat: 0, tknh: 0 };
+    if (r.payment_source === NGUON_VI_TIEN_MAT) return { mat: nap, tknh: 0 };
+    if (r.payment_source === 'Tài khoản ngân hàng') return { mat: 0, tknh: nap };
+    return { mat: 0, tknh: 0 };
+  }
+
   function dongHTML(r) {
     var tienHien = dauTien(r);
+    var napHien = cotNap(r);
     var mo = state.expandedId === r.id;
     var html = '<tr data-id="' + esc(r.id) + '">';
 
@@ -405,20 +448,26 @@
       (r.linked_cash_flow_id ? '<span class="sync-tag">đồng bộ</span>' : '') + '</b>' +
       (r.note ? '<div class="ghi-chu">' + esc(r.note) + '</div>' : '') + '</td>';
 
+    html += '<td class="ta-r amount-cell amount-cell--income">' +
+      (napHien.mat ? soGon(napHien.mat) + ' ₫' : '') + '</td>';
+
+    html += '<td class="ta-r amount-cell amount-cell--income">' +
+      (napHien.tknh ? soGon(napHien.tknh) + ' ₫' : '') + '</td>';
+
     html += '<td class="ta-r amount-cell ' + tienHien.lop + '">' + tienHien.chu + '</td>';
 
     html += '<td><div class="actions">' +
       '<button class="icon-btn icon-btn--sm ledger-expand-btn" type="button" data-mo-chi-tiet="' + esc(r.id) + '" ' +
       'title="' + (mo ? 'Thu gọn chi tiết' : 'Hiển thị chi tiết') + '">' +
       '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + (mo ? 'i-chevron-up' : 'i-chevron-down') + '"></use></svg></button>' +
-      '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
-      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-      '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
-      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+      (coQuyen('can_edit') ? '<button class="icon-btn icon-btn--sm" type="button" data-sua="' + esc(r.id) + '" title="Sửa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"></use></svg></button>' : '') +
+      (coQuyen('can_delete') ? '<button class="icon-btn icon-btn--sm icon-btn--danger" type="button" data-xoa="' + esc(r.id) + '" title="Xóa giao dịch">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' : '') +
       '</div></td>';
 
     html += '</tr>';
-    if (mo) html += '<tr class="edit-row expense-detail-row"><td colspan="7">' + chiTietHTML(r) + '</td></tr>';
+    if (mo) html += '<tr class="edit-row expense-detail-row"><td colspan="9">' + chiTietHTML(r) + '</td></tr>';
     return html;
   }
 
@@ -428,12 +477,21 @@
 
     tbody.innerHTML = ds.length
       ? ds.map(dongHTML).join('')
-      : '<tr><td colspan="7" class="empty"><b>Chưa có giao dịch nào</b>Bấm “Thêm khoản chi” hoặc đổi bộ lọc.</td></tr>';
+      : '<tr><td colspan="9" class="empty"><b>Chưa có giao dịch nào</b>Bấm “Thêm khoản chi” hoặc đổi bộ lọc.</td></tr>';
 
-    var tong = ds.reduce(function (s, r) {
-      return r.record_type === 'expense' ? s + so(r.amount) : s;
-    }, 0);
+    var tong = 0, tongNapMat = 0, tongNapTknh = 0;
+    ds.forEach(function (r) {
+      if (r.record_type === 'expense') {
+        tong += so(r.amount);
+      } else if (r.record_type === 'income') {
+        var nap = cotNap(r);
+        tongNapMat += nap.mat;
+        tongNapTknh += nap.tknh;
+      }
+    });
 
+    $('#tfoot-total-topup-cash').textContent = tien(tongNapMat);
+    $('#tfoot-total-topup-bank').textContent = tien(tongNapTknh);
     $('#tfoot-total-amount').textContent = tien(tong);
     $('#expense-count').textContent = ds.length + ' / ' + state.records.length + ' giao dịch';
 
@@ -588,6 +646,10 @@
   function moDrawer(mode, r) {
     state.editingId = r ? r.id : null;
     state.editingLinkedCash = r ? (r.linked_cash_flow_id || null) : null;
+    state.maThemMoi = r ? null : taoMaYeuCau();
+    state.dangLuu = false;
+    var nutLuu = $('#ef-save');
+    if (nutLuu) nutLuu.disabled = false;
     var nhomMacDinh = state.meta.nhom_mac_dinh || {};
     var danhMuc = state.meta.danh_muc || [];
     var nguonTien = state.meta.nguon_tien || [];
@@ -645,16 +707,25 @@
     setTimeout(function () { $('#ef-title').focus(); }, 120);
   }
 
-  function dongDrawer() {
+  function dongDrawer(boQuaKhoa) {
+    if (state.dangLuu && boQuaKhoa !== true) return;
     var drawer = $('#expense-drawer');
     drawer.classList.remove('is-open');
     setTimeout(function () { drawer.hidden = true; }, 200);
     state.editingId = null;
     state.editingLinkedCash = null;
+    state.maThemMoi = null;
+  }
+
+  function moLaiNutLuu() {
+    state.dangLuu = false;
+    var nut = $('#ef-save');
+    if (nut) nut.disabled = false;
   }
 
   function luuForm(e) {
     e.preventDefault();
+    if (state.dangLuu) return; // chặn bấm/Enter lần nữa khi đang lưu gây ghi trùng
     var du = {
       id: $('#ef-id').value || undefined,
       tx_date: ngayISO($('#ef-date').value),
@@ -670,30 +741,58 @@
     if (!du.tx_date) du.tx_date = homNayISO();
     if (!du.title) return hienLoi('Chưa nhập nội dung khoản thu / chi.');
     if (du.amount < 1000) return hienLoi('Số tiền tối thiểu là 1.000 ₫.');
+    // Số dư nguồn tiền kiểm tra theo tháng giao dịch, khớp thẻ KPI của tháng đang xem.
+    var thangGiaoDich = String(du.tx_date || '').slice(0, 7).replace('-', '/');
+    var nhanThang = ' trong tháng ' + thangGiaoDich;
     if (du.category === DANH_MUC_RUT_NGUON) {
-      var conLai = tienMatConLai(state.editingId);
+      var conLai = tienMatConLai(state.editingId, thangGiaoDich);
       if (du.amount > conLai) {
-        return hienLoi('Số tiền rút vượt quá số tiền mặt hiện có. Số tiền còn lại là ' + tien(conLai) + '.');
+        return hienLoi('Số tiền rút vượt quá số tiền mặt hiện có' + nhanThang + '. Số tiền còn lại là ' + tien(conLai) + '.');
+      }
+    }
+    // Không cho chi vượt số dư nguồn tiền trong tháng: tiền mặt và tài khoản ngân hàng.
+    if (du.payment_source === NGUON_VI_TIEN_MAT && du.category !== DANH_MUC_RUT_NGUON) {
+      var conLaiMat = tienMatConLai(state.editingId, thangGiaoDich);
+      if (du.amount > conLaiMat) {
+        return hienLoi('Số tiền chi vượt quá tiền mặt hiện có' + nhanThang + '. Số tiền còn lại là ' + tien(conLaiMat) + '.');
+      }
+    }
+    if (du.payment_source === 'Tài khoản ngân hàng') {
+      var conLaiTknh = tknhConLai(state.editingId, thangGiaoDich);
+      if (du.amount > conLaiTknh) {
+        var loaiTien = du.category === DANH_MUC_RUT_NGUON ? 'rút' : 'chi';
+        return hienLoi('Số tiền ' + loaiTien + ' vượt quá số dư tài khoản ngân hàng' + nhanThang + '. Số tiền còn lại là ' + tien(conLaiTknh) + '.');
       }
     }
 
     var laSua = !!state.editingId;
+    if (!laSua) {
+      if (!state.maThemMoi) state.maThemMoi = taoMaYeuCau();
+      du.id = state.maThemMoi;
+    }
     var url = laSua ? API.records + '/' + encodeURIComponent(state.editingId) : API.records;
 
+    state.dangLuu = true;
     $('#ef-save').disabled = true;
     $('#ef-hint').textContent = 'Đang lưu…';
     $('#ef-hint').className = 'form-hint';
 
     goiAPI(url, { method: laSua ? 'PATCH' : 'POST', body: JSON.stringify(du) }).then(function (kq) {
-      if (!kq.ok) return hienLoi(kq.error || 'Không lưu được.');
+      if (!kq.ok) {
+        moLaiNutLuu();
+        hienLoi(kq.error || 'Không lưu được.');
+        return;
+      }
+      // Giữ khóa cho tới khi drawer đóng hẳn / form mới được mở, tránh Enter hoặc bấm lần nữa sinh dòng trùng.
       toast(laSua ? 'Đã cập nhật giao dịch.' : 'Đã thêm giao dịch <b>' + esc(du.title) + '</b>.', 'ok');
-      dongDrawer();
+      dongDrawer(true);
       baoNguonTienNapLai();
       nap();
       baoThayDoiDuLieu();
     }).catch(function (err) {
+      moLaiNutLuu();
       hienLoi(err.message);
-    }).then(function () { $('#ef-save').disabled = false; });
+    });
   }
 
   function hienLoi(chu) {
@@ -752,7 +851,11 @@
   function ganSuKien() {
     $('#hom-nay').textContent = ngayHien(homNayISO());
 
-    $('#btn-open-expense').addEventListener('click', function () { moDrawer('expense'); });
+    var nutThemChi = $('#btn-open-expense');
+    if (nutThemChi) {
+      nutThemChi.hidden = !coQuyen('can_create');
+      nutThemChi.addEventListener('click', function () { if (coQuyen('can_create')) moDrawer('expense'); });
+    }
 
     $$('[data-drawer-close]').forEach(function (el) {
       el.addEventListener('click', dongDrawer);

@@ -9,6 +9,8 @@
   'use strict';
 
   var GOC = (window.BC_BANG_GIA_GOC || '/sodautu/bang-gia').replace(/\/+$/, '');
+  var QUYEN = window.BC_QUYEN || {};
+  function coQuyen(cot) { return !!QUYEN[cot]; }
   var API = {
     data: GOC + '/api/data',
     tinhGia: GOC + '/api/tinh-gia'
@@ -156,13 +158,12 @@
       var oMua = oGiaMua(ma, d);
 
       if (dangTai) {
-        html += oMua;
         for (var i = 0; i < 7; i++) {
           html += '<td class="ta-r bc-num muted">…</td>';
         }
+        html += oMua;
         html += '<td class="ta-r bc-num bc-current muted">…</td>';
       } else {
-        html += oMua;
         var highs = (d && d.ok && d.highs) || {};
         var highDates = (d && d.ok && d.high_dates) || {};
         ['6', '5', '4', '3', '2', '1'].forEach(function (k) {
@@ -176,15 +177,18 @@
         var titleNguon = d && d.ok && d.current_source
           ? 'Nguồn: ' + d.current_source + (ngayHienTai ? ' · ngày ' + ngayHienTai : '')
           : '';
+        html += oMua;
         html += d && d.ok
           ? oSo(d.current, true, ngayHienTai, titleNguon)
           : '<td class="ta-r bc-num bc-current">—</td>';
       }
 
       html += '<td class="bc-col-action">' +
-        '<button class="icon-btn icon-btn--danger icon-btn--sm" type="button" data-xoa-ma="' + esc(ma) + '" ' +
-        'title="Xóa mã ' + esc(ma) + '" aria-label="Xóa mã ' + esc(ma) + '">' +
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+        (coQuyen('can_edit')
+          ? '<button class="icon-btn icon-btn--danger icon-btn--sm" type="button" data-xoa-ma="' + esc(ma) + '" ' +
+            'title="Xóa mã ' + esc(ma) + '" aria-label="Xóa mã ' + esc(ma) + '">' +
+            '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg></button>'
+          : '') +
         '</td></tr>';
       return html;
     }).join('');

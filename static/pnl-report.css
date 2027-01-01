@@ -67,6 +67,7 @@
 
 /* --- Biểu đồ thanh ngang --- */
 .chart {
+  --chart-ticker-w: 100px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -77,7 +78,7 @@
 
 .chart__row {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 122px;
+  grid-template-columns: var(--chart-ticker-w) minmax(0, 1fr) 122px;
   align-items: center;
   gap: 10px;
 }
@@ -87,33 +88,62 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.3px;
+  line-height: 1.2;
   color: var(--on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
+/* Trục ngang chia đôi: gốc 0 ở giữa, lời bên phải, lỗ bên trái. */
 .chart__track {
   position: relative;
-  height: 14px;
-  border-radius: 9999px;
+  height: 16px;
+  border-radius: 4px;
   background: var(--surface-low);
-  overflow: hidden;
+}
+
+.chart__track::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 1px;
+  background: var(--outline-variant);
+  z-index: 2;
 }
 
 .chart__bar {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: 9999px;
+  top: 2px;
+  bottom: 2px;
   min-width: 2px;
   transition: width var(--t-enter);
 }
 
-.chart__bar--pos { background: linear-gradient(90deg, #137333, #3aa862); }
-.chart__bar--neg { background: linear-gradient(90deg, #9c1414, #d95c5c); }
-.chart__bar--zero { background: var(--outline-variant); }
+.chart__bar--pos {
+  left: 50%;
+  border-radius: 0 9999px 9999px 0;
+  background: linear-gradient(90deg, #137333, #3aa862);
+}
+
+.chart__bar--neg {
+  right: 50%;
+  border-radius: 9999px 0 0 9999px;
+  background: linear-gradient(270deg, #9c1414, #d95c5c);
+}
+
+.chart__zero-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--outline);
+  z-index: 3;
+}
 
 .chart__val {
   text-align: right;
@@ -214,6 +244,208 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--on-surface);
+}
+
+/* --- Cụm phân tích lưới 2 cột đều: 1 → 2 / 3 → 4 --- */
+.analysis-grid--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+/* --- Cơ cấu tài sản --- */
+.asset-mix {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  min-height: 200px;
+}
+
+.asset-mix__donut {
+  position: relative;
+  width: 190px;
+  height: 190px;
+}
+
+.asset-mix__donut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.asset-mix__center {
+  position: absolute;
+  inset: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.asset-mix__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--on-surface-variant);
+}
+
+.asset-mix__total {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.asset-mix__parts {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.asset-mix__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.asset-mix__list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 56px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.asset-mix__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.asset-mix__name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-mix__val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+.asset-mix__pct {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+
+/* --- Dòng tiền giao dịch theo tháng --- */
+.flow__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.flow__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flow__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.flow__swatch--in { background: #16a34a; }
+.flow__swatch--out { background: #d95c5c; }
+
+.flow__chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 170px;
+  padding-top: 6px;
+  overflow-x: auto;
+}
+
+.flow__col {
+  flex: 1 0 44px;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.flow__plot {
+  width: 100%;
+  height: 130px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.flow__bar {
+  width: 12px;
+  border-radius: 3px 3px 0 0;
+  transition: height var(--t-enter);
+}
+
+.flow__bar--in { background: linear-gradient(180deg, #3aa862, #137333); }
+.flow__bar--out { background: linear-gradient(180deg, #e28080, #b32626); }
+
+.flow__month {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+.flow__net {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.flow__net.pos { color: var(--success); }
+.flow__net.neg { color: var(--error); }
+.flow__net.muted { color: var(--on-surface-variant); }
+
+.flow__note {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--on-surface-variant);
 }
 
 /* --- Bảng báo cáo --- */
@@ -378,12 +610,15 @@ table.ledger.pnl-table tfoot td {
    Responsive
    ========================================================================== */
 @media (max-width: 1180px) {
-  .analysis-grid { grid-template-columns: 1fr; }
+  .analysis-grid,
+  .analysis-grid--pair { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 720px) {
-  .chart { max-height: none; }
-  .chart__row { grid-template-columns: 52px minmax(0, 1fr) 104px; gap: 8px; }
+  .asset-mix { grid-template-columns: 1fr; justify-items: center; gap: 16px; }
+  .asset-mix__list { width: 100%; max-height: none; }
+  .chart { --chart-ticker-w: 92px; max-height: none; }
+  .chart__row { grid-template-columns: var(--chart-ticker-w) minmax(0, 1fr) 104px; gap: 8px; }
   .chart__val { font-size: 11px; }
   .highlight-stats { grid-template-columns: 1fr; }
   .page-head__actions { width: 100%; }

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}?v=202612251145">
+<link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
+<link rel="stylesheet" href="{{ url_for('static', filename='pnl-report.css') }}?v=202612281420">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -51,9 +51,6 @@
   <symbol id="i-in" viewBox="0 0 24 24">
     <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
   </symbol>
-  <symbol id="i-back" viewBox="0 0 24 24">
-    <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
-  </symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24">
     <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>
     <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>
@@ -65,7 +62,7 @@
   <!-- ============ THANH ĐIỀU HƯỚNG TRÁI ============ -->
   <aside class="rail" id="category-rail" aria-label="Điều hướng báo cáo">
     <div class="rail__head">
-      <span class="rail__mark" aria-hidden="true">SĐ</span>
+      <span class="rail__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
       <div>
         <div class="rail__name">Sổ Đầu Tư</div>
         <div class="rail__sub">Báo cáo lời lỗ CP</div>
@@ -73,12 +70,27 @@
       <button class="rail__close" id="rail-close" type="button" aria-label="Đóng thanh điều hướng">×</button>
     </div>
 
+    <div class="rail__user" aria-label="Tài khoản đang đăng nhập">
+      <span class="rail__user-name" title="{{ nguoi_dung_ten }}">
+        <span class="rail__user-mark" aria-hidden="true">{{ (nguoi_dung_ten or '?')[:1]|upper }}</span>
+        <span class="rail__user-text">{{ nguoi_dung_ten }}</span>
+      </span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="rail__logout" type="submit" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
+      </form>
+    </div>
+
+    {% set q_chi = quyen.get('expense-manager', {}) %}
     <nav class="rail__group">
       <div class="rail__label">Màn hình</div>
+      {% if co_so_dau_tu %}
       <a class="rail__link" href="{{ url_for('sodautu.trang_chu') }}">Sổ giao dịch <span aria-hidden="true">→</span></a>
+      {% endif %}
       <a class="rail__link is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page">Báo cáo lời lỗ CP</a>
-      <a class="rail__link" href="{{ url_for('cash.trang_chu') }}">Quản lý dòng tiền <span aria-hidden="true">→</span></a>
+      {% if q_chi.get('can_see_menu') and q_chi.get('can_view') %}
       <a class="rail__link" href="{{ url_for('chitieu.trang_chu') }}">Chi tiêu <span aria-hidden="true">↗</span></a>
+      {% endif %}
     </nav>
 
     <nav class="rail__group" aria-label="Báo cáo">
@@ -88,12 +100,33 @@
           <span class="rail__chev" aria-hidden="true"></span>
         </button>
         <div class="rail__children is-open" id="rail-bao-cao" data-rail-children>
-          <a class="rail__item is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page" data-report-view="stock"><span>Cổ phiếu</span></a>
-          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}"><span>Bảng giá</span></a>
-          <a class="rail__item" href="{{ url_for('cash.trang_chu') }}" data-report-view="cash"><span>Dòng tiền</span></a>
+          {% if co_bao_cao_stock %}
+          <a class="rail__item is-active" href="{{ url_for('sodautu.bao_cao_loi_lo') }}" aria-current="page" data-report-view="stock"><span>Cổ Phiếu</span></a>
+          {% endif %}
+          {% if co_bao_cao_price %}
+          <a class="rail__item" href="{{ url_for('bc_banggia.trang_chu') }}" data-report-view="price"><span>Bảng Giá</span></a>
+          {% endif %}
+          {% if co_bao_cao_asset %}
+          <a class="rail__item" href="{{ url_for('thongketaisan.trang_chu') }}" data-report-view="asset"><span>Thống Kê Tài Sản</span></a>
+          {% endif %}
         </div>
       </div>
     </nav>
+
+    {% set q_phan_quyen = quyen.get('user-permissions', {}) %}
+    {% if q_phan_quyen.get('can_see_menu') and q_phan_quyen.get('can_view') %}
+    <nav class="rail__group" aria-label="Dữ liệu hệ thống">
+      <div class="rail__nav" data-rail-nav>
+        <button class="rail__parent" type="button" data-rail-parent aria-expanded="true" aria-controls="rail-con-du-lieu-he-thong">
+          <span class="rail__label">DỮ LIỆU HỆ THỐNG</span>
+          <span class="rail__chev" aria-hidden="true"></span>
+        </button>
+        <div class="rail__children is-open" id="rail-con-du-lieu-he-thong" data-rail-children>
+          <a class="rail__item" href="{{ url_for('phanquyen.trang_chu') }}" data-report-view="phanquyen"><span>Phân Quyền Hệ Thống</span></a>
+        </div>
+      </div>
+    </nav>
+    {% endif %}
 
     <div class="winrate">
       <div class="rail__label">Tỷ lệ mã có lãi</div>
@@ -114,7 +147,7 @@
         <span></span><span></span><span></span>
       </button>
       <div class="topbar__brand">
-        <span class="topbar__mark" aria-hidden="true">SĐ</span>
+        <span class="topbar__mark" aria-hidden="true">{% include '_logo_mark.html' %}</span>
         <span>Báo cáo lời lỗ CP</span>
       </div>
       <div class="topbar__spacer"></div>
@@ -136,9 +169,6 @@
               <option value="toi">Tối</option>
             </select>
           </label>
-          <a class="btn btn--ghost" href="{{ url_for('sodautu.trang_chu') }}">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"></use></svg>Về sổ giao dịch
-          </a>
         </div>
       </div>
 
@@ -200,8 +230,20 @@
         </article>
       </section>
 
-      <!-- Hàng phân tích trực quan -->
-      <section class="analysis-grid">
+      <!-- Cụm phân tích trực quan: lưới 2x2 theo thứ tự 1 → 2 / 3 → 4 -->
+      <section class="analysis-grid analysis-grid--pair">
+        <!-- (1) Cơ cấu tài sản -->
+        <article class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">Cơ cấu tài sản</h2>
+            <span class="panel__hint" id="asset-mix-hint">Theo giá trị thị trường hiện tại</span>
+          </div>
+          <div class="panel__body">
+            <div class="asset-mix" id="asset-mix"></div>
+          </div>
+        </article>
+
+        <!-- (2) Lời / Lỗ theo từng mã -->
         <article class="panel">
           <div class="panel__head">
             <h2 class="panel__title">Lời / Lỗ theo từng mã</h2>
@@ -212,6 +254,7 @@
           </div>
         </article>
 
+        <!-- (3) Chỉ số hiệu suất -->
         <article class="panel">
           <div class="panel__head">
             <h2 class="panel__title">Chỉ số hiệu suất</h2>
@@ -236,7 +279,26 @@
                 <dt>Tỷ lệ mã thắng</dt>
                 <dd id="highlight-win-pct">0%</dd>
               </div>
+              <div>
+                <dt>Tổng phí giao dịch</dt>
+                <dd id="highlight-total-fee">0 ₫</dd>
+              </div>
+              <div>
+                <dt>Vị thế</dt>
+                <dd id="highlight-position">0 đang giữ · 0 đã chốt</dd>
+              </div>
             </dl>
+          </div>
+        </article>
+
+        <!-- (4) Dòng tiền giao dịch theo tháng -->
+        <article class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">Dòng tiền giao dịch theo tháng</h2>
+            <span class="panel__hint" id="monthly-flow-hint">Tiền mua / bán theo tháng</span>
+          </div>
+          <div class="panel__body">
+            <div class="monthly-flow" id="monthly-flow"></div>
           </div>
         </article>
       </section>
@@ -332,11 +394,13 @@
 
 <script>
   window.PNL_GOC = "{{ url_for('sodautu.trang_chu') }}";
+  window.PNL_QUYEN = {{ (quyen.get('report-stock-pnl') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
+<script src="{{ url_for('static', filename='date-picker.js') }}?v=202701011105"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612251230"></script>
-<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612241359"></script>
+<script src="{{ url_for('static', filename='pnl-report.js') }}?v=202612281330"></script>
+<script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>
 </html>

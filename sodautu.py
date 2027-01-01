@@ -23,6 +23,7 @@ from flask import Blueprint, Flask, jsonify, render_template, request
 
 import kdt_cophieu
 import kdt_tietkiem
+import phanquyen
 from db_connection import supabase
 
 bp = Blueprint("sodautu", __name__)
@@ -147,9 +148,9 @@ def loai_bo_giao_dich_dau_tu_dong_bo_hien_co() -> int:
 
 
 def doc_giao_dich() -> list[dict]:
+    q = phanquyen.loc_chu(supabase.table(BANG).select("*"), BANG)
     res = (
-        supabase.table(BANG)
-        .select("*")
+        q
         .order("tx_date", desc=True)
         .order("created_at", desc=True)
         .execute()
@@ -161,12 +162,10 @@ def doc_giao_dich() -> list[dict]:
 
 def doc_so_du_nguon_tien(loai_tru_ma: str | None = None) -> float:
     """Số tiền còn lại của Nguồn tiền = tổng Nạp tiền − tổng Rút tiền kênh Tiền mặt."""
-    res = (
-        supabase.table(BANG)
-        .select("id,category,action,total_amount")
-        .eq("category", "Tiền mặt")
-        .execute()
+    q = phanquyen.loc_chu(
+        supabase.table(BANG).select("id,category,action,total_amount"), BANG
     )
+    res = q.eq("category", "Tiền mặt").execute()
     nap = 0.0
     rut = 0.0
     for row in res.data or []:
@@ -196,7 +195,7 @@ def doc_so_du_tien_mat_theo_kenh(loai_tru_ma: str | None = None) -> dict[str, fl
         cot = "id,category,action,total_amount,cash_source,cash_purpose"
         if co_cash:
             cot += ",use_cash"
-        res = supabase.table(BANG).select(cot).execute()
+        res = phanquyen.loc_chu(supabase.table(BANG).select(cot), BANG).execute()
         for row in res.data or []:
             if loai_tru_ma and str(row.get("id") or "") == str(loai_tru_ma):
                 continue
@@ -498,19 +497,52 @@ def _la_rut_tien_co_phieu(row: dict | None) -> bool:
 # --------------------------------------------------------------------------
 # Routes
 # --------------------------------------------------------------------------
+_QUYEN_VAO_SO = [
+    (code, "view") for code in phanquyen.MENU_KENH_DAU_TU
+] + [("report-stock-pnl", "view")]
+
+
+def _quyen_kenh_bat_ky(action: str) -> list[tuple[str, str]]:
+    caps = [(code, action) for code in phanquyen.MENU_KENH_DAU_TU]
+    return caps
+
+
+def _tu_choi_kenh(danh_muc: str | None = None):
+    return (
+        jsonify(
+            {
+                "ok": False,
+                "error": "Bạn không có quyền thao tác với kênh"
+                + (f" {danh_muc}" if danh_muc else "")
+                + ".",
+            }
+        ),
+        403,
+    )
+
+
 @bp.route("/")
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("view"))
 def trang_chu():
     return render_template("sodautu.html")
 
 
 @bp.route("/api/data")
+@phanquyen.yeu_cau_mot_trong(_QUYEN_VAO_SO)
 def api_data():
     try:
         loai_bo_giao_dich_dau_tu_dong_bo_hien_co()
+        cho_phep = set(phanquyen.danh_muc_duoc_xem())
+        # Báo cáo lời lỗ Cổ phiếu dùng chung API này để đọc giao dịch cổ phiếu.
+        if phanquyen.co_quyen("report-stock-pnl", "view"):
+            cho_phep.add("Cổ phiếu")
+        records = [
+            r for r in doc_giao_dich() if (r.get("category") or "") in cho_phep
+        ]
         return jsonify(
             {
                 "ok": True,
-                "records": doc_giao_dich(),
+                "records": records,
                 "prices": doc_bang_gia(),
                 "meta": {
                     "kenh": KENH,
@@ -534,10 +566,14 @@ def api_data():
 
 
 @bp.route("/api/records", methods=["POST"])
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("create"))
 def api_them():
     ma_nguon = None
     try:
         row = chuan_bi_ghi(request.get_json(silent=True) or {})
+        if not phanquyen.co_quyen_kenh(row.get("category") or "", "create"):
+            return _tu_choi_kenh(row.get("category"))
+        row = phanquyen.gan_chu(row, BANG)
         ma_nguon = kdt_cophieu.chuan_bi_them_moi(row, supabase, co_use_cash())
         try:
             res = supabase.table(BANG).insert(row).execute()
@@ -552,12 +588,21 @@ def api_them():
 
 
 @bp.route("/api/records/<ma>", methods=["PATCH", "PUT"])
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("edit"))
 def api_sua(ma: str):
     try:
-        cu = supabase.table(BANG).select("*").eq("id", ma).execute().data or []
-        if not cu:
+        cu = (
+            phanquyen.loc_chu(supabase.table(BANG).select("*"), BANG)
+            .eq("id", ma)
+            .execute()
+            .data
+            or []
+        )
+        if not cu or not phanquyen.la_chu(cu[0], BANG):
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
         cu_row = cu[0]
+        if not phanquyen.co_quyen_kenh(cu_row.get("category") or "", "edit"):
+            return _tu_choi_kenh(cu_row.get("category"))
         if cu_row.get("linked_expense_id"):
             return jsonify({
                 "ok": False,
@@ -571,12 +616,18 @@ def api_sua(ma: str):
         payload = request.get_json(silent=True) or {}
         payload["id"] = ma
         row = chuan_bi_ghi(payload, ma_loai_tru=ma)
+        if not phanquyen.co_quyen_kenh(row.get("category") or "", "edit"):
+            return _tu_choi_kenh(row.get("category"))
         row.pop("id", None)
 
         ctx = kdt_cophieu.chuan_bi_dong_bo_sua(cu_row, row, supabase, co_use_cash())
 
         try:
-            res = supabase.table(BANG).update(row).eq("id", ma).execute()
+            res = (
+                phanquyen.loc_chu(supabase.table(BANG).update(row), BANG)
+                .eq("id", ma)
+                .execute()
+            )
         except Exception:
             kdt_cophieu.hoan_tac_dong_bo_sua(ctx, supabase)
             raise
@@ -593,11 +644,20 @@ def api_sua(ma: str):
 
 
 @bp.route("/api/records/<ma>", methods=["DELETE"])
+@phanquyen.yeu_cau_mot_trong(_quyen_kenh_bat_ky("delete"))
 def api_xoa(ma: str):
     try:
-        cu = supabase.table(BANG).select(
-            "id,category,action,linked_cash_flow_id,linked_expense_id"
-        ).eq("id", ma).execute().data or []
+        cu = (
+            phanquyen.loc_chu(supabase.table(BANG).select("*"), BANG)
+            .eq("id", ma)
+            .execute()
+            .data
+            or []
+        )
+        if not cu or not phanquyen.la_chu(cu[0], BANG):
+            return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
+        if not phanquyen.co_quyen_kenh(cu[0].get("category") or "", "delete"):
+            return _tu_choi_kenh(cu[0].get("category"))
         if cu and cu[0].get("linked_expense_id"):
             return jsonify({
                 "ok": False,
@@ -608,7 +668,11 @@ def api_xoa(ma: str):
                 "ok": False,
                 "error": "Giao dịch này sinh từ Rút tiền Cổ phiếu, chỉ xóa được tại menu Cổ phiếu.",
             }), 400
-        res = supabase.table(BANG).delete().eq("id", ma).execute()
+        res = (
+            phanquyen.loc_chu(supabase.table(BANG).delete(), BANG)
+            .eq("id", ma)
+            .execute()
+        )
         if not res.data:
             return jsonify({"ok": False, "error": "Không tìm thấy giao dịch."}), 404
         if cu:

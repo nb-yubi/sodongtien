@@ -107,13 +107,18 @@ values
     ('fund_source', 'Từ Tiền lương', null, null, 1),
     ('fund_source', 'Từ Cổ Phiếu', null, null, 2),
     ('fund_source', 'Từ Tiết Kiệm', null, null, 3),
-    ('fund_source', 'Từ Nguồn khác', null, null, 4),
-    ('fund_source', 'Từ Quản Lý Chi Tiêu', null, null, 5),
+    ('fund_source', 'Từ Tự Động Sinh Lời', null, null, 4),
+    ('fund_source', 'Từ Nguồn khác', null, null, 5),
+    ('fund_source', 'Từ Quản Lý Chi Tiêu', null, null, 6),
+    ('fund_source', 'Hoàn tiền thẻ tín dụng', null, null, 7),
+    ('fund_source', 'Đổi điểm hoàn tiền', null, null, 8),
+    ('fund_source', 'Từ Tài Khoản NH', null, null, 9),
     ('withdraw_purpose', 'Đầu Tư Cổ Phiếu', null, null, 1),
     ('withdraw_purpose', 'Gửi Tiết Kiệm', null, null, 2),
     ('withdraw_purpose', 'Chứng Chỉ Quỹ', null, null, 3),
     ('withdraw_purpose', 'Tự Động Sinh Lời', null, null, 4),
-    ('withdraw_purpose', 'Chi tiêu', null, null, 5)
+    ('withdraw_purpose', 'Chi tiêu - Tiền Mặt', null, null, 5),
+    ('withdraw_purpose', 'Chi Tiêu - Tài Khoản NH', null, null, 6)
 on conflict (option_type, option_value) do nothing;
 
 -- Giữ đúng danh mục mới của menu Nguồn tiền.
@@ -123,8 +128,12 @@ where option_type = 'fund_source'
       'Từ Tiền lương',
       'Từ Cổ Phiếu',
       'Từ Tiết Kiệm',
+      'Từ Tự Động Sinh Lời',
       'Từ Nguồn khác',
-      'Từ Quản Lý Chi Tiêu'
+      'Từ Quản Lý Chi Tiêu',
+      'Hoàn tiền thẻ tín dụng',
+      'Đổi điểm hoàn tiền',
+      'Từ Tài Khoản NH'
   );
 delete from public.expense_reference_data
 where option_type = 'withdraw_purpose'
@@ -133,8 +142,27 @@ where option_type = 'withdraw_purpose'
       'Gửi Tiết Kiệm',
       'Chứng Chỉ Quỹ',
       'Tự Động Sinh Lời',
-      'Chi tiêu'
+      'Chi tiêu - Tiền Mặt',
+      'Chi Tiêu - Tài Khoản NH'
   );
+
+-- Tách mục đích rút "Chi tiêu" cũ thành 2 lựa chọn:
+-- "Chi tiêu - Tiền Mặt" (đồng bộ nguồn Ví tiền mặt) và
+-- "Chi Tiêu - Tài Khoản NH" (đồng bộ nguồn Tài khoản ngân hàng).
+-- Dữ liệu cũ "Chi tiêu" tương ứng tiền mặt nên chuyển sang "Chi tiêu - Tiền Mặt".
+update public.investment_transactions
+   set cash_purpose = 'Chi tiêu - Tiền Mặt',
+       cash_source = case
+           when (cash_source or '') = 'Chi tiêu' then 'Chi tiêu - Tiền Mặt'
+           else cash_source
+       end
+ where category = 'Tiền mặt'
+   and action = 'Rút tiền'
+   and cash_purpose = 'Chi tiêu';
+update public.cash_flow_transactions
+   set source_account = 'Chi tiêu - Tiền Mặt'
+ where flow_type = 'withdraw'
+   and source_account = 'Chi tiêu';
 
 -- Bỏ các CHECK liệt kê cứng danh mục/phân nhóm để giá trị mới trong bảng
 -- danh mục có thể được lưu vào expense_transactions.
@@ -155,5 +183,37 @@ update public.expense_reference_data
 update public.expense_transactions
    set tx_group = 'Nạp tiền', updated_at = now()
  where tx_group = 'Thu nhập';
+
+-- Thêm nguồn gốc tiền "Từ Tự Động Sinh Lời" (kênh đầu tư Tự Động Sinh Lời),
+-- đặt sau "Từ Tiết Kiệm" và trước "Từ Nguồn khác".
+insert into public.expense_reference_data
+    (option_type, option_value, default_group, record_type, sort_order)
+values
+    ('fund_source', 'Từ Tự Động Sinh Lời', null, null, 4)
+on conflict (option_type, option_value) do nothing;
+
+update public.expense_reference_data
+   set sort_order = 5, updated_at = now()
+ where option_type = 'fund_source'
+   and option_value = 'Từ Nguồn khác';
+update public.expense_reference_data
+   set sort_order = 6, updated_at = now()
+ where option_type = 'fund_source'
+   and option_value = 'Từ Quản Lý Chi Tiêu';
+
+-- Thêm 2 nguồn gốc tiền hoàn tiền thẻ tín dụng.
+insert into public.expense_reference_data
+    (option_type, option_value, default_group, record_type, sort_order)
+values
+    ('fund_source', 'Hoàn tiền thẻ tín dụng', null, null, 7),
+    ('fund_source', 'Đổi điểm hoàn tiền', null, null, 8)
+on conflict (option_type, option_value) do nothing;
+
+-- Thêm nguồn gốc tiền "Từ Tài Khoản NH" (dùng cho cả Nạp tiền và Rút tiền).
+insert into public.expense_reference_data
+    (option_type, option_value, default_group, record_type, sort_order)
+values
+    ('fund_source', 'Từ Tài Khoản NH', null, null, 9)
+on conflict (option_type, option_value) do nothing;
 
 notify pgrst, 'reload schema';
