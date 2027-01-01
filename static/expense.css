@@ -81,16 +81,26 @@
 .page-head__actions .btn { text-decoration: none; }
 
 /* --- KPI --- */
-/* 6 thẻ KPI (bố cục 6→3→2→1 cột dùng .kpi-grid.kpi-grid--6 của ledger.css) */
+/* 8 thẻ KPI Chi tiêu nằm trên một hàng (8→4→3→2→1 cột khi màn hình hẹp dần) */
+.kpi-grid.kpi-grid--8 { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.kpi-grid--8 .kpi { padding: 10px 8px; }
+.kpi-grid--8 .kpi__label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 12px;
+  min-height: 24px;
+}
+.kpi-grid--8 .kpi__value { font-size: clamp(12px, 1vw, 18px); letter-spacing: -0.2px; }
 .kpi__label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 .kpi__label.kpi__label--error { color: var(--error); }
+.kpi__label.kpi__label--pos { color: var(--success); }
 .kpi__meta { white-space: normal; overflow: visible; text-overflow: clip; }
 .kpi__meta .pill { margin-top: 2px; }
 .pill--danger { background: var(--error-container); color: var(--on-error-container); }
 .kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* 6 thẻ KPI Chi tiêu nằm trên một hàng ở màn hình rộng. */
-@media (min-width: 1181px) {
+@media (max-width: 1180px) {
   .kpi-grid--6 .kpi { padding: 10px 8px; }
   .kpi-grid--6 .kpi__label {
     white-space: normal;
@@ -102,11 +112,21 @@
 }
 
 @media (max-width: 1023px) {
+  .kpi-grid.kpi-grid--8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 900px) {
+  .kpi-grid.kpi-grid--8 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 720px) {
+  .kpi-grid.kpi-grid--8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-grid--3 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid.kpi-grid--8 { grid-template-columns: 1fr; }
 }
 
 /* --- Hàng phân tích --- */
@@ -195,7 +215,7 @@
 .breakdown__empty { font-size: 12px; color: var(--on-surface-variant); padding: 4px 0 8px; }
 
 /* --- Bảng chi tiêu --- */
-table.ledger.expense-table { min-width: 900px; }
+table.ledger.expense-table { min-width: 1140px; }
 .expense-table tbody td { vertical-align: middle; }
 
 .cat-badge {

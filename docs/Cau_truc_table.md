@@ -63,7 +63,7 @@ CREATE TABLE investment_transactions (
 
     -- Nhóm trường chi tiết cho Tiền mặt
     cash_source         VARCHAR(120)    NULL,                   -- Nguồn / Tài khoản tiền mặt
-    cash_purpose        VARCHAR(80)     NULL,                   -- Rút ra không còn đầu tư / Chờ tái đầu tư / Nạp thêm vốn
+    cash_purpose        VARCHAR(80)     NULL,                   -- Nạp vào (Nạp tiền) / Rút ra không còn đầu tư / Chờ tái đầu tư / Nạp thêm vốn
 
     -- Thông tin tổng hợp & hiển thị
     detail_summary      VARCHAR(255)    NULL,                   -- Chuỗi mô tả chi tiết hiển thị trên bảng
@@ -96,7 +96,7 @@ comment on table  investment_transactions.renewal_type            is ' Tái tụ
 comment on table  investment_transactions.interest_cycle            is 'Hàng ngày / Hàng tháng / Nhập gốc tự động';
 comment on table  investment_transactions.liquidity_type            is 'Linh hoạt rút 24/7 / T+0 / Khóa ngắn hạn';
 comment on table  investment_transactions.cash_source            is 'Nguồn / Tài khoản tiền mặ';
-comment on table  investment_transactions.cash_purpose            is 'Rút ra không còn đầu tư / Chờ tái đầu tư / Nạp thêm vốn';
+comment on table  investment_transactions.cash_purpose            is 'Nạp vào (Tài khoản ngân hàng / Thẻ tín dụng / Tiền mặt) với Nạp tiền / Rút ra không còn đầu tư / Chờ tái đầu tư / Nạp thêm vốn';
 comment on table  investment_transactions.detail_summary            is 'Chuỗi mô tả chi tiết hiển thị trên bảng';
 comment on table  investment_transactions.total_amount            is 'Tổng thanh toán / giá trị giao dịch (VNĐ)';
 comment on table  investment_transactions.yield_text            is 'Hiệu suất / lãi suất hiển thị (VD: +14,8%, 5,8%/năm)';

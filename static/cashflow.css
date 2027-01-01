@@ -120,7 +120,7 @@
 
 .cash-form {
   display: grid;
-  grid-template-columns: 120px 150px 150px minmax(150px, 1fr) minmax(150px, 1fr) minmax(180px, 1.2fr) auto;
+  grid-template-columns: 120px 150px 150px minmax(140px, 1fr) minmax(130px, 0.8fr) minmax(140px, 1fr) minmax(160px, 1.1fr);
   gap: 10px 12px;
   align-items: end;
 }
@@ -179,7 +179,7 @@
 }
 
 .form-grid.la-nguon-tien {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px 8px;
 }
 
@@ -298,7 +298,7 @@
 .breakdown__empty { font-size: 12px; color: var(--on-surface-variant); padding: 4px 0 8px; }
 
 /* --- Bảng --- */
-table.ledger.cash-table { min-width: 940px; }
+table.ledger.cash-table { min-width: 1080px; }
 .cash-table tbody td { vertical-align: middle; }
 .cash-detail-row td { background: var(--surface-low); border-bottom: 1px solid var(--outline-variant); }
 .cash-detail-grid {
@@ -339,6 +339,8 @@ table.ledger.cash-table { min-width: 940px; }
 }
 
 .cell-source .ghi-chu { font-size: 11px; color: var(--on-surface-variant); line-height: 16px; }
+
+.cell-nap-vao { font-size: 12px; color: var(--on-surface); }
 
 .cell-note { font-size: 12px; color: var(--on-surface-variant); line-height: 16px; }
 
