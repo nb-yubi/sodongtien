@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
-<link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}?v=202612191525">
+<link rel="stylesheet" href="{{ url_for('static', filename='cashflow.css') }}?v=202701011215">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -276,6 +276,12 @@
               </select>
             </div>
             <div class="field">
+              <label for="cf-nap-vao">Nạp vào</label>
+              <select id="cf-nap-vao">
+                <option value="">Chọn nơi nạp</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="cf-withdraw-purpose">Mục đích rút</label>
               <select id="cf-withdraw-purpose" disabled>
                 <option value="">Chọn mục đích</option>
@@ -302,6 +308,7 @@
               <col style="width:92px">
               <col style="width:140px">
               <col>
+              <col style="width:150px">
               <col style="width:128px">
               <col style="width:190px">
               <col style="width:88px">
@@ -311,6 +318,7 @@
                 <th>Ngày</th>
                 <th>Hành động</th>
                 <th>NGUỒN GỐC TIỀN</th>
+                <th>NẠP VÀO</th>
                 <th class="ta-r">Số tiền (VNĐ)</th>
                 <th>Ghi chú</th>
                 <th class="ta-c">Thao tác</th>
@@ -319,7 +327,7 @@
             <tbody id="cash-tbody"></tbody>
             <tfoot id="cash-tfoot">
               <tr class="total-row">
-                <td colspan="3">Tổng theo bộ lọc</td>
+                <td colspan="4">Tổng theo bộ lọc</td>
                 <td class="ta-r mono" id="tfoot-net">0 ₫</td>
                 <td colspan="2" id="tfoot-detail" class="tfoot-detail"></td>
               </tr>
@@ -356,8 +364,9 @@
   window.CASH_QUYEN = {{ (quyen.get('cash-flow') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
+<script src="{{ url_for('static', filename='date-picker.js') }}?v=202701011105"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='cashflow.js') }}?v=202612260030"></script>
+<script src="{{ url_for('static', filename='cashflow.js') }}?v=202701011255"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

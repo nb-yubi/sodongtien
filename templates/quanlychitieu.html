@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='ledger.css') }}?v=202612272106">
-<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202612272047">
+<link rel="stylesheet" href="{{ url_for('static', filename='expense.css') }}?v=202701011005">
 <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v=202612232031">
 <script>
   try { if (localStorage.getItem('giao-dien') === 'toi') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* bỏ qua */ }
@@ -195,54 +195,39 @@
         </div>
       </div>
 
-      <!-- 6 thẻ KPI trên một hàng -->
-      <section class="kpi-grid kpi-grid--6">
+      <!-- 8 thẻ KPI trên một hàng (không icon, không dòng chú thích) -->
+      <section class="kpi-grid kpi-grid--8">
         <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label">TIỀN MẶT ĐÃ NẠP</div>
-            <span class="kpi__icon kpi__icon--pos" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-outbox"></use></svg></span>
-          </div>
+          <div class="kpi__label">TIỀN MẶT ĐÃ NẠP</div>
           <div class="kpi__value" id="kpi-total-topup">0 ₫</div>
-          <div class="kpi__meta" id="kpi-topup-sub">Số dư quỹ: 0 ₫</div>
         </article>
         <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label">TIỀN MẶT CÒN LẠI</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-wallet"></use></svg></span>
-          </div>
+          <div class="kpi__label kpi__label--error">CHI TIÊU TIỀN MẶT</div>
+          <div class="kpi__value" id="kpi-cash-spent">0 ₫</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi__label kpi__label--pos">TIỀN MẶT CÒN LẠI</div>
           <div class="kpi__value" id="kpi-budget-remaining">0 ₫</div>
         </article>
         <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label kpi__label--error">CHI TIÊU TIỀN MẶT</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-coins"></use></svg></span>
-          </div>
-          <div class="kpi__value" id="kpi-cash-spent">0 ₫</div>
-          <div class="kpi__meta" id="kpi-cash-spent-meta">Chưa có khoản chi</div>
+          <div class="kpi__label">TIỀN TKNH ĐÃ NẠP</div>
+          <div class="kpi__value" id="kpi-total-topup-bank">0 ₫</div>
         </article>
         <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label kpi__label--error">CHI TIÊU TK NGÂN HÀNG</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-bank"></use></svg></span>
-          </div>
+          <div class="kpi__label kpi__label--error">CHI TIÊU TKNH</div>
           <div class="kpi__value" id="kpi-bank-spent">0 ₫</div>
-          <div class="kpi__meta" id="kpi-bank-spent-meta">Chưa có khoản chi</div>
         </article>
         <article class="kpi">
-          <div class="kpi__head">
-            <div class="kpi__label kpi__label--error">CHI TIÊU THẺ TÍN DỤNG</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-card"></use></svg></span>
-          </div>
+          <div class="kpi__label kpi__label--pos">TKNH CÒN LẠI</div>
+          <div class="kpi__value" id="kpi-bank-remaining">0 ₫</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi__label kpi__label--error">CHI TIÊU THẺ TD</div>
           <div class="kpi__value" id="kpi-card-spent">0 ₫</div>
-          <div class="kpi__meta" id="kpi-card-spent-meta">Chưa có khoản chi</div>
         </article>
         <article class="kpi kpi--primary">
-          <div class="kpi__head">
-            <div class="kpi__label">TỔNG CHI TIÊU (TM + TKNH + TD)</div>
-            <span class="kpi__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trending"></use></svg></span>
-          </div>
+          <div class="kpi__label">TỔNG CHI TIÊU (TM + TKNH + TD)</div>
           <div class="kpi__value" id="kpi-total-all">0 ₫</div>
-          <div class="kpi__meta" id="kpi-total-all-meta">Chưa có khoản chi</div>
         </article>
       </section>
 
@@ -314,6 +299,9 @@
               <col style="width:132px">
               <col>
               <col style="width:126px">
+              <col style="width:126px">
+              <col style="width:126px">
+              <col style="width:126px">
               <col style="width:76px">
             </colgroup>
             <thead>
@@ -323,14 +311,18 @@
                 <th>Danh mục</th>
                 <th>Nguồn tiền</th>
                 <th>Nội dung &amp; ghi chú</th>
-                <th class="ta-r">Số tiền (VNĐ)</th>
+                <th class="ta-r">Nạp tiền mặt</th>
+                <th class="ta-r">Nạp tiền TKNH</th>
+                <th class="ta-r">Số tiền chi</th>
                 <th class="ta-c">Thao tác</th>
               </tr>
             </thead>
             <tbody id="expense-tbody"></tbody>
             <tfoot id="expense-tfoot">
               <tr class="total-row">
-                <td colspan="5">Tổng cộng chi tiêu (theo bộ lọc)</td>
+                <td colspan="5">Tổng cộng (theo bộ lọc)</td>
+                <td class="ta-r mono amount-cell--income" id="tfoot-total-topup-cash">0 ₫</td>
+                <td class="ta-r mono amount-cell--income" id="tfoot-total-topup-bank">0 ₫</td>
                 <td class="ta-r mono" id="tfoot-total-amount">0 ₫</td>
                 <td></td>
               </tr>
@@ -415,8 +407,9 @@
   window.EXPENSE_QUYEN = {{ (quyen.get('expense-manager') or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='vendor/flatpickr.min.js') }}"></script>
+<script src="{{ url_for('static', filename='date-picker.js') }}?v=202701011105"></script>
 <script src="{{ url_for('static', filename='number-input.js') }}"></script>
-<script src="{{ url_for('static', filename='expense.js') }}?v=202612282010"></script>
+<script src="{{ url_for('static', filename='expense.js') }}?v=202701011137"></script>
 <script src="{{ url_for('static', filename='rail-nav.js') }}?v=202612272134"></script>
 <script src="{{ url_for('static', filename='theme.js') }}?v=202612232130"></script>
 </body>

@@ -78,7 +78,7 @@ Người dùng bấm `+ Thêm giao dịch`, hệ thống mở form thêm inline.
 **Chấp nhận:**
 
 1. Form chỉ thuộc kênh Cổ phiếu; trường `Loại đầu tư` bị khóa trong khi đang thêm hoặc sửa giao dịch từ menu Cổ phiếu.
-2. Ngày giao dịch mặc định là hôm nay và dùng định dạng nhập `YYYY/MM/DD`.
+2. Ngày giao dịch mặc định là hôm nay, dùng định dạng nhập `YYYY/MM/DD` và có lịch vạn niên với hộp chọn năm.
 3. Mã/tên tài sản cho Cổ phiếu được tự động chuyển thành chữ in hoa khi nhập.
 4. Danh sách hành động lấy từ danh mục hành động hợp lệ của kênh Cổ phiếu.
 5. `Hình thức cổ tức` gồm `Tiền mặt` và `Cổ phiếu`, chỉ hiển thị khi chọn hành động `Cổ tức`.

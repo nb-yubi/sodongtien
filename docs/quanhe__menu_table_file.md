@@ -25,6 +25,7 @@
 | `static/rail-nav.js` | Thu gọn/mở nhóm điều hướng bên trái trên các màn hình. |
 | `static/number-input.js` | Định dạng số tiền khi nhập. |
 | `static/vendor/flatpickr.min.js`, `static/vendor/flatpickr.min.css` | Lịch vạn niên cho các ô ngày. |
+| `static/date-picker.js` | Dùng chung cho mọi lịch flatpickr: thay ô nhập năm bằng hộp chọn năm (1970 → năm hiện tại + 10, tôn trọng `minDate`/`maxDate`). |
 | `static/favicon.svg` | Biểu tượng trang. |
 | `templates/sodautu.html`, `static/ledger.js` | Trang Sổ đầu tư nhúng iframe Nguồn tiền và Chi tiêu; mở iframe bằng `data-src`, đồng bộ giao diện Sáng/Tối, gửi `refresh-source-money` / `refresh-expense` và nhận `source-money-changed`. |
 
@@ -55,7 +56,7 @@
 | JS/CSS nghiệp vụ | `static/ledger.js`, `static/ledger.css` |
 | Báo cáo lỗ lãi CP | `templates/baocaoloilocophieu.html`, `static/pnl-report.js`, `static/pnl-report.css` |
 | Backend | `sodautu.py` (route/CRUD dùng chung, các kênh khác), `kdt_cophieu.py` (nghiệp vụ và route riêng Cổ phiếu: chứng từ, số dư kênh, đồng bộ Rút tiền, bảng giá, báo cáo lỗ lãi), `price_source.py` (lấy giá từ SSI / VNDirect), `db_connection.py` |
-| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
+| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/date-picker.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
 | Kiểm thử liên quan | `tests/test_rut_tien_co_phieu.py`, `tests/test_price_source.py` |
 
 **Bảng dữ liệu**
@@ -87,7 +88,7 @@
 | Giao diện | `templates/sodautu.html` |
 | JS/CSS nghiệp vụ | `static/ledger.js`, `static/ledger.css` |
 | Backend | `sodautu.py` (route/CRUD dùng chung, các kênh khác), `kdt_tietkiem.py` (nghiệp vụ và route riêng Tiết kiệm: cột mở rộng, lãi thực lãnh, mô tả, route cập nhật lãi thực lãnh), `db_connection.py` |
-| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
+| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/date-picker.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
 | Tệp SQL bổ sung cột | `db/them_cot_use_cash.sql`, `db/them_cot_actual_interest.sql`, `db/them_cot_due_date.sql`, `db/them_cot_settlement_status.sql`, `db/them_cot_settlement_date.sql` |
 
 **Bảng dữ liệu**
@@ -122,7 +123,7 @@
 | JS/CSS nghiệp vụ | `static/cashflow.js`, `static/cashflow.css` |
 | CSS dùng chung | `static/ledger.css` |
 | Backend | `cash.py`, `db_connection.py` |
-| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
+| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/date-picker.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
 | Trang cha nhúng iframe | `templates/sodautu.html`, `static/ledger.js` |
 | Kiểm thử liên quan | `tests/test_expense_reference_data.py`, `tests/test_rut_tien_co_phieu.py` |
 
@@ -130,10 +131,10 @@
 
 | Bảng | Truy cập | Mục đích |
 |---|---|---|
-| `investment_transactions` | Đọc / ghi / sửa / xóa | Đọc toàn bộ giao dịch để tổng hợp sự kiện dòng tiền (gồm các kênh đầu tư và dòng Tiền mặt); ghi/sửa/xóa dòng `category = 'Tiền mặt'` với `action` `Nạp tiền` hoặc `Rút tiền`; xóa dòng đồng bộ liên kết khi cần; dọn dòng đầu tư giả đã tạo trước đây. |
+| `investment_transactions` | Đọc / ghi / sửa / xóa | Đọc toàn bộ giao dịch để tổng hợp sự kiện dòng tiền (gồm các kênh đầu tư và dòng Tiền mặt); ghi/sửa/xóa dòng `category = 'Tiền mặt'` với `action` `Nạp tiền` hoặc `Rút tiền`; với dòng `Nạp tiền` lưu `cash_source` = Nguồn gốc tiền và `cash_purpose` = Nạp vào (`Tài khoản ngân hàng` / `Thẻ tín dụng` / `Tiền mặt`); xóa dòng đồng bộ liên kết khi cần; dọn dòng đầu tư giả đã tạo trước đây. |
 | `cash_flow_transactions` | Đọc / ghi / sửa / xóa | Lưu metadata đồng bộ theo cùng `id` với dòng Tiền mặt (`flow_type`, `source_category`, `source_account`, `action_label`, `amount`, `sync_to_expense`, `linked_investment_id`); đọc `sync_to_expense` khi tổng hợp sự kiện. |
-| `expense_transactions` | Ghi / xóa (gián tiếp) | Khi tạo Rút tiền Tiền mặt có mục đích `Chi tiêu`, tự chèn bản ghi thu nhập vào Chi tiêu (`record_type = 'income'`, `category = 'Nạp tiền'`, `tx_group = 'Nạp tiền'`, `payment_source = 'Ví tiền mặt'`, `title = 'Rút tiền cho Chi tiêu'`, `linked_cash_flow_id = id dòng Nguồn tiền`); xóa bản ghi Chi tiêu liên kết khi sửa/xóa giao dịch Nguồn tiền. |
-| `expense_reference_data` | Đọc | Đọc danh sách `fund_source` và `withdraw_purpose` để hiển thị lựa chọn Nguồn gốc tiền / Mục đích rút. |
+| `expense_transactions` | Ghi / xóa (gián tiếp) | Khi tạo Rút tiền Tiền mặt có mục đích `Chi tiêu - Tiền Mặt` hoặc `Chi Tiêu - Tài Khoản NH` (tương thích `Chi tiêu` cũ), tự chèn bản ghi thu nhập vào Chi tiêu (`record_type = 'income'`, `category = 'Nạp tiền'`, `tx_group = 'Nạp tiền'`, `payment_source = 'Ví tiền mặt'` hoặc `'Tài khoản ngân hàng'` theo mục đích rút, `title = 'Rút tiền cho Chi tiêu'`, `linked_cash_flow_id = id dòng Nguồn tiền`); xóa bản ghi Chi tiêu liên kết khi sửa/xóa giao dịch Nguồn tiền. |
+| `expense_reference_data` | Đọc | Đọc danh sách `fund_source` và `withdraw_purpose` để hiển thị lựa chọn Nguồn gốc tiền / Mục đích rút; danh sách Nạp vào (`Tài khoản ngân hàng`, `Thẻ tín dụng`, `Tiền mặt`) lấy từ hằng số `cash.NAP_VAO` và trả trong `meta.nap_vao`. |
 | `cross_ledger_sync_dismissals` | Có tham chiếu trong mã | Có hàm đọc và nhánh ghi nhận bỏ qua đồng bộ dự phòng trong `cash.py`; luồng thực tế chủ yếu do Chi tiêu đọc/ghi. |
 
 **Ghi chú**
@@ -162,7 +163,7 @@
 | JS/CSS nghiệp vụ | `static/expense.js`, `static/expense.css` |
 | CSS dùng chung | `static/ledger.css` |
 | Backend | `chitieu.py`, `db_connection.py` |
-| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
+| Dùng chung | `app.py`, `auth.py`, `static/theme.js`, `static/theme.css`, `static/rail-nav.js`, `static/number-input.js`, `static/vendor/flatpickr.min.js`, `static/date-picker.js`, `static/vendor/flatpickr.min.css`, `static/favicon.svg` |
 | Trang cha nhúng iframe | `templates/sodautu.html`, `static/ledger.js` |
 | Dữ liệu tham chiếu | `db/expense_reference_data.sql` |
 | Kiểm thử liên quan | `tests/test_expense_reference_data.py` |
@@ -173,7 +174,7 @@
 |---|---|---|
 | `expense_transactions` | Đọc / ghi / sửa / xóa | Lưu và hiển thị toàn bộ giao dịch Chi tiêu (`income`, `expense`, `transfer_invest`): ngày, nhóm chi, danh mục, nguồn tiền, nội dung, số tiền, ghi chú, `linked_cash_flow_id`. |
 | `expense_reference_data` | Đọc | Đọc danh mục, nhóm, nguồn tiền và `default_group` / `record_type` / thứ tự hiển thị cho bộ lọc, form thêm/sửa và kiểm tra hợp lệ. |
-| `investment_transactions` | Đọc / ghi / xóa | Đọc các khoản `Rút tiền` kênh `Tiền mặt` có `cash_purpose = 'Chi tiêu'` để tính ngân sách chi tiêu; đọc dòng Tiền mặt để kiểm tra số dư Nguồn tiền khi sửa/xóa danh mục `Rút tiền về Nguồn tiền`; ghi/upsert/xóa dòng Tiền mặt `action = 'Nạp tiền'` có `linked_expense_id` cho các khoản `Chuyển đầu tư` hoặc `Rút tiền về Nguồn tiền`. |
+| `investment_transactions` | Đọc / ghi / xóa | Đọc các khoản `Rút tiền` kênh `Tiền mặt` có `cash_purpose` là `Chi tiêu - Tiền Mặt` hoặc `Chi Tiêu - Tài Khoản NH` (tương thích `Chi tiêu` cũ) để tính ngân sách chi tiêu; đọc dòng Tiền mặt để kiểm tra số dư Nguồn tiền khi sửa/xóa danh mục `Rút tiền về Nguồn tiền`; ghi/upsert/xóa dòng Tiền mặt `action = 'Nạp tiền'` có `linked_expense_id` cho các khoản `Chuyển đầu tư` hoặc `Rút tiền về Nguồn tiền`. |
 | `cash_flow_transactions` | Đọc / xóa | Đọc các dòng có `sync_to_expense = false` để không tạo lại bản ghi Chi tiêu tương ứng; xóa metadata liên kết khi xóa bản ghi Chi tiêu có `linked_cash_flow_id`. |
 | `cross_ledger_sync_dismissals` | Đọc / ghi | Đọc các mã đã đánh dấu bỏ qua (`source_ledger = 'cash_flow'` hoặc `'expense'`) để tránh tạo lại bản ghi đồng bộ đã xóa; ghi `source_ledger = 'cash_flow'` khi xóa bản ghi đồng bộ từ Nguồn tiền. |
 | `expense_monthly_budgets` | Đọc / ghi (API cũ) | Đọc trong `/api/data` (`budgets`) và ghi qua `/api/budget`; giao diện hiện tại tính chỉ báo ngân sách từ các khoản Rút tiền mục đích `Chi tiêu` của `investment_transactions`, không dùng bảng này để hiển thị. |
